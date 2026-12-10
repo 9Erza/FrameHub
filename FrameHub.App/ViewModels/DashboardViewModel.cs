@@ -199,6 +199,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
 
     public string GamingTitle => _localization.T("Dashboard.Gaming.Title");
     public string GamingDescription => _localization.T("Dashboard.Gaming.Description");
+    public string GamingGameSelectorLabel => _localization.T("Dashboard.Gaming.SelectGame");
     public string GamingEmptyText => _localization.T("Dashboard.Gaming.Empty");
     public string StartGamingModeText => _localization.T("Dashboard.Gaming.Start");
     public string GamingRunningText => _localization.T("Dashboard.Gaming.Running");
@@ -645,6 +646,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActivityLiveBadgeText));
         OnPropertyChanged(nameof(GamingTitle));
         OnPropertyChanged(nameof(GamingDescription));
+        OnPropertyChanged(nameof(GamingGameSelectorLabel));
         OnPropertyChanged(nameof(GamingEmptyText));
         OnPropertyChanged(nameof(StartGamingModeText));
         OnPropertyChanged(nameof(GamingRunningText));

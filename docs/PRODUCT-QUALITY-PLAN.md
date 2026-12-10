@@ -31,6 +31,7 @@ The interface should expose a small set of common tasks first and reveal special
 
 - Desktop navigation has nine discoverable destinations. An initial grouping makes four common destinations primary and places five specialist destinations under Advanced; the final information architecture remains subject to user-task validation.
 - The desktop sidebar now keeps Dashboard, Library, Session, and Benchmarks visible and groups Processes, Profiles, Hardware, Logs, and Settings under a collapsible Advanced section. Narrow-window navigation still exposes all destinations; this change has not yet had formative user testing.
+- The first-run setup now presents three steps instead of six: welcome, optional features, and a review. All optional settings, cost explanations, opt-in defaults, and the final summary remain available.
 - The Session Optimization screen is documented as a long page in `docs/RELEASE_NOTES_1.1.0.md`.
 - `FrameHub.App/ViewModels/LibraryViewModel.cs` was 2,112 lines at the reviewed repository snapshot. It combines Library presentation with launch/profile and CS2 workflows. The existing extraction candidate is documented in `docs/architecture/REFACTOR-CANDIDATES.md`.
 - `SettingsViewModel` and `SessionOptimizationViewModel` are also large; file size alone is not sufficient justification to split them.
@@ -69,13 +70,14 @@ Phases are ordered dependencies, not a commitment to implement every proposal. T
 
 ### Phase 2 — Simplify navigation and Dashboard
 
-**Status: IN PROGRESS — the desktop sidebar grouping is implemented; Dashboard behavior and formative usability validation remain.**
+**Status: IN PROGRESS — the desktop sidebar and shorter onboarding are implemented; formative usability validation remains. Dashboard has state-dependent quick actions and an explicitly named, localized game selector for assistive technology.**
 
 1. Prototype the approved navigation hierarchy before changing bindings or deleting any destination.
 2. Make Dashboard's primary action state-dependent: guide an empty Library to add/scan; guide a ready game to launch/prepare; show the active session and restore action when a session is active.
 3. Remove repeated or contradictory status presentations while retaining useful diagnostics.
 4. Preserve keyboard navigation, focus visibility, automation names, screen-reader semantics, minimum window size, and DPI behavior.
 5. Check translated text fit and access to every specialist destination.
+6. Keep first-run setup concise while retaining optional-feature choices, their cost explanations, safe defaults, and a review before applying settings.
 
 **Exit gate:** formative test with five representative users; target at least four completing the agreed core tasks without help and no critical navigation, safety, or accessibility failure. Record the observed results and owner decision.
 
@@ -155,3 +157,5 @@ Update the phase status and append a dated entry below only after work is verifi
 |---|---|---|---|
 | 2026-12-10 | 0, 7 | PARTIAL | Static repository review at `644dcfa`; plan and agent routing prepared. Local documentation targets exist and `git diff --check` is clean. Build/test baseline and runtime measurements remain outstanding; the review environment did not have `dotnet` available. No product implementation is recorded as complete. |
 | 2026-12-10 | 0, 1, 2 | PARTIAL / IN PROGRESS | The primary/advanced desktop navigation grouping is implemented, with all nine destinations retained. Release build passed with 0 warnings/errors; Desktop tests passed (971 passed, 1 skipped), Companion tests passed (148), JavaScript syntax checks and `git diff --check` passed. NuGet sources were not configured on this machine, so dependencies were restored using the explicit official NuGet feed without changing repository configuration. The opt-in `DevCapture` UI test timed out after five minutes before producing screenshots; visual fit is unverified. Repeatable runtime measurements and formative user-task testing remain outstanding; navigation is not marked complete. |
+| 2026-12-10 | 2 | IN PROGRESS | Reduced first-run setup from six screens to three while preserving all optional settings, lightweight defaults, cost explanations, PL/EN text, and the review step. Release build passed with 0 warnings/errors; focused first-run tests passed (37/37), Companion tests passed (148), and JavaScript syntax plus `git diff --check` passed. The full Desktop suite did not complete locally before the handoff; cloud validation is required. Formative usability testing remains outstanding. |
+| 2026-12-10 | 0, 2 | PARTIAL / IN PROGRESS | Added a localized EN/PL automation name to the Dashboard game selector and focused translation/XAML binding regression tests. Windows CI on `cb81e4f6da1c0eb8d6cdd9c3aa2f018137a31b0f` passed the Release build (0 warnings/errors), Desktop tests (972 passed, 1 skipped: `CaptureLiveShell`), Companion tests (148/148), and Supporter compatibility tests (6/6). JavaScript syntax checks and `git diff --check` passed locally. The Linux host lacks `Microsoft.WindowsDesktop.App` 10.0, so Desktop tests were verified on Windows CI. Formative usability testing remains outstanding. |

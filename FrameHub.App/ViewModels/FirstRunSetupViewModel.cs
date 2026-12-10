@@ -19,7 +19,7 @@ namespace FrameHub.App.ViewModels;
 /// </summary>
 public sealed class FirstRunSetupViewModel : ViewModelBase
 {
-    public const int StepCount = 6;
+    public const int StepCount = 3;
 
     private readonly LocalizationService _localization;
     private readonly AppRuntimeService _runtime;
@@ -71,10 +71,7 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
             if (!SetProperty(ref _step, clamped)) return;
             OnPropertyChanged(nameof(StepIndicator));
             OnPropertyChanged(nameof(IsWelcomeVisible));
-            OnPropertyChanged(nameof(IsHardwareVisible));
-            OnPropertyChanged(nameof(IsLiveFpsVisible));
-            OnPropertyChanged(nameof(IsCompanionVisible));
-            OnPropertyChanged(nameof(IsStartupVisible));
+            OnPropertyChanged(nameof(IsOptionsVisible));
             OnPropertyChanged(nameof(IsSummaryVisible));
             OnPropertyChanged(nameof(IsFirstStep));
             OnPropertyChanged(nameof(IsLastStep));
@@ -82,11 +79,8 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
     }
 
     public bool IsWelcomeVisible => Step == 0;
-    public bool IsHardwareVisible => Step == 1;
-    public bool IsCompanionVisible => Step == 2;
-    public bool IsLiveFpsVisible => Step == 3;
-    public bool IsStartupVisible => Step == 4;
-    public bool IsSummaryVisible => Step == 5;
+    public bool IsOptionsVisible => Step == 1;
+    public bool IsSummaryVisible => Step == 2;
     public bool IsFirstStep => Step == 0;
     public bool IsLastStep => Step == StepCount - 1;
 
@@ -285,6 +279,8 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
         OnPropertyChanged(nameof(CoreTitle));
         OnPropertyChanged(nameof(CoreText));
         OnPropertyChanged(nameof(LanguageTitle));
+        OnPropertyChanged(nameof(OptionsTitle));
+        OnPropertyChanged(nameof(OptionsText));
         OnPropertyChanged(nameof(EnglishLabel));
         OnPropertyChanged(nameof(PolishLabel));
         OnPropertyChanged(nameof(HardwareTitle));
@@ -320,6 +316,8 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
     public string CoreTitle => _localization.T("FirstRun.CoreTitle");
     public string CoreText => _localization.T("FirstRun.CoreText");
     public string LanguageTitle => _localization.T("FirstRun.LanguageTitle");
+    public string OptionsTitle => _localization.T("FirstRun.OptionsTitle");
+    public string OptionsText => _localization.T("FirstRun.OptionsText");
     public string EnglishLabel => _localization.T("FirstRun.English");
     public string PolishLabel => _localization.T("FirstRun.Polish");
     public string HardwareTitle => _localization.T("FirstRun.HardwareTitle");

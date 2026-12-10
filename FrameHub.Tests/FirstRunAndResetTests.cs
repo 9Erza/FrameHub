@@ -170,12 +170,24 @@ public sealed class FirstRunAndResetTests
             var wizard = new FirstRunSetupViewModel(localization, runtime);
             Assert.AreEqual(0, wizard.Step);
             Assert.IsTrue(wizard.IsWelcomeVisible);
-            wizard.Step = 5;
+            Assert.AreEqual(3, FirstRunSetupViewModel.StepCount);
+
+            wizard.NextCommand.Execute(null);
+            Assert.AreEqual(1, wizard.Step);
+            Assert.IsTrue(wizard.IsOptionsVisible);
+            Assert.IsFalse(wizard.IsSummaryVisible);
+
+            wizard.NextCommand.Execute(null);
+            Assert.AreEqual(2, wizard.Step);
             Assert.IsTrue(wizard.IsSummaryVisible);
             Assert.IsTrue(wizard.IsLastStep);
-            Assert.IsTrue(wizard.StepIndicator.Contains("6", StringComparison.Ordinal));
+            Assert.IsTrue(wizard.StepIndicator.Contains("3", StringComparison.Ordinal));
+
+            wizard.BackCommand.Execute(null);
+            Assert.IsTrue(wizard.IsOptionsVisible);
+
             wizard.Step = 99;
-            Assert.AreEqual(5, wizard.Step, "Step must clamp to the last page.");
+            Assert.AreEqual(2, wizard.Step, "Step must clamp to the last page.");
             wizard.Step = -1;
             Assert.AreEqual(0, wizard.Step, "Step must clamp to the first page.");
         });
@@ -809,7 +821,7 @@ public sealed class FirstRunAndResetTests
     }
 
     [TestMethod]
-    public void WizardWindow_MaterializesWithAllSteps()
+    public void WizardWindow_MaterializesAllThreeSteps()
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -830,7 +842,10 @@ public sealed class FirstRunAndResetTests
                 window.Arrange(new System.Windows.Rect(0, 0, 660, 600));
                 window.UpdateLayout();
                 Assert.IsTrue(wizard.IsWelcomeVisible);
-                wizard.Step = 5;
+                wizard.Step = 1;
+                window.UpdateLayout();
+                Assert.IsTrue(wizard.IsOptionsVisible);
+                wizard.Step = FirstRunSetupViewModel.StepCount - 1;
                 window.UpdateLayout();
                 Assert.IsTrue(wizard.IsSummaryVisible);
             }

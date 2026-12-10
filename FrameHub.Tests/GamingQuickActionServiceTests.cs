@@ -263,6 +263,24 @@ public sealed class GamingQuickActionServiceTests
     }
 
     [TestMethod]
+    public void DashboardViewModel_GamingGameSelectorLabel_IsLocalized()
+    {
+        string settingsPath = Path.Combine(_tempDirectory, "dashboard_selector_label_settings.json");
+        var settingsService = new SettingsService(settingsPath);
+        var localization = new LocalizationService(settingsService);
+        using var runtime = new AppRuntimeService(settingsService);
+        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
+
+        localization.SetLanguage("en");
+        dashboard.RefreshTexts();
+        Assert.AreEqual("Select a game", dashboard.GamingGameSelectorLabel);
+
+        localization.SetLanguage("pl");
+        dashboard.RefreshTexts();
+        Assert.AreEqual("Wybierz grę", dashboard.GamingGameSelectorLabel);
+    }
+
+    [TestMethod]
     public void DashboardViewModel_Constructor_SubscribesToRuntimeAndCoordinatorEvents()
     {
         string settingsPath = Path.Combine(_tempDirectory, "dashboard_subscribe_settings.json");
