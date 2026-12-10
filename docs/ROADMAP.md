@@ -1,7 +1,14 @@
 # Roadmap
 
+## Current focus — FrameHub v1.1.1
+
+The current cross-cutting execution plan is the [FrameHub Product Quality Plan](PRODUCT-QUALITY-PLAN.md): simplify common user journeys, preserve advanced capabilities and safety boundaries, measure before optimizing, and complete release-readiness checks. Initial navigation simplification is underway under the owner's autonomous-work direction; no capability removal or safety-policy change is included. Further scope expansion or removal decisions remain gated on owner approval.
+
+The milestone and backlog notes below include historical snapshots. They are useful evidence but are not automatically the current execution queue; use the Product Quality Plan for current phase status and verify any older proposal before treating it as active.
+
 ## Implemented
 
+- **FrameHub v1.1.1:** dashboard metric readability at 1280 px, immediate profile-monitor sidebar status refresh, exclusion of FrameHub itself from Dashboard top-processes, and product version sourced from the running app. See [release notes](RELEASE_NOTES_1.1.1.md).
 - Game library scanning, CPU profiles, profile watcher, Session Optimization, CS2 configuration workflow, optional hardware monitoring, PL/EN UI, logs, tray behavior, and Windows startup configuration.
 - FrameHub v0.6.0 PresentMon Service/API capture and packaging, exact-PID automatic game detection, global benchmark hotkey, WPF Capture/History/Compare workflow, frame-time graph, context metadata and local session management.
 - FrameHub v0.6.0 dark-slate UI redesign with consistent shared controls and simplified typography.
@@ -115,7 +122,7 @@ history preserved, nothing deleted.
   EN runtime log). Measured instead: soak 1800 s (WS −6.3 MB, private +0.04 MB, handles −19.7,
   no rising trend), UIA navigation p50 104.6 / p95 267.2 ms, live 1920×1032 capture.
 
-## Planned Near-Term Backlog
+## Historical Planned Near-Term Backlog (2026-10)
 
 > NOC 2026-10-24 annotations (branch `noc/t_2e7bd27e-0c6efc2`, QA PASS WITH WARNINGS —
 > plans, not implementations; details in `docs/audits/`):

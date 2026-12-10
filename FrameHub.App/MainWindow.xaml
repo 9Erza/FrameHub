@@ -131,24 +131,22 @@
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="8,4,8,4">
                             <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Style.Triggers><DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="VerticalScrollBarVisibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
                             <StackPanel>
-                                <TextBlock Text="{Binding SidebarGamesTitle}" Style="{StaticResource NavGroupText}" Margin="12,8,0,4"
+                                <TextBlock Text="{Binding SidebarPrimaryTitle}" Style="{StaticResource NavGroupText}" Margin="12,8,0,4"
                                            Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                <ItemsControl ItemsSource="{Binding SidebarGamesItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}" VerticalAlignment="Center"
-                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarGamesTitle}">
+                                <ItemsControl ItemsSource="{Binding SidebarPrimaryItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}" VerticalAlignment="Center"
+                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarPrimaryTitle}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <TextBlock Text="{Binding SidebarToolsTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4"
-                                           Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                <ItemsControl ItemsSource="{Binding SidebarToolsItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}" VerticalAlignment="Center"
-                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarToolsTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <TextBlock Text="{Binding SidebarSystemTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4"
-                                           Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                <ItemsControl ItemsSource="{Binding SidebarSystemItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}" VerticalAlignment="Center"
-                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarSystemTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
+                                <Expander Header="{Binding SidebarAdvancedTitle}"
+                                          IsExpanded="{Binding IsSidebarAdvancedExpanded, Mode=TwoWay}"
+                                          Margin="0,8,0,0"
+                                          AutomationProperties.Name="{Binding SidebarAdvancedTitle}"
+                                          Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                    <ItemsControl ItemsSource="{Binding SidebarAdvancedItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}"
+                                                  KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarAdvancedTitle}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Expander>
                             </StackPanel>
                         </ScrollViewer>
 
@@ -279,16 +277,12 @@
                     <Border Background="{StaticResource BrushSurfaceRaised}" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="10" Padding="12" Width="264" MaxHeight="520">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel>
-                                <TextBlock Text="{Binding SidebarGamesTitle}" Style="{StaticResource NavGroupText}" Margin="12,4,0,4" />
-                                <ItemsControl ItemsSource="{Binding SidebarGamesItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarGamesTitle}">
+                                <TextBlock Text="{Binding SidebarPrimaryTitle}" Style="{StaticResource NavGroupText}" Margin="12,4,0,4" />
+                                <ItemsControl ItemsSource="{Binding SidebarPrimaryItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarPrimaryTitle}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <TextBlock Text="{Binding SidebarToolsTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4" />
-                                <ItemsControl ItemsSource="{Binding SidebarToolsItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarToolsTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <TextBlock Text="{Binding SidebarSystemTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4" />
-                                <ItemsControl ItemsSource="{Binding SidebarSystemItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarSystemTitle}">
+                                <TextBlock Text="{Binding SidebarAdvancedTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding SidebarAdvancedItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarAdvancedTitle}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 </ItemsControl>
                                 <!-- Rail-mode home of the 5 footer links: same commands, full names, UIA names + tooltips. -->

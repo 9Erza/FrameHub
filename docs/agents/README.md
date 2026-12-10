@@ -34,6 +34,8 @@ graph TD
 | [GIT.md](GIT.md) | Git safety constraints, dirty worktree handling, checkpoint protocol, and interrupted agent handoff guidelines. |
 | [AREA-GUIDE.md](AREA-GUIDE.md) | Subsystem-by-subsystem map linking features to their canonical architecture docs and authoritative owners. |
 
+For cross-cutting work on user experience, performance, maintainability, or release readiness, also consult the [Product Quality Plan](../PRODUCT-QUALITY-PLAN.md). It is a proposal and progress tracker; it does not authorize unresolved product decisions.
+
 ---
 
 ## Canonical Architecture Links
@@ -49,3 +51,4 @@ When working on domain features, refer to the authoritative architecture documen
 - [docs/architecture/REFACTOR-CANDIDATES.md](../architecture/REFACTOR-CANDIDATES.md) — Evidence-backed refactoring backlog.
 - [docs/BENCHMARKING.md](../BENCHMARKING.md) — PresentMon capture, benchmark mathematics, and storage schema.
 - [docs/ROADMAP.md](../ROADMAP.md) — Canonical product roadmap and scope boundaries.
+- [docs/PRODUCT-QUALITY-PLAN.md](../PRODUCT-QUALITY-PLAN.md) — Proposed phased plan and verified progress for product quality work.
