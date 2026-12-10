@@ -2,7 +2,7 @@
 
 ## Current focus — FrameHub v1.1.1
 
-The current cross-cutting execution plan is the [FrameHub Product Quality Plan](PRODUCT-QUALITY-PLAN.md): simplify common user journeys, preserve advanced capabilities and safety boundaries, measure before optimizing, and complete release-readiness checks. Initial navigation simplification is underway under the owner's autonomous-work direction; no capability removal or safety-policy change is included. Further scope expansion or removal decisions remain gated on owner approval.
+The current cross-cutting execution plan is the [FrameHub Product Quality Plan](PRODUCT-QUALITY-PLAN.md): simplify common user journeys, preserve advanced capabilities and safety boundaries, measure before optimizing, and complete release-readiness checks. Navigation and first-run setup simplification are underway under the owner's autonomous-work direction; no capability removal or safety-policy change is included. Further scope expansion or removal decisions remain gated on owner approval.
 
 The milestone and backlog notes below include historical snapshots. They are useful evidence but are not automatically the current execution queue; use the Product Quality Plan for current phase status and verify any older proposal before treating it as active.
 

@@ -48,33 +48,46 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Visibility="{Binding IsHardwareVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding HardwareText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <CheckBox Content="{Binding HardwareEnableLabel}" IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}" Margin="0,14,0,0" AutomationProperties.Name="{Binding HardwareEnableLabel}" />
-                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsOptionsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="{Binding OptionsTitle}" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="{Binding OptionsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
 
-                    <StackPanel Visibility="{Binding IsCompanionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding CompanionText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <CheckBox Content="{Binding CompanionEnableLabel}" IsChecked="{Binding CompanionEnabled, Mode=TwoWay}" Margin="0,14,0,0" AutomationProperties.Name="{Binding CompanionEnableLabel}" />
-                    </StackPanel>
+                        <Border Style="{StaticResource SectionSurface}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource DataTitleText}" />
+                                <TextBlock Text="{Binding HardwareText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <CheckBox Content="{Binding HardwareEnableLabel}" IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding HardwareEnableLabel}" />
+                            </StackPanel>
+                        </Border>
 
-                    <StackPanel Visibility="{Binding IsLiveFpsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding LiveFpsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <CheckBox Content="{Binding LiveFpsEnableLabel}" IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}" Margin="0,14,0,0" AutomationProperties.Name="{Binding LiveFpsEnableLabel}" IsEnabled="{Binding CompanionEnabled}" />
-                        <TextBlock Text="{Binding LiveFpsRequiresCompanionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding CompanionEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                    </StackPanel>
+                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource DataTitleText}" />
+                                <TextBlock Text="{Binding CompanionText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <CheckBox Content="{Binding CompanionEnableLabel}" IsChecked="{Binding CompanionEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding CompanionEnableLabel}" />
+                            </StackPanel>
+                        </Border>
 
-                    <StackPanel Visibility="{Binding IsStartupVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding StartupText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <CheckBox Content="{Binding StartupEnableLabel}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" Margin="0,14,0,0" AutomationProperties.Name="{Binding StartupEnableLabel}" />
+                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource DataTitleText}" />
+                                <TextBlock Text="{Binding LiveFpsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <CheckBox Content="{Binding LiveFpsEnableLabel}" IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding LiveFpsEnableLabel}" IsEnabled="{Binding CompanionEnabled}" />
+                                <TextBlock Text="{Binding LiveFpsRequiresCompanionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding CompanionEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource DataTitleText}" />
+                                <TextBlock Text="{Binding StartupText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <CheckBox Content="{Binding StartupEnableLabel}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding StartupEnableLabel}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsSummaryVisible, Converter={StaticResource BoolToVisibilityConverter}}">
