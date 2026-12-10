@@ -17,6 +17,7 @@ Before planning or editing code, agents must follow this reading order:
    - [docs/architecture/BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md) — Inventory of timers & recurring loops.
    - [docs/BENCHMARKING.md](docs/BENCHMARKING.md) — Benchmark capture & PresentMon rules (if touching benchmarks).
    - [docs/ROADMAP.md](docs/ROADMAP.md) — Canonical roadmap (if changing product scope).
+   - [docs/PRODUCT-QUALITY-PLAN.md](docs/PRODUCT-QUALITY-PLAN.md) — Product UX, performance, maintainability, and release-readiness plan (when working in those areas).
 4. **Target Source & Tests**: Inspect existing implementation before writing code.
 
 ---
@@ -156,3 +157,13 @@ git diff --stat
 
 - **No Invented Decisions**: If a product requirement or UX behavior is ambiguous, do NOT silently invent a decision. Check canonical docs (`docs/ROADMAP.md`, `docs/architecture/*`). If still unresolved, stop and present the options/tradeoffs, or mark with an explicit `TBD`.
 - **Conflicting Documentation**: If two documents conflict, do not silently pick one. Check repository code evidence to identify the true intended invariant, or escalate for user clarification.
+
+---
+
+## 9. Product Quality Plan & Agent Progress
+
+- For product UX, performance, maintainability, or release-readiness work, read [docs/PRODUCT-QUALITY-PLAN.md](docs/PRODUCT-QUALITY-PLAN.md) and its progress table before proposing or implementing a phase.
+- The plan is a shared proposal and execution tracker, not blanket authorization. Obtain owner approval for decisions it marks as proposed or `TBD`; the current user request and the safety/architecture contracts remain authoritative.
+- Keep each task within one coherent phase slice. Do not silently begin later phases, add product scope, or delete/migrate user-facing capability as part of a cleanup.
+- Update phase status and the progress log only for verified work. Record the date, evidence, validation actually performed, and blockers. Planning, unvalidated code, or a historical result does not make a phase complete.
+- When a phase changes product behavior or measured performance, update the relevant canonical roadmap/architecture docs and tests in the same change.

@@ -28,6 +28,7 @@ graph TD
 - Read [AGENTS.md](../../AGENTS.md) first.
 - Read [AREA-GUIDE.md](AREA-GUIDE.md) to locate the canonical documentation for the feature area.
 - Read relevant documents in `docs/architecture/` before designing or modifying code.
+- For product UX, performance, maintainability, or release-readiness tasks, read [PRODUCT-QUALITY-PLAN.md](../PRODUCT-QUALITY-PLAN.md), confirm the phase status, and keep proposed decisions distinct from owner-approved requirements.
 - Search for existing components that already own the required responsibility.
 
 ### Phase 3 — Implementation
@@ -58,6 +59,7 @@ graph TD
 
 ### Phase 7 — Checkpoint
 - Default state at completion is **UNCOMMITTED / UNSTAGED** unless the prompt explicitly instructs a commit/push checkpoint.
+- If work belongs to the Product Quality Plan, update its status/progress only with verified evidence and validation actually performed.
 - When explicitly requested:
   - Stage exact intended files only.
   - Create one descriptive commit following project conventions (`fix: ...`, `feat: ...`, `docs: ...`).

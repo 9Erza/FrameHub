@@ -6,9 +6,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FrameHub.Tests;
 
 /// <summary>
-/// Ember Ledger shell contract: one sidebar navigation model in three groups
-/// (Gra → Narzędzia → System), explicit key order, rail drawer state owned by the
-/// ShellViewModel, and navigation-only empty-state commands (no implicit mutation).
+/// Shell navigation contract: common destinations stay visible while specialist
+/// destinations are grouped under Advanced; the rail drawer still exposes all pages.
 /// Existing chapter/utility projections stay untouched (ShellChapterProjectionTests).
 /// </summary>
 [TestClass]
@@ -18,13 +17,12 @@ public sealed class ShellSidebarGroupTests
     public void SidebarGroups_CoverAllNineKeysExactlyOnceInContractOrder()
     {
         using var shell = new ShellViewModel();
-        var grouped = shell.SidebarGamesItems
-            .Concat(shell.SidebarToolsItems)
-            .Concat(shell.SidebarSystemItems)
+        var grouped = shell.SidebarPrimaryItems
+            .Concat(shell.SidebarAdvancedItems)
             .Select(item => item.Key)
             .ToArray();
         CollectionAssert.AreEqual(
-            new[] { "Dashboard", "Library", "Session", "Processes", "Hardware", "Benchmarks", "Profiles", "Logs", "Settings" },
+            new[] { "Dashboard", "Library", "Session", "Benchmarks", "Processes", "Profiles", "Hardware", "Logs", "Settings" },
             grouped);
         CollectionAssert.AreEquivalent(shell.NavigationItems.Select(item => item.Key).ToArray(), grouped);
     }
@@ -33,12 +31,22 @@ public sealed class ShellSidebarGroupTests
     public void SidebarGroupTitles_AreLocalizedAndDistinctFromUtilities()
     {
         using var shell = new ShellViewModel();
-        Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SidebarGamesTitle));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SidebarToolsTitle));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SidebarSystemTitle));
-        Assert.AreNotEqual(shell.SidebarGamesTitle, shell.SidebarToolsTitle);
-        Assert.AreNotEqual(shell.SidebarToolsTitle, shell.SidebarSystemTitle);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SidebarPrimaryTitle));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SidebarAdvancedTitle));
+        Assert.AreNotEqual(shell.SidebarPrimaryTitle, shell.SidebarAdvancedTitle);
         Assert.IsFalse(string.IsNullOrWhiteSpace(shell.NavMenuTooltip));
+    }
+
+    [TestMethod]
+    public void AdvancedSidebarStartsCollapsedAndOpensForProgrammaticNavigation()
+    {
+        using var shell = new ShellViewModel();
+        Assert.IsFalse(shell.IsSidebarAdvancedExpanded);
+
+        shell.NavigateCommand.Execute("Profiles");
+
+        Assert.IsTrue(shell.IsSidebarAdvancedExpanded);
+        Assert.AreEqual("Profiles", shell.CurrentKey);
     }
 
     [TestMethod]

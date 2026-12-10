@@ -60,17 +60,21 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// </summary>
     public IEnumerable<NavigationItemViewModel> UtilityItems => NavigationItems.Skip(4);
     /// <summary>
-    /// Ember Ledger sidebar groups (Gra → Narzędzia → System): explicit key order per
-    /// the v2 contract. Same item instances, same NavigateCommand ownership — only the
-    /// visual grouping is new. Chapter/utility projections above stay for compatibility.
+    /// Primary tasks stay visible; specialist destinations are grouped under Advanced.
+    /// These projections reuse the same item instances and navigation ownership.
     /// </summary>
-    public IEnumerable<NavigationItemViewModel> SidebarGamesItems => ItemsFor("Dashboard", "Library");
-    public IEnumerable<NavigationItemViewModel> SidebarToolsItems => ItemsFor("Session", "Processes", "Hardware", "Benchmarks");
-    public IEnumerable<NavigationItemViewModel> SidebarSystemItems => ItemsFor("Profiles", "Logs", "Settings");
-    public string SidebarGamesTitle => _localization.T("Nav.Group.Games");
-    public string SidebarToolsTitle => _localization.T("Nav.Group.Tools");
-    public string SidebarSystemTitle => _localization.T("Nav.Group.System");
+    public IEnumerable<NavigationItemViewModel> SidebarPrimaryItems => ItemsFor("Dashboard", "Library", "Session", "Benchmarks");
+    public IEnumerable<NavigationItemViewModel> SidebarAdvancedItems => ItemsFor("Processes", "Profiles", "Hardware", "Logs", "Settings");
+    public string SidebarPrimaryTitle => _localization.T("Nav.Group.Primary");
+    public string SidebarAdvancedTitle => _localization.T("Nav.Group.Advanced");
     public string NavMenuTooltip => _localization.T("Shell.Nav.Menu");
+
+    private bool _isSidebarAdvancedExpanded;
+    public bool IsSidebarAdvancedExpanded
+    {
+        get => _isSidebarAdvancedExpanded;
+        set => SetProperty(ref _isSidebarAdvancedExpanded, value);
+    }
 
     private IEnumerable<NavigationItemViewModel> ItemsFor(params string[] keys)
     {
@@ -380,9 +384,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(GamingGroupTitle));
         OnPropertyChanged(nameof(PerformanceGroupTitle));
         OnPropertyChanged(nameof(SystemGroupTitle));
-        OnPropertyChanged(nameof(SidebarSystemTitle));
-        OnPropertyChanged(nameof(SidebarGamesTitle));
-        OnPropertyChanged(nameof(SidebarToolsTitle));
+        OnPropertyChanged(nameof(SidebarPrimaryTitle));
+        OnPropertyChanged(nameof(SidebarAdvancedTitle));
         OnPropertyChanged(nameof(NavMenuTooltip));
         OnPropertyChanged(nameof(RepositoryTooltip));
         OnPropertyChanged(nameof(AuthorTooltip));
@@ -418,6 +421,11 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         {
             key = "Dashboard";
             viewModel = _dashboardViewModel;
+        }
+
+        if (IsSidebarAdvancedKey(key))
+        {
+            IsSidebarAdvancedExpanded = true;
         }
 
         if (!_currentKey.Equals("Library", StringComparison.OrdinalIgnoreCase) && key.Equals("Library", StringComparison.OrdinalIgnoreCase))
@@ -495,6 +503,13 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             _ => string.Empty
         };
     }
+
+    private static bool IsSidebarAdvancedKey(string key) =>
+        key.Equals("Processes", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("Profiles", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("Hardware", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("Logs", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("Settings", StringComparison.OrdinalIgnoreCase);
 
     public void Dispose()
     {

@@ -5,7 +5,7 @@ Only evidence-backed candidates remaining after the consolidation pass are liste
 ## P1 — Library/CS2 presentation extraction
 
 - Problem: `LibraryViewModel` still combines Library scanning/editing/profiles/launch with the large CS2 analysis/config/backup/autoexec workflow.
-- Evidence: one view model remains roughly 1,700 lines with many CS2-bound properties and commands.
+- Evidence: one view model had 2,112 lines at baseline `644dcfa` (reviewed 2026-12-10), with many CS2-bound properties and commands. Recount before using this as a future baseline.
 - Direction: extract a binding-compatible `Cs2OptimizationViewModel` or cohesive presentation object when the XAML can be migrated deliberately.
 - Risk: high binding and lifecycle blast radius; config mutation/backup behavior is safety-sensitive.
 - Blast radius: Library XAML, Shell navigation, localization, CS2 tests, command enablement.
