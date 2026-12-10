@@ -207,6 +207,8 @@ public sealed class LibraryRuntimeRefreshTests
 
         StringAssert.Contains(comboXaml, "Text=\"{Binding DisplayName}\"",
             "Dashboard ComboBox must explicitly bind DisplayName in its ItemTemplate and not rely on domain model ToString().");
+        StringAssert.Contains(comboXaml, "AutomationProperties.Name=\"{Binding GamingGameSelectorLabel}\"",
+            "Dashboard game selector must expose its localized accessible name.");
 
         // Verify LibraryItem has no custom presentation ToString override
         var item = new LibraryItem();
