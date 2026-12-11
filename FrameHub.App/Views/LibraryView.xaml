@@ -471,7 +471,7 @@
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="{Binding GraphicsTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TabItem Header="{Binding GraphicsTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
                         <Border Style="{StaticResource SectionSurface}" Margin="0,16,0,0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Cs2OptimizerTitle}" Style="{StaticResource SectionTitleText}" />
@@ -566,7 +566,7 @@
                         </Border>
                     </TabItem>
 
-                    <TabItem Header="{Binding ConfigTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TabItem Header="{Binding ConfigTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
                         <Border Background="Transparent" Padding="0" Margin="0,16,0,0">
                             <StackPanel>
                                 <Grid Margin="0,0,0,12">
@@ -574,7 +574,6 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding ConfigTabTitle}" Style="{StaticResource SectionTitleText}" />
                                         <TextBlock Text="{Binding Cs2AutoexecSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                        <TextBlock Text="{Binding Cs2SteamCloudWarningText}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource BrushWarning}" />
                                         <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource BrushWarning}" />
                                     </StackPanel>
                                     <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="{Binding Cs2AutoexecOpenFolderText}" Command="{Binding OpenCs2AutoexecFolderCommand}" />
