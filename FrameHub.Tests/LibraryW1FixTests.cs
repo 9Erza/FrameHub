@@ -297,18 +297,50 @@ public sealed class LibraryW1FixTests
         host.Localization.SetLanguage("pl");
         host.ViewModel.RefreshTexts();
         host.ViewModel.NewItemType = LibraryItemType.Launcher;
-        host.ViewModel.SelectedCs2JumpBindMode = host.ViewModel.Cs2JumpBindModes[1];
+        host.ViewModel.Cs2Optimization.SelectedCs2JumpBindMode = host.ViewModel.Cs2Optimization.Cs2JumpBindModes[1];
         host.Localization.SetLanguage("en");
         host.ViewModel.RefreshTexts();
         Assert.AreEqual(LibraryItemType.Launcher, host.ViewModel.NewItemType);
-        Assert.AreEqual("Scroll down", host.ViewModel.SelectedCs2JumpBindMode);
+        Assert.AreEqual("Scroll down", host.ViewModel.Cs2Optimization.SelectedCs2JumpBindMode);
         Assert.AreEqual("Game", host.ViewModel.GameTypeText);
         Assert.AreEqual("Launcher", host.ViewModel.LauncherTypeText);
         host.Localization.SetLanguage("pl");
         host.ViewModel.RefreshTexts();
-        Assert.AreEqual("Scroll w dół", host.ViewModel.SelectedCs2JumpBindMode);
+        Assert.AreEqual("Scroll w dół", host.ViewModel.Cs2Optimization.SelectedCs2JumpBindMode);
         Assert.AreEqual("Gra", host.ViewModel.GameTypeText);
         Assert.AreEqual(LibraryItemType.Launcher, host.ViewModel.NewItemType);
+    }
+
+    [TestMethod]
+    public void LibraryView_Cs2TabsResolveBindingsOnTheirChildViewModel()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "FrameHub.App", "Views"))) root = root.Parent;
+        Assert.IsNotNull(root);
+        string xaml = File.ReadAllText(Path.Combine(root.FullName, "FrameHub.App", "Views", "LibraryView.xaml"));
+        var tabs = System.Text.RegularExpressions.Regex.Matches(
+            xaml,
+            @"<TabItem\b(?=[^>]*DataContext=""\{Binding Cs2Optimization\}"")[^>]*>[\s\S]*?</TabItem>");
+        Assert.AreEqual(2, tabs.Count);
+        Assert.IsFalse(xaml.Contains("Cs2SteamCloudWarningText", StringComparison.Ordinal));
+
+        foreach (System.Text.RegularExpressions.Match tab in tabs)
+        {
+            string childContext = tab.Value.Replace("DataContext=\"{Binding Cs2Optimization}\"", string.Empty, StringComparison.Ordinal);
+            string content = System.Text.RegularExpressions.Regex.Replace(
+                childContext,
+                @"<DataTemplate\b[\s\S]*?</DataTemplate>",
+                string.Empty);
+            foreach (System.Text.RegularExpressions.Match binding in System.Text.RegularExpressions.Regex.Matches(
+                content,
+                @"\{Binding\s+([A-Za-z_][A-Za-z0-9_]*)"))
+            {
+                string propertyName = binding.Groups[1].Value;
+                Assert.IsNotNull(
+                    typeof(Cs2OptimizationViewModel).GetProperty(propertyName),
+                    $"CS2 tab binding '{propertyName}' must resolve on the child view model.");
+            }
+        }
     }
 
     [TestMethod]
@@ -316,7 +348,7 @@ public sealed class LibraryW1FixTests
     {
         using var host = CreateHost();
         host.ViewModel.SelectItemCommand.Execute(host.Items[0]);
-        host.ViewModel.BackToLibraryCommand.Execute(null);
+        host.ViewModel.Cs2Optimization.BackToLibraryCommand.Execute(null);
         Assert.IsNull(host.ViewModel.SelectedItem);
         Assert.AreEqual(0, host.Launcher.LaunchCalls);
     }

@@ -164,9 +164,13 @@ public sealed class LibraryRuntimeRefreshTests
         StringAssert.Contains(shellSource, "_libraryViewModel.SelectedItem = null;", "Existing Library navigation behavior must be preserved.");
 
         string librarySource = File.ReadAllText(Path.Combine(repoRoot, "FrameHub.App", "ViewModels", "LibraryViewModel.cs"));
-        Assert.AreEqual(1, CountOccurrences(librarySource, "DispatcherTimer"), "Only the pre-existing CS2 timer may exist in LibraryViewModel.");
+        string cs2ViewModelSource = File.ReadAllText(Path.Combine(repoRoot, "FrameHub.App", "ViewModels", "Library", "Cs2OptimizationViewModel.cs"));
+        Assert.AreEqual(0, CountOccurrences(librarySource, "DispatcherTimer"), "LibraryViewModel must not own a timer.");
+        Assert.AreEqual(1, CountOccurrences(cs2ViewModelSource, "DispatcherTimer"), "The extracted CS2 view model must retain its single existing timer.");
         Assert.IsFalse(librarySource.Contains("PeriodicTimer"), "No periodic timer may be added.");
         Assert.IsFalse(librarySource.Contains("System.Threading.Timer"), "No thread-pool timer may be added.");
+        Assert.IsFalse(cs2ViewModelSource.Contains("PeriodicTimer"), "No periodic timer may be added.");
+        Assert.IsFalse(cs2ViewModelSource.Contains("System.Threading.Timer"), "No thread-pool timer may be added.");
 
         StringAssert.Contains(librarySource, "public void Activate()",
             "LibraryViewModel.Activate must exist as the bounded navigation entry point.");
