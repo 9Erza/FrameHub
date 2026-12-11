@@ -92,6 +92,7 @@ public sealed partial class Cs2OptimizationService
                 return new GameConfigBackupResult { Success = false, Message = "Nie wykryto konfiguracji CS2." };
             }
 
+            ValidateConfigPaths(analysis);
             string backupRoot = CreateVerifiedBackup(analysis);
 
             return new GameConfigBackupResult
@@ -108,200 +109,6 @@ public sealed partial class Cs2OptimizationService
         }
     }
 
-    public GameConfigApplyResult ApplyPreset(Cs2ConfigAnalysis analysis, GameOptimizationPreset preset)
-    {
-        if (!TryAcquireMutation(out IDisposable? lease))
-            return new GameConfigApplyResult { Message = "Configuration changes are blocked while a benchmark is reserved or running." };
-        using var mutationLease = lease;
-        List<GameSettingChange> effectiveChanges;
-        try
-        {
-            effectiveChanges = GetEffectiveChanges(analysis, preset);
-        }
-        catch (Exception ex)
-        {
-            return new GameConfigApplyResult { Success = false, Message = ex.Message };
-        }
-        if (effectiveChanges.Count == 0)
-        {
-            return new GameConfigApplyResult { Success = true, Message = "No configuration values need changing." };
-        }
-
-        var backup = CreateBackup(analysis);
-        if (!backup.Success)
-        {
-            return new GameConfigApplyResult { Success = false, Message = backup.Message };
-        }
-
-        var originalFiles = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        var writtenFiles = new List<string>();
-        try
-        {
-            int count = 0;
-            var videoChanges = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var machineChanges = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var change in effectiveChanges)
-            {
-                if (change.Key.Equals("cs2.resolution", StringComparison.OrdinalIgnoreCase))
-                {
-                    ApplyResolutionValue(GetApplyValue(change), videoChanges);
-                    count++;
-                    continue;
-                }
-
-                if (change.Key.Equals("cs2.display_mode", StringComparison.OrdinalIgnoreCase))
-                {
-                    ApplyDisplayModeValue(GetApplyValue(change), videoChanges);
-                    count++;
-                    continue;
-                }
-
-                if (change.Key.Equals("cs2.msaa_mode", StringComparison.OrdinalIgnoreCase))
-                {
-                    ApplyMsaaModeValue(GetApplyValue(change), videoChanges);
-                    count++;
-                    continue;
-                }
-
-                if (change.Key.StartsWith("cs2.", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (change.TargetFile == GameOptimizationTargetFile.VideoConfig)
-                {
-                    videoChanges[change.Key] = GetApplyValue(change);
-                    count++;
-                }
-                else if (change.TargetFile == GameOptimizationTargetFile.MachineConvars)
-                {
-                    machineChanges[change.Key] = GetApplyValue(change);
-                    count++;
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(analysis.Paths.VideoConfigPath) && videoChanges.Count > 0)
-            {
-                if (IsReparsePoint(analysis.Paths.VideoConfigPath))
-                    throw new InvalidDataException($"Video config '{analysis.Paths.VideoConfigPath}' is a reparse point or link.");
-                originalFiles[analysis.Paths.VideoConfigPath] = File.ReadAllBytes(analysis.Paths.VideoConfigPath);
-                ValveConfigParser.UpdateQuotedValueFile(analysis.Paths.VideoConfigPath, videoChanges);
-                writtenFiles.Add(analysis.Paths.VideoConfigPath);
-            }
-
-            if (!string.IsNullOrWhiteSpace(analysis.Paths.MachineConvarsPath) && machineChanges.Count > 0)
-            {
-                if (IsReparsePoint(analysis.Paths.MachineConvarsPath))
-                    throw new InvalidDataException($"Machine convars config '{analysis.Paths.MachineConvarsPath}' is a reparse point or link.");
-                originalFiles[analysis.Paths.MachineConvarsPath] = File.ReadAllBytes(analysis.Paths.MachineConvarsPath);
-                ValveConfigParser.UpdateQuotedValueFile(analysis.Paths.MachineConvarsPath, machineChanges);
-                writtenFiles.Add(analysis.Paths.MachineConvarsPath);
-            }
-
-            return new GameConfigApplyResult
-            {
-                Success = true,
-                BackupFolder = backup.BackupFolder,
-                AppliedChanges = count,
-                Message = $"Zastosowano wybrane ustawienia CS2: {count}. Kopia zapasowa: {backup.BackupFolder}"
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Failed to apply CS2 preset", ex);
-            bool restored = RollBackFiles(writtenFiles, originalFiles);
-            return new GameConfigApplyResult
-            {
-                Success = false,
-                BackupFolder = backup.BackupFolder,
-                Message = $"{ex.Message} Rollback: {(restored ? "completed" : "incomplete; restore the retained backup manually")}.",
-                RollbackAttempted = writtenFiles.Count > 0,
-                RollbackSucceeded = restored
-            };
-        }
-    }
-
-    private bool RollBackFiles(List<string> writtenFiles, Dictionary<string, byte[]> originalFiles)
-    {
-        bool restored = true;
-        foreach (string path in writtenFiles.AsEnumerable().Reverse())
-        {
-            try
-            {
-                if (originalFiles.TryGetValue(path, out byte[]? original))
-                    AtomicFileService.WriteAllBytesAtomic(path, original);
-                else
-                    File.Delete(path);
-            }
-            catch (Exception ex)
-            {
-                restored = false;
-                _logger.Error("Failed to roll back a configuration file", ex);
-            }
-        }
-        return restored;
-    }
-
-    private static List<GameSettingChange> GetEffectiveChanges(Cs2ConfigAnalysis analysis, GameOptimizationPreset preset)
-    {
-        var effective = new List<GameSettingChange>();
-        var fileValues = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var change in preset.Changes.Where(x => x.IsSelected && x.CanApply))
-        {
-            string value = GetApplyValue(change);
-            if (value.IndexOfAny(['"', '\r', '\n', '\0']) >= 0
-                || (change.Options.Count > 0 && !change.Options.Any(x => string.Equals(x.Value, value, StringComparison.Ordinal))))
-                throw new InvalidDataException($"Invalid selected value for {change.Key}.");
-
-            var replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (change.Key.Equals("cs2.resolution", StringComparison.OrdinalIgnoreCase))
-            {
-                string[] parts = value.Split('|');
-                string[] dimensions = parts[0].Split('x', 'X');
-                if (parts.Length != 2 || dimensions.Length != 2
-                    || !int.TryParse(dimensions[0], out int width) || width <= 0
-                    || !int.TryParse(dimensions[1], out int height) || height <= 0
-                    || !int.TryParse(parts[1], out int aspect) || aspect is < 0 or > 2)
-                    throw new InvalidDataException("Invalid resolution selection.");
-                ApplyResolutionValue(value, replacements);
-            }
-            else if (change.Key.Equals("cs2.display_mode", StringComparison.OrdinalIgnoreCase))
-            {
-                if (value is not ("fullscreen" or "borderless" or "windowed"))
-                    throw new InvalidDataException("Invalid display mode selection.");
-                ApplyDisplayModeValue(value, replacements);
-            }
-            else if (change.Key.Equals("cs2.msaa_mode", StringComparison.OrdinalIgnoreCase))
-            {
-                ApplyMsaaModeValue(value, replacements);
-            }
-            else if (!change.Key.StartsWith("cs2.", StringComparison.OrdinalIgnoreCase))
-            {
-                replacements[change.Key] = value;
-            }
-
-            if (replacements.Count == 0 || change.TargetFile is not (GameOptimizationTargetFile.VideoConfig or GameOptimizationTargetFile.MachineConvars))
-                throw new InvalidDataException($"Unsupported setting: {change.Key}");
-            string? path = change.TargetFile == GameOptimizationTargetFile.VideoConfig
-                ? analysis.Paths.VideoConfigPath : analysis.Paths.MachineConvarsPath;
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-                throw new FileNotFoundException("The selected configuration file is missing.", path);
-            if (!fileValues.TryGetValue(path, out var current))
-                fileValues[path] = current = ValveConfigParser.ReadKeyValues(path);
-            foreach (string key in replacements.Keys)
-                if (!current.ContainsKey(key)) throw new InvalidDataException($"Selected setting was not found: {key}");
-            if (replacements.Any(x => !string.Equals(current[x.Key], x.Value, StringComparison.Ordinal)))
-                effective.Add(change);
-        }
-        return effective;
-    }
-
-    private static string GetApplyValue(GameSettingChange change)
-    {
-        return string.IsNullOrWhiteSpace(change.TargetValue) ? change.RecommendedValue : change.TargetValue;
-    }
-
     public GameConfigBackupResult RestoreLatestBackup(Cs2ConfigAnalysis analysis)
     {
         if (!TryAcquireMutation(out IDisposable? lease))
@@ -314,6 +121,7 @@ public sealed partial class Cs2OptimizationService
             {
                 return new GameConfigBackupResult { Success = false, Message = "Steam userdata account is unresolved." };
             }
+            ValidateSelectedUserdataFolder(analysis);
             latest = FindLatestBackupDirectory(analysis);
             if (latest == null) return new GameConfigBackupResult { Success = false, Message = "Nie znaleziono kopii zapasowej CS2." };
 
@@ -363,6 +171,7 @@ public sealed partial class Cs2OptimizationService
             {
                 return new Cs2AutoexecResult { Success = false, Message = "Steam userdata account is unresolved." };
             }
+            ValidateSelectedUserdataFolder(analysis);
             string? path = GetAutoexecPath(analysis);
             if (string.IsNullOrWhiteSpace(path))
             {
@@ -372,6 +181,7 @@ public sealed partial class Cs2OptimizationService
                     Message = "Nie wykryto folderu cfg gry CS2. Najpierw otwórz CS2 z biblioteki Steam albo ustaw ścieżkę do pliku EXE."
                 };
             }
+            path = ResolveAutoexecTarget(analysis);
 
             if (!File.Exists(path))
             {
@@ -388,6 +198,7 @@ public sealed partial class Cs2OptimizationService
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                path = ResolveAutoexecTarget(analysis);
                 AtomicFileService.WriteAllTextAtomic(path, string.Empty);
             }
 
@@ -423,11 +234,14 @@ public sealed partial class Cs2OptimizationService
             {
                 return new GameConfigApplyResult { Success = false, Message = "Nie wykryto folderu cfg gry CS2." };
             }
+            path = ResolveAutoexecTarget(analysis);
 
             var backup = CreateBackup(analysis);
             if (!backup.Success) return new GameConfigApplyResult { Success = false, Message = backup.Message };
             string backupFolder = backup.BackupFolder;
 
+            path = ResolveRestoreTarget(analysis, "autoexec.cfg")
+                ?? throw new InvalidDataException("The autoexec.cfg path is not valid.");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             AtomicFileService.WriteAllTextAtomic(path, NormalizeAutoexecContent(content));
 
@@ -656,68 +470,82 @@ public sealed partial class Cs2OptimizationService
 
         var changes = new List<GameSettingChange>
         {
-            DerivedChange("cs2.resolution", resolutionCurrent, useCurrentAsRecommended ? resolutionCurrent : baseline.Resolution, canApply: true, optional: true, options: ResolutionOptions()),
-            DerivedChange("cs2.display_mode", displayCurrent, useCurrentAsRecommended ? displayCurrent : baseline.DisplayMode, canApply: true, optional: true, options: DisplayModeOptions()),
-            Change(machine, "r_player_visibility_mode", useCurrentAsRecommended ? Get(machine, "r_player_visibility_mode", "not found") : baseline.BoostPlayerContrast, GameOptimizationTargetFile.MachineConvars, options: OnOffOptions()),
-            Change(video, "setting.mat_vsync", useCurrentAsRecommended ? Get(video, "setting.mat_vsync", "not found") : baseline.VSync, GameOptimizationTargetFile.VideoConfig, options: OnOffOptions()),
-            Change(video, "setting.r_low_latency", useCurrentAsRecommended ? Get(video, "setting.r_low_latency", "not found") : baseline.LowLatency, GameOptimizationTargetFile.VideoConfig, options: OnOffOptions()),
-            DerivedChange("cs2.msaa_mode", msaaCurrent, useCurrentAsRecommended ? msaaCurrent : baseline.MsaaMode, canApply: true, options: MsaaOptions()),
-            Change(video, "setting.videocfg_shadow_quality", useCurrentAsRecommended ? Get(video, "setting.videocfg_shadow_quality", "not found") : baseline.ShadowQuality, GameOptimizationTargetFile.VideoConfig, options: QualityOptions()),
-            Change(video, "setting.videocfg_dynamic_shadows", useCurrentAsRecommended ? Get(video, "setting.videocfg_dynamic_shadows", "not found") : baseline.DynamicShadows, GameOptimizationTargetFile.VideoConfig, options: DynamicShadowsOptions()),
-            Change(video, "setting.videocfg_texture_detail", useCurrentAsRecommended ? Get(video, "setting.videocfg_texture_detail", "not found") : baseline.TextureDetail, GameOptimizationTargetFile.VideoConfig, options: QualityOptions()),
-            Change(video, "setting.r_texturefilteringquality", useCurrentAsRecommended ? Get(video, "setting.r_texturefilteringquality", "not found") : baseline.TextureFiltering, GameOptimizationTargetFile.VideoConfig, options: TextureFilteringOptions()),
-            Change(video, "setting.shaderquality", useCurrentAsRecommended ? Get(video, "setting.shaderquality", "not found") : baseline.ShaderQuality, GameOptimizationTargetFile.VideoConfig, options: QualityOptions()),
-            Change(video, "setting.videocfg_particle_detail", useCurrentAsRecommended ? Get(video, "setting.videocfg_particle_detail", "not found") : baseline.ParticleDetail, GameOptimizationTargetFile.VideoConfig, options: ParticleQualityOptions()),
-            Change(video, "setting.videocfg_ao_detail", useCurrentAsRecommended ? Get(video, "setting.videocfg_ao_detail", "not found") : baseline.AmbientOcclusion, GameOptimizationTargetFile.VideoConfig, options: AmbientOcclusionOptions()),
-            Change(video, "setting.videocfg_hdr_detail", useCurrentAsRecommended ? Get(video, "setting.videocfg_hdr_detail", "not found") : baseline.Hdr, GameOptimizationTargetFile.VideoConfig, options: HdrOptions()),
-            Change(video, "setting.videocfg_fsr_detail", useCurrentAsRecommended ? Get(video, "setting.videocfg_fsr_detail", "not found") : baseline.Fsr, GameOptimizationTargetFile.VideoConfig, options: FsrOptions()),
+            DerivedPreference(key: "cs2.resolution", current: resolutionCurrent,
+                recommended: SelectRecommendedValue(useCurrentAsRecommended, resolutionCurrent, baseline.Resolution), options: ResolutionOptions()),
+            DerivedPreference(key: "cs2.display_mode", current: displayCurrent,
+                recommended: SelectRecommendedValue(useCurrentAsRecommended, displayCurrent, baseline.DisplayMode), options: DisplayModeOptions()),
+            Change(values: machine, setting: Setting(key: "r_player_visibility_mode",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(machine, "r_player_visibility_mode", "not found"), baseline.BoostPlayerContrast),
+                targetFile: GameOptimizationTargetFile.MachineConvars, options: OnOffOptions())),
+            Change(values: video, setting: Setting(key: "setting.mat_vsync",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.mat_vsync", "not found"), baseline.VSync), options: OnOffOptions())),
+            Change(values: video, setting: Setting(key: "setting.r_low_latency",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.r_low_latency", "not found"), baseline.LowLatency), options: OnOffOptions())),
+            DerivedSetting(key: "cs2.msaa_mode", current: msaaCurrent,
+                recommended: SelectRecommendedValue(useCurrentAsRecommended, msaaCurrent, baseline.MsaaMode), options: MsaaOptions()),
+            Change(values: video, setting: Setting(key: "setting.videocfg_shadow_quality",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_shadow_quality", "not found"), baseline.ShadowQuality), options: QualityOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_dynamic_shadows",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_dynamic_shadows", "not found"), baseline.DynamicShadows), options: DynamicShadowsOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_texture_detail",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_texture_detail", "not found"), baseline.TextureDetail), options: QualityOptions())),
+            Change(values: video, setting: Setting(key: "setting.r_texturefilteringquality",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.r_texturefilteringquality", "not found"), baseline.TextureFiltering), options: TextureFilteringOptions())),
+            Change(values: video, setting: Setting(key: "setting.shaderquality",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.shaderquality", "not found"), baseline.ShaderQuality), options: QualityOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_particle_detail",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_particle_detail", "not found"), baseline.ParticleDetail), options: ParticleQualityOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_ao_detail",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_ao_detail", "not found"), baseline.AmbientOcclusion), options: AmbientOcclusionOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_hdr_detail",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_hdr_detail", "not found"), baseline.Hdr), options: HdrOptions())),
+            Change(values: video, setting: Setting(key: "setting.videocfg_fsr_detail",
+                recommendedValue: SelectRecommendedValue(useCurrentAsRecommended, Get(video, "setting.videocfg_fsr_detail", "not found"), baseline.Fsr), options: FsrOptions())),
         };
 
         return changes;
     }
 
-    private static GameSettingChange DerivedChange(string key, string current, string recommended, bool canApply, bool optional = false, List<GameSettingOption>? options = null)
-    {
-        var change = new GameSettingChange
+    private static GameSettingChange Setting(
+        string key,
+        string recommendedValue,
+        GameOptimizationTargetFile targetFile = GameOptimizationTargetFile.VideoConfig,
+        List<GameSettingOption>? options = null) =>
+        new()
         {
             Key = key,
-            DisplayName = key,
-            CurrentValue = current,
-            RecommendedValue = recommended,
-            TargetValue = recommended,
-            Description = string.Empty,
-            IsOptional = optional,
-            CanApply = canApply,
-            IsSelected = false,
-            RiskLevel = optional ? GameOptimizationRiskLevel.Preference : GameOptimizationRiskLevel.Safe,
-            TargetFile = GameOptimizationTargetFile.VideoConfig,
-            Options = options ?? new List<GameSettingOption>()
+            RecommendedValue = recommendedValue,
+            TargetFile = targetFile,
+            Options = options ?? new List<GameSettingOption>(),
+            CanApply = true
         };
-        UpdateStatus(change);
-        return change;
+
+    private static GameSettingChange DerivedSetting(string key, string current, string recommended, List<GameSettingOption> options) =>
+        CreateSettingChange(Setting(key: key, recommendedValue: recommended, options: options), current);
+
+    private static GameSettingChange DerivedPreference(string key, string current, string recommended, List<GameSettingOption> options)
+    {
+        GameSettingChange setting = Setting(key: key, recommendedValue: recommended, options: options);
+        setting.IsOptional = true;
+        return CreateSettingChange(setting, current);
     }
 
-    private static GameSettingChange Change(IReadOnlyDictionary<string, string> values, string key, string recommended, GameOptimizationTargetFile targetFile = GameOptimizationTargetFile.VideoConfig, bool optional = false, List<GameSettingOption>? options = null)
+    private static GameSettingChange Change(IReadOnlyDictionary<string, string> values, GameSettingChange setting) =>
+        CreateSettingChange(setting, Get(values, setting.Key, "not found"));
+
+    private static string SelectRecommendedValue(bool useCurrent, string current, string baseline) =>
+        useCurrent ? current : baseline;
+
+    private static GameSettingChange CreateSettingChange(GameSettingChange setting, string currentValue)
     {
-        string current = Get(values, key, "not found");
-
-        var change = new GameSettingChange
-        {
-            Key = key,
-            DisplayName = key,
-            CurrentValue = current,
-            RecommendedValue = recommended,
-            TargetValue = recommended,
-            Description = string.Empty,
-            IsOptional = optional,
-            CanApply = true,
-            RiskLevel = optional ? GameOptimizationRiskLevel.Preference : GameOptimizationRiskLevel.Safe,
-            TargetFile = targetFile,
-            Options = options ?? new List<GameSettingOption>()
-        };
-
-        UpdateStatus(change);
-        return change;
+        setting.DisplayName = setting.Key;
+        setting.CurrentValue = currentValue;
+        setting.TargetValue = setting.RecommendedValue;
+        setting.Description = string.Empty;
+        setting.IsSelected = false;
+        setting.RiskLevel = setting.IsOptional ? GameOptimizationRiskLevel.Preference : GameOptimizationRiskLevel.Safe;
+        UpdateStatus(setting);
+        return setting;
     }
 
     private static void UpdateStatus(GameSettingChange change)

@@ -72,6 +72,22 @@ public sealed class Cs2ConfigWorkflowTests
     }
 
     [TestMethod]
+    public void ApplyPreset_ResolutionSelection_UpdatesOnlyResolutionFields()
+    {
+        using var fixture = new ConfigFixture();
+        File.WriteAllText(fixture.Video, "\"video\"\n{\n\t\"setting.defaultres\"\t\"1920\"\n\t\"setting.defaultresheight\"\t\"1080\"\n\t\"setting.aspectratiomode\"\t\"1\"\n}\n");
+
+        GameConfigApplyResult result = fixture.Service.ApplyPreset(fixture.Analysis, fixture.Preset("cs2.resolution", "1280x960|0"));
+
+        Assert.IsTrue(result.Success, result.Message);
+        Assert.AreEqual(1, result.AppliedChanges);
+        var values = ValveConfigParser.ReadKeyValues(fixture.Video);
+        Assert.AreEqual("1280", values["setting.defaultres"]);
+        Assert.AreEqual("960", values["setting.defaultresheight"]);
+        Assert.AreEqual("0", values["setting.aspectratiomode"]);
+    }
+
+    [TestMethod]
     public void ApplyPreset_LockedSecondFile_RestoresFirstFileExactly()
     {
         using var fixture = new ConfigFixture();
@@ -85,9 +101,69 @@ public sealed class Cs2ConfigWorkflowTests
 
         Assert.IsFalse(result.Success);
         Assert.AreEqual(0, result.AppliedChanges);
+        Assert.IsTrue(result.RollbackAttempted);
+        Assert.IsTrue(result.RollbackSucceeded);
         CollectionAssert.AreEqual(originalVideo, File.ReadAllBytes(fixture.Video), "The completed first write must be rolled back after a later failure.");
         CollectionAssert.AreEqual(originalMachine, File.ReadAllBytes(fixture.Machine));
         CollectionAssert.AreEqual(originalVideo, File.ReadAllBytes(Path.Combine(result.BackupFolder, "cs2_video.txt")));
+    }
+
+    [TestMethod]
+    public void ApplyPreset_ReparsePointUserConfigDirectory_IsRejectedBeforeBackupOrWriting()
+    {
+        using var fixture = new ConfigFixture();
+        string configFolder = fixture.Analysis.Paths.UserCfgFolder!;
+        string relocatedFolder = Path.Combine(fixture.Root, "real_config");
+        byte[] originalVideo = File.ReadAllBytes(fixture.Video);
+        Directory.Move(configFolder, relocatedFolder);
+        if (!TryCreateDirectoryJunction(configFolder, relocatedFolder))
+        {
+            Directory.Move(relocatedFolder, configFolder);
+            Assert.Inconclusive("NTFS junctions not supported or permitted in test environment.");
+            return;
+        }
+
+        try
+        {
+            GameConfigApplyResult result = fixture.Service.ApplyPreset(fixture.Analysis, fixture.Preset());
+
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains(result.Message, "reparse point");
+            CollectionAssert.AreEqual(originalVideo, File.ReadAllBytes(Path.Combine(relocatedFolder, "cs2_video.txt")));
+            Assert.IsFalse(Directory.Exists(fixture.Backups));
+        }
+        finally
+        {
+            if (Directory.Exists(configFolder)) Directory.Delete(configFolder);
+            Directory.Move(relocatedFolder, configFolder);
+        }
+    }
+
+    [TestMethod]
+    public void SaveAutoexec_ReparsePointGameConfigDirectory_IsRejectedBeforeBackupOrWriting()
+    {
+        using var fixture = new ConfigFixture();
+        string junctionFolder = Path.Combine(fixture.Root, "linked_game_config");
+        if (!TryCreateDirectoryJunction(junctionFolder, fixture.Analysis.Paths.GameCfgFolder!))
+        {
+            Assert.Inconclusive("NTFS junctions not supported or permitted in test environment.");
+            return;
+        }
+
+        try
+        {
+            fixture.Analysis.Paths.GameCfgFolder = junctionFolder;
+            GameConfigApplyResult result = fixture.Service.SaveAutoexec(fixture.Analysis, "echo blocked");
+
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains(result.Message, "reparse point");
+            Assert.IsFalse(File.Exists(Path.Combine(junctionFolder, "autoexec.cfg")));
+            Assert.IsFalse(Directory.Exists(fixture.Backups));
+        }
+        finally
+        {
+            if (Directory.Exists(junctionFolder)) Directory.Delete(junctionFolder);
+        }
     }
 
     [TestMethod]
