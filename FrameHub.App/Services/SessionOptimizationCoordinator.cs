@@ -103,6 +103,36 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
     private bool _gatesDisposed;
     private bool _loadedStateRequiresConservativeRecovery;
 
+    private sealed class SessionStartContext
+    {
+        public required ActiveSessionState Journal { get; init; }
+        public required SessionOptimizationSettings Settings { get; init; }
+        public required SessionGameSuspendSettings GameSettings { get; init; }
+        public required IReadOnlyList<SuspendCandidate> Candidates { get; init; }
+        public required bool TaskbarRequested { get; init; }
+        public required bool PowerPlanRequested { get; init; }
+        public int FailedCount { get; set; }
+    }
+
+    private sealed record SessionStartPreparation(
+        SessionStartContext? Context,
+        SessionOptimizationStartResult? Failure);
+
+    private sealed record SessionStartMutationPlan(
+        TaskbarVisibilityState? OriginalTaskbarVisibility,
+        bool TaskbarRequested,
+        bool PowerPlanRequested,
+        Guid? OriginalPowerPlanGuid);
+
+    private sealed record RecoverySideEffectResult(
+        bool Required,
+        bool Restored,
+        bool ManualRecoveryRequired,
+        SessionOptimizationRestoreResult? Failure)
+    {
+        public bool RequiredAndRestored => Required && Restored;
+    }
+
     public ActiveSessionState? ActiveSession
     {
         get
@@ -325,8 +355,6 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
                 };
             }
 
-            ActiveSessionState? journal = null;
-            int failedCount = 0;
             IDisposable? benchmarkLease = null;
             try
             {
@@ -345,221 +373,11 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
                     };
                 }
 
-                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
-                var settings = LoadSettings();
-                var snapshot = await CaptureProcessSnapshotCoreAsync(linkedCts.Token).ConfigureAwait(false);
-                linkedCts.Token.ThrowIfCancellationRequested();
-                var candidates = BuildCandidates(snapshot, gameItem, settings).ToList();
-
-                var gameSettings = GetGameSettings(gameItem.Id, settings);
-                bool taskbarConfigured = settings.HideTaskbarDuringSession;
-                TaskbarVisibilityState? originalTaskbarVisibility = taskbarConfigured
-                    ? _taskbarService.CaptureVisibilityState()
-                    : null;
-                bool taskbarRequested = taskbarConfigured && originalTaskbarVisibility != null;
-
-                bool powerPlanConfigured = gameSettings.ApplyPowerPlanOverride ?? settings.ApplyPowerPlanOverride;
-                Guid? originalPowerPlan = null;
-                if (powerPlanConfigured)
-                {
-                    originalPowerPlan = _powerPlanService.GetActivePowerScheme();
-                    if (!originalPowerPlan.HasValue)
-                    {
-                        return new SessionOptimizationStartResult
-                        {
-                            Success = false,
-                            ErrorCode = "power_plan_read_failed",
-                            Message = "Could not determine the active Windows power plan."
-                        };
-                    }
-                }
-
-                bool powerPlanRequested = powerPlanConfigured
-                    && originalPowerPlan.HasValue
-                    && originalPowerPlan.Value != PowerPlanService.HighPerformanceSchemeGuid;
-
-                if (candidates.Count == 0 && !taskbarRequested && !powerPlanRequested)
-                {
-                    return new SessionOptimizationStartResult
-                    {
-                        Success = false,
-                        ErrorCode = "no_candidates",
-                        Message = "No active background processes to suspend."
-                    };
-                }
-
-                DateTime now = DateTime.UtcNow;
-                journal = new ActiveSessionState
-                {
-                    IsActive = true,
-                    Trigger = trigger,
-                    GameId = gameItem.Id,
-                    GameName = gameItem.DisplayName,
-                    GameProcessName = gameItem.ProcessName,
-                    StartedAtUtc = now,
-                    LastUpdatedAtUtc = now,
-                    RecoveryPhase = SessionRecoveryPhase.Prepared,
-                    TaskbarHideRequested = taskbarRequested,
-                    OriginalTaskbarVisibility = originalTaskbarVisibility,
-                    PowerPlanChangeRequested = powerPlanRequested,
-                    OriginalPowerPlanGuid = originalPowerPlan,
-                    IsRecoveryPending = true,
-                    PlannedProcesses = candidates.Select(CreatePlannedRecord).ToList()
-                };
-
-                // The write-ahead record is the authority: no external mutation may occur before this succeeds.
-                if (!SaveJournal(journal))
-                {
-                    return StatePersistFailedStartResult(failedCount: 0);
-                }
-
-                foreach (SuspendCandidate candidate in candidates)
-                {
-                    linkedCts.Token.ThrowIfCancellationRequested();
-
-                    SuspendedProcessRecord planned = FindRecord(journal.PlannedProcesses, candidate.ProcessId)
-                        ?? CreatePlannedRecord(candidate);
-                    journal.RecoveryPhase = SessionRecoveryPhase.Applying;
-                    journal.PendingSuspension = planned;
-                    if (!SaveJournal(journal))
-                    {
-                        // The intent was not durable and the suspend call has not begun.
-                        journal.PendingSuspension = null;
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-
-                    SessionActionResult processResult = _suspendService.SuspendProcesses([candidate]);
-                    failedCount += processResult.FailedCount;
-                    journal.PlannedProcesses.RemoveAll(record => SameProcessIdentity(record, planned));
-
-                    if (processResult.Records.Count > 0)
-                    {
-                        journal.SuspendedProcesses.Add(processResult.Records[0]);
-                    }
-                    journal.PendingSuspension = null;
-
-                    if (!SaveJournal(journal))
-                    {
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-                }
-
-                if (taskbarRequested)
-                {
-                    journal.TaskbarMutationPending = true;
-                    if (!SaveJournal(journal))
-                    {
-                        // The taskbar call has not begun, so this in-memory intent is not ambiguous.
-                        journal.TaskbarMutationPending = false;
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-
-                    bool hidden = _taskbarService.HideTaskbars();
-                    journal.TaskbarHidden = hidden;
-                    // A false result cannot prove that no taskbar window was changed before an error.
-                    journal.TaskbarMutationPending = !hidden;
-                    if (!SaveJournal(journal))
-                    {
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-
-                    if (!hidden && journal.SuspendedProcesses.Count == 0 && !powerPlanRequested)
-                    {
-                        return RollBackFailedStart(journal, failedCount, "no_candidates");
-                    }
-                }
-
-                if (powerPlanRequested && originalPowerPlan.HasValue)
-                {
-                    linkedCts.Token.ThrowIfCancellationRequested();
-
-                    journal.PowerPlanMutationPending = true;
-                    journal.AppliedPowerPlanGuid = PowerPlanService.HighPerformanceSchemeGuid;
-                    if (!SaveJournal(journal))
-                    {
-                        journal.PowerPlanMutationPending = false;
-                        journal.AppliedPowerPlanGuid = null;
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-
-                    bool switched = _powerPlanService.SetActivePowerScheme(PowerPlanService.HighPerformanceSchemeGuid);
-                    if (!switched)
-                    {
-                        journal.PowerPlanChanged = false;
-                        journal.PowerPlanMutationPending = false;
-                        journal.AppliedPowerPlanGuid = null;
-                        return RollBackFailedStart(journal, failedCount, "power_plan_set_failed");
-                    }
-
-                    journal.PowerPlanChanged = true;
-                    journal.PowerPlanMutationPending = false;
-                    if (!SaveJournal(journal))
-                    {
-                        return RollBackFailedStart(journal, failedCount);
-                    }
-                }
-
-                journal.RecoveryPhase = SessionRecoveryPhase.Active;
-                journal.IsRecoveryPending = false;
-                journal.TaskbarHideRequested = false;
-                journal.PowerPlanChangeRequested = false;
-                if (!SaveJournal(journal))
-                {
-                    return RollBackFailedStart(journal, failedCount);
-                }
-
-                ActiveSession = journal;
-                _loadedStateRequiresConservativeRecovery = false;
-                _logger.Info($"Session optimization started ({trigger}) for '{gameItem.DisplayName}'. Suspended: {journal.SuspendedProcesses.Count}, Failed: {failedCount}, Taskbar: {journal.TaskbarHidden}, PowerPlan: {journal.PowerPlanChanged}.");
-
-                if (gameSettings.ApplyPriorityOverride || settings.ApplyGamePriorityOverride)
-                {
-                    SessionCpuStateResult cpuState = GetSessionCpuState();
-                    if (cpuState.Available && cpuState.SessionToken.HasValue)
-                    {
-                        ApplySessionPriorityOverrideCore(cpuState.SessionToken.Value, ProcessPriorityClass.AboveNormal);
-                    }
-                }
-
-                return new SessionOptimizationStartResult
-                {
-                    Success = true,
-                    ErrorCode = "applied",
-                    SuspendedCount = journal.SuspendedProcesses.Count,
-                    FailedCount = failedCount,
-                    TaskbarHidden = journal.TaskbarHidden,
-                    PowerPlanSwitched = journal.PowerPlanChanged,
-                    Message = $"Session started. Suspended {journal.SuspendedProcesses.Count} processes."
-                };
-            }
-            catch (OperationCanceledException) when (_shutdownCts.IsCancellationRequested)
-            {
-                if (journal != null)
-                {
-                    return RollBackFailedStart(journal, failedCount, "coordinator_stopping");
-                }
-                return CoordinatorStoppingStartResult();
-            }
-            catch (OperationCanceledException)
-            {
-                if (journal != null)
-                {
-                    return RollBackFailedStart(journal, failedCount, "cancelled");
-                }
-                return new SessionOptimizationStartResult
-                {
-                    Success = false,
-                    ErrorCode = "cancelled",
-                    Message = "Session start was cancelled."
-                };
+                return await ExecuteSessionStartTransactionAsync(trigger, gameItem, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 _logger.Error($"Failed to start session optimization: {ex.Message}", ex);
-                if (journal != null)
-                {
-                    return RollBackFailedStart(journal, failedCount, "apply_failed");
-                }
                 return new SessionOptimizationStartResult
                 {
                     Success = false,
@@ -577,6 +395,300 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
         {
             ExitOperation();
         }
+    }
+
+    private async Task<SessionOptimizationStartResult> ExecuteSessionStartTransactionAsync(
+        string trigger,
+        LibraryItem gameItem,
+        CancellationToken cancellationToken)
+    {
+        SessionStartContext? context = null;
+        ActiveSessionState? journal = null;
+
+        try
+        {
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
+            SessionStartPreparation preparation = await PrepareSessionStartAsync(trigger, gameItem, linkedCts.Token).ConfigureAwait(false);
+            if (preparation.Failure is not null) return preparation.Failure;
+
+            context = preparation.Context ?? throw new InvalidOperationException("Session start preparation returned no plan.");
+            journal = context.Journal;
+
+            if (!ApplyPlannedSuspensions(context, linkedCts.Token))
+                return RollBackFailedStart(journal, context.FailedCount);
+
+            string? taskbarError = ApplyTaskbarMutation(context);
+            if (taskbarError is not null)
+                return RollBackFailedStart(journal, context.FailedCount, taskbarError);
+
+            string? powerPlanError = ApplyPowerPlanMutation(context, linkedCts.Token);
+            if (powerPlanError is not null)
+                return RollBackFailedStart(journal, context.FailedCount, powerPlanError);
+
+            return CompleteSessionStart(context, trigger, gameItem);
+        }
+        catch (Exception ex)
+        {
+            return HandleSessionStartException(ex, journal, context);
+        }
+    }
+
+    private async Task<SessionStartPreparation> PrepareSessionStartAsync(
+        string trigger,
+        LibraryItem gameItem,
+        CancellationToken cancellationToken)
+    {
+        SessionOptimizationSettings settings = LoadSettings();
+        SessionProcessSnapshot snapshot = await CaptureProcessSnapshotCoreAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        List<SuspendCandidate> candidates = BuildCandidates(snapshot, gameItem, settings).ToList();
+        SessionGameSuspendSettings gameSettings = GetGameSettings(gameItem.Id, settings);
+        SessionStartMutationPlan? mutationPlan = CaptureSessionStartMutations(
+            settings,
+            gameSettings,
+            out SessionOptimizationStartResult? mutationFailure);
+        if (mutationPlan is null) return new SessionStartPreparation(null, mutationFailure);
+
+        if (!HasPlannedSessionWork(candidates, mutationPlan))
+        {
+            return new SessionStartPreparation(null, new SessionOptimizationStartResult
+            {
+                Success = false,
+                ErrorCode = "no_candidates",
+                Message = "No active background processes to suspend."
+            });
+        }
+
+        DateTime now = DateTime.UtcNow;
+        var journal = new ActiveSessionState
+        {
+            IsActive = true,
+            Trigger = trigger,
+            GameId = gameItem.Id,
+            GameName = gameItem.DisplayName,
+            GameProcessName = gameItem.ProcessName,
+            StartedAtUtc = now,
+            LastUpdatedAtUtc = now,
+            RecoveryPhase = SessionRecoveryPhase.Prepared,
+            TaskbarHideRequested = mutationPlan.TaskbarRequested,
+            OriginalTaskbarVisibility = mutationPlan.OriginalTaskbarVisibility,
+            PowerPlanChangeRequested = mutationPlan.PowerPlanRequested,
+            OriginalPowerPlanGuid = mutationPlan.OriginalPowerPlanGuid,
+            IsRecoveryPending = true,
+            PlannedProcesses = candidates.Select(CreatePlannedRecord).ToList()
+        };
+
+        // The write-ahead record is the authority: no external mutation may occur before this succeeds.
+        if (!SaveJournal(journal))
+            return new SessionStartPreparation(null, StatePersistFailedStartResult(failedCount: 0));
+
+        return new SessionStartPreparation(new SessionStartContext
+        {
+            Journal = journal,
+            Settings = settings,
+            GameSettings = gameSettings,
+            Candidates = candidates,
+            TaskbarRequested = mutationPlan.TaskbarRequested,
+            PowerPlanRequested = mutationPlan.PowerPlanRequested
+        }, null);
+    }
+
+    private SessionStartMutationPlan? CaptureSessionStartMutations(
+        SessionOptimizationSettings settings,
+        SessionGameSuspendSettings gameSettings,
+        out SessionOptimizationStartResult? failure)
+    {
+        TaskbarVisibilityState? originalTaskbarVisibility = settings.HideTaskbarDuringSession
+            ? _taskbarService.CaptureVisibilityState()
+            : null;
+        bool taskbarRequested = originalTaskbarVisibility is not null;
+
+        bool powerPlanConfigured = gameSettings.ApplyPowerPlanOverride ?? settings.ApplyPowerPlanOverride;
+        Guid? originalPowerPlan = powerPlanConfigured
+            ? _powerPlanService.GetActivePowerScheme()
+            : null;
+        if (powerPlanConfigured && !originalPowerPlan.HasValue)
+        {
+            failure = new SessionOptimizationStartResult
+            {
+                Success = false,
+                ErrorCode = "power_plan_read_failed",
+                Message = "Could not determine the active Windows power plan."
+            };
+            return null;
+        }
+
+        bool powerPlanRequested = powerPlanConfigured
+            && originalPowerPlan.HasValue
+            && originalPowerPlan.Value != PowerPlanService.HighPerformanceSchemeGuid;
+        failure = null;
+        return new SessionStartMutationPlan(
+            originalTaskbarVisibility,
+            taskbarRequested,
+            powerPlanRequested,
+            originalPowerPlan);
+    }
+
+    private static bool HasPlannedSessionWork(
+        IReadOnlyCollection<SuspendCandidate> candidates,
+        SessionStartMutationPlan mutationPlan) =>
+        candidates.Count > 0 || mutationPlan.TaskbarRequested || mutationPlan.PowerPlanRequested;
+
+    private SessionOptimizationStartResult HandleSessionStartException(
+        Exception exception,
+        ActiveSessionState? journal,
+        SessionStartContext? context)
+    {
+        if (exception is OperationCanceledException)
+            return HandleSessionStartCancellation(journal, context);
+
+        _logger.Error($"Failed to start session optimization: {exception.Message}", exception);
+        return journal is not null
+            ? RollBackFailedStart(journal, context?.FailedCount ?? 0, "apply_failed")
+            : new SessionOptimizationStartResult
+            {
+                Success = false,
+                ErrorCode = "apply_failed",
+                Message = "Session optimization could not be started."
+            };
+    }
+
+    private SessionOptimizationStartResult HandleSessionStartCancellation(
+        ActiveSessionState? journal,
+        SessionStartContext? context)
+    {
+        bool coordinatorStopping = _shutdownCts.IsCancellationRequested;
+        string errorCode = coordinatorStopping ? "coordinator_stopping" : "cancelled";
+        if (journal is not null)
+            return RollBackFailedStart(journal, context?.FailedCount ?? 0, errorCode);
+
+        return coordinatorStopping
+            ? CoordinatorStoppingStartResult()
+            : new SessionOptimizationStartResult
+            {
+                Success = false,
+                ErrorCode = "cancelled",
+                Message = "Session start was cancelled."
+            };
+    }
+
+    private bool ApplyPlannedSuspensions(SessionStartContext context, CancellationToken cancellationToken)
+    {
+        ActiveSessionState journal = context.Journal;
+        foreach (SuspendCandidate candidate in context.Candidates)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            SuspendedProcessRecord planned = FindRecord(journal.PlannedProcesses, candidate.ProcessId)
+                ?? CreatePlannedRecord(candidate);
+            journal.RecoveryPhase = SessionRecoveryPhase.Applying;
+            journal.PendingSuspension = planned;
+            if (!SaveJournal(journal))
+            {
+                // The intent was not durable and the suspend call has not begun.
+                journal.PendingSuspension = null;
+                return false;
+            }
+
+            SessionActionResult processResult = _suspendService.SuspendProcesses([candidate]);
+            context.FailedCount += processResult.FailedCount;
+            journal.PlannedProcesses.RemoveAll(record => SameProcessIdentity(record, planned));
+            if (processResult.Records.Count > 0)
+                journal.SuspendedProcesses.Add(processResult.Records[0]);
+            journal.PendingSuspension = null;
+
+            if (!SaveJournal(journal)) return false;
+        }
+
+        return true;
+    }
+
+    private string? ApplyTaskbarMutation(SessionStartContext context)
+    {
+        if (!context.TaskbarRequested) return null;
+
+        ActiveSessionState journal = context.Journal;
+        journal.TaskbarMutationPending = true;
+        if (!SaveJournal(journal))
+        {
+            // The taskbar call has not begun, so this in-memory intent is not ambiguous.
+            journal.TaskbarMutationPending = false;
+            return "state_persist_failed";
+        }
+
+        bool hidden = _taskbarService.HideTaskbars();
+        journal.TaskbarHidden = hidden;
+        // A false result cannot prove that no taskbar window was changed before an error.
+        journal.TaskbarMutationPending = !hidden;
+        if (!SaveJournal(journal)) return "state_persist_failed";
+
+        return !hidden && journal.SuspendedProcesses.Count == 0 && !context.PowerPlanRequested
+            ? "no_candidates"
+            : null;
+    }
+
+    private string? ApplyPowerPlanMutation(SessionStartContext context, CancellationToken cancellationToken)
+    {
+        if (!context.PowerPlanRequested || !context.Journal.OriginalPowerPlanGuid.HasValue) return null;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ActiveSessionState journal = context.Journal;
+        journal.PowerPlanMutationPending = true;
+        journal.AppliedPowerPlanGuid = PowerPlanService.HighPerformanceSchemeGuid;
+        if (!SaveJournal(journal))
+        {
+            journal.PowerPlanMutationPending = false;
+            journal.AppliedPowerPlanGuid = null;
+            return "state_persist_failed";
+        }
+
+        bool switched = _powerPlanService.SetActivePowerScheme(PowerPlanService.HighPerformanceSchemeGuid);
+        if (!switched)
+        {
+            journal.PowerPlanChanged = false;
+            journal.PowerPlanMutationPending = false;
+            journal.AppliedPowerPlanGuid = null;
+            return "power_plan_set_failed";
+        }
+
+        journal.PowerPlanChanged = true;
+        journal.PowerPlanMutationPending = false;
+        return SaveJournal(journal) ? null : "state_persist_failed";
+    }
+
+    private SessionOptimizationStartResult CompleteSessionStart(
+        SessionStartContext context,
+        string trigger,
+        LibraryItem gameItem)
+    {
+        ActiveSessionState journal = context.Journal;
+        journal.RecoveryPhase = SessionRecoveryPhase.Active;
+        journal.IsRecoveryPending = false;
+        journal.TaskbarHideRequested = false;
+        journal.PowerPlanChangeRequested = false;
+        if (!SaveJournal(journal)) return RollBackFailedStart(journal, context.FailedCount);
+
+        ActiveSession = journal;
+        _loadedStateRequiresConservativeRecovery = false;
+        _logger.Info($"Session optimization started ({trigger}) for '{gameItem.DisplayName}'. Suspended: {journal.SuspendedProcesses.Count}, Failed: {context.FailedCount}, Taskbar: {journal.TaskbarHidden}, PowerPlan: {journal.PowerPlanChanged}.");
+
+        if (context.GameSettings.ApplyPriorityOverride || context.Settings.ApplyGamePriorityOverride)
+        {
+            SessionCpuStateResult cpuState = GetSessionCpuState();
+            if (cpuState.Available && cpuState.SessionToken.HasValue)
+                ApplySessionPriorityOverrideCore(cpuState.SessionToken.Value, ProcessPriorityClass.AboveNormal);
+        }
+
+        return new SessionOptimizationStartResult
+        {
+            Success = true,
+            ErrorCode = "applied",
+            SuspendedCount = journal.SuspendedProcesses.Count,
+            FailedCount = context.FailedCount,
+            TaskbarHidden = journal.TaskbarHidden,
+            PowerPlanSwitched = journal.PowerPlanChanged,
+            Message = $"Session started. Suspended {journal.SuspendedProcesses.Count} processes."
+        };
     }
 
     public async Task<SessionOptimizationRestoreResult> StopSessionAsync(CancellationToken cancellationToken = default)
@@ -1260,6 +1372,39 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
         ActiveSessionState state,
         SessionRecoveryPhase phase)
     {
+        PrepareRecoveryState(state, phase);
+        if (!SaveJournal(state))
+        {
+            ActiveSession = state;
+            return new SessionOptimizationRestoreResult
+            {
+                Success = false,
+                ErrorCode = "state_persist_failed",
+                RemainingCount = RecoveryProcessCount(state),
+                TaskbarRestored = false,
+                Message = "Recovery could not start because its durable state could not be updated."
+            };
+        }
+
+        SessionActionResult result = new();
+        SessionOptimizationRestoreResult? processFailure = ResolveAmbiguousProcesses(state, result)
+            ?? ResumeConfirmedProcesses(state, result);
+        if (processFailure is not null) return processFailure;
+
+        RecoverySideEffectResult taskbar = RestoreTaskbarState(state, result);
+        if (taskbar.Failure is not null) return taskbar.Failure;
+
+        RecoverySideEffectResult powerPlan = RestorePowerPlanState(
+            state,
+            result,
+            taskbar.Required && taskbar.Restored);
+        if (powerPlan.Failure is not null) return powerPlan.Failure;
+
+        return CompleteRecovery(state, result, taskbar, powerPlan);
+    }
+
+    private void PrepareRecoveryState(ActiveSessionState state, SessionRecoveryPhase phase)
+    {
         state.RecoveryPhase = phase;
         state.IsRecoveryPending = true;
         state.PlannedProcesses.Clear();
@@ -1288,27 +1433,12 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
             state.PendingResume = null;
         }
         _loadedStateRequiresConservativeRecovery = false;
+    }
 
-        // Persist the recovery intent before resuming/showing anything. If this fails, the older
-        // journal remains untouched and recovery is retried without introducing another mutation.
-        if (!SaveJournal(state))
-        {
-            ActiveSession = state;
-            return new SessionOptimizationRestoreResult
-            {
-                Success = false,
-                ErrorCode = "state_persist_failed",
-                RemainingCount = RecoveryProcessCount(state),
-                TaskbarRestored = false,
-                Message = "Recovery could not start because its durable state could not be updated."
-            };
-        }
-
-        bool taskbarRecoveryRequired = state.TaskbarHidden || state.TaskbarMutationPending;
-        SessionActionResult result = new();
-
-        // Ambiguous records are never resumed. They can only be resolved without mutation after
-        // the recorded process exits or the PID is proven to belong to a different instance.
+    private SessionOptimizationRestoreResult? ResolveAmbiguousProcesses(
+        ActiveSessionState state,
+        SessionActionResult result)
+    {
         foreach (SuspendedProcessRecord recoveryRecord in state.AmbiguousProcesses.ToList())
         {
             SessionActionResult processResult;
@@ -1335,9 +1465,13 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
             }
         }
 
-        // Confirmed records created by this live coordinator may be resumed once. Persisting
-        // PendingResume first makes a crash on either side of NtResumeProcess conservative:
-        // restart will never repeat the native resume.
+        return null;
+    }
+
+    private SessionOptimizationRestoreResult? ResumeConfirmedProcesses(
+        ActiveSessionState state,
+        SessionActionResult result)
+    {
         foreach (SuspendedProcessRecord recoveryRecord in state.SuspendedProcesses.ToList())
         {
             state.SuspendedProcesses.RemoveAll(record => SameProcessIdentity(record, recoveryRecord));
@@ -1376,151 +1510,234 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
             }
         }
 
-        bool taskbarRestored = !taskbarRecoveryRequired;
-        bool taskbarManualRecoveryRequired = false;
-        if (taskbarRecoveryRequired)
-        {
-            if (state.OriginalTaskbarVisibility == null)
-            {
-                taskbarRestored = false;
-                taskbarManualRecoveryRequired = true;
-            }
-            else
-            {
-                try { taskbarRestored = _taskbarService.RestoreVisibilityState(state.OriginalTaskbarVisibility); }
-                catch (Exception ex) { _logger.Error($"Failed to restore original taskbar state during session recovery: {ex.Message}", ex); }
-            }
-        }
-        if (taskbarRestored)
+        return null;
+    }
+
+    private RecoverySideEffectResult RestoreTaskbarState(
+        ActiveSessionState state,
+        SessionActionResult result)
+    {
+        bool recoveryRequired = state.TaskbarHidden || state.TaskbarMutationPending;
+        bool restored = !recoveryRequired;
+        bool manualRecoveryRequired = false;
+        if (recoveryRequired)
+            restored = TryRestoreTaskbarVisibility(state, out manualRecoveryRequired);
+
+        if (restored)
         {
             state.TaskbarHidden = false;
             state.TaskbarMutationPending = false;
             state.OriginalTaskbarVisibility = null;
-            if (taskbarRecoveryRequired && !SaveJournal(state))
+            if (recoveryRequired && !SaveJournal(state))
             {
                 ActiveSession = state;
-                return RecoveryProgressPersistFailed(state, result, taskbarRestored: true);
+                return new RecoverySideEffectResult(
+                    recoveryRequired,
+                    restored,
+                    manualRecoveryRequired,
+                    RecoveryProgressPersistFailed(state, result, taskbarRestored: true));
             }
         }
 
-        bool powerPlanRecoveryRequired = state.PowerPlanChanged || state.PowerPlanMutationPending;
-        bool powerPlanRestored = !powerPlanRecoveryRequired;
-        bool powerPlanManualRecoveryRequired = false;
-        if (powerPlanRecoveryRequired)
+        return new RecoverySideEffectResult(recoveryRequired, restored, manualRecoveryRequired, null);
+    }
+
+    private bool TryRestoreTaskbarVisibility(ActiveSessionState state, out bool manualRecoveryRequired)
+    {
+        manualRecoveryRequired = false;
+        if (state.OriginalTaskbarVisibility is null)
         {
-            if (state.OriginalPowerPlanGuid == null || state.AppliedPowerPlanGuid == null)
-            {
-                _logger.Warn("Session recovery: power plan state is incomplete (missing original or target GUID). Failing closed to prevent accidental override.");
-                powerPlanRestored = false;
-                powerPlanManualRecoveryRequired = true;
-            }
-            else
-            {
-                Guid? currentScheme = _powerPlanService.GetActivePowerScheme();
-                if (!currentScheme.HasValue)
-                {
-                    _logger.Warn("Session recovery: unable to read current power scheme. Failing closed to prevent accidental override.");
-                    powerPlanRestored = false;
-                    powerPlanManualRecoveryRequired = true;
-                }
-                else if (currentScheme.Value == state.OriginalPowerPlanGuid.Value)
-                {
-                    _logger.Info($"Power plan is already restored to original scheme ({currentScheme.Value}).");
-                    powerPlanRestored = true;
-                }
-                else if (currentScheme.Value != state.AppliedPowerPlanGuid.Value)
-                {
-                    _logger.Info($"External power plan change detected ({currentScheme.Value}). Preserving user selection.");
-                    powerPlanRestored = true;
-                }
-                else
-                {
-                    try
-                    {
-                        powerPlanRestored = _powerPlanService.SetActivePowerScheme(state.OriginalPowerPlanGuid.Value);
-                        if (!powerPlanRestored)
-                        {
-                            _logger.Warn($"Failed to restore original power scheme ({state.OriginalPowerPlanGuid.Value}) during session recovery.");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Error($"Failed to restore original power scheme during session recovery: {ex.Message}", ex);
-                        powerPlanRestored = false;
-                    }
-                }
-            }
+            manualRecoveryRequired = true;
+            return false;
         }
-        if (powerPlanRestored)
+
+        try
         {
-            var prevPowerPlanChanged = state.PowerPlanChanged;
-            var prevPowerPlanMutationPending = state.PowerPlanMutationPending;
-            var prevOriginalGuid = state.OriginalPowerPlanGuid;
-            var prevAppliedGuid = state.AppliedPowerPlanGuid;
+            return _taskbarService.RestoreVisibilityState(state.OriginalTaskbarVisibility);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Failed to restore original taskbar state during session recovery: {ex.Message}", ex);
+            return false;
+        }
+    }
+
+    private RecoverySideEffectResult RestorePowerPlanState(
+        ActiveSessionState state,
+        SessionActionResult result,
+        bool taskbarRestored)
+    {
+        bool recoveryRequired = state.PowerPlanChanged || state.PowerPlanMutationPending;
+        bool restored = !recoveryRequired;
+        bool manualRecoveryRequired = false;
+        if (recoveryRequired)
+            restored = TryRestoreOriginalPowerPlan(state, out manualRecoveryRequired);
+
+        if (restored)
+        {
+            bool prevPowerPlanChanged = state.PowerPlanChanged;
+            bool prevPowerPlanMutationPending = state.PowerPlanMutationPending;
+            Guid? prevOriginalGuid = state.OriginalPowerPlanGuid;
+            Guid? prevAppliedGuid = state.AppliedPowerPlanGuid;
 
             state.PowerPlanChanged = false;
             state.PowerPlanMutationPending = false;
             state.OriginalPowerPlanGuid = null;
             state.AppliedPowerPlanGuid = null;
-            if (powerPlanRecoveryRequired && !SaveJournal(state))
+            if (recoveryRequired && !SaveJournal(state))
             {
                 state.PowerPlanChanged = prevPowerPlanChanged;
                 state.PowerPlanMutationPending = prevPowerPlanMutationPending;
                 state.OriginalPowerPlanGuid = prevOriginalGuid;
                 state.AppliedPowerPlanGuid = prevAppliedGuid;
                 ActiveSession = state;
-                return RecoveryProgressPersistFailed(state, result, taskbarRestored: taskbarRecoveryRequired && taskbarRestored, powerPlanRestored: false);
+                return new RecoverySideEffectResult(
+                    recoveryRequired,
+                    restored,
+                    manualRecoveryRequired,
+                    RecoveryProgressPersistFailed(
+                        state,
+                        result,
+                        taskbarRestored: taskbarRestored,
+                        powerPlanRestored: false));
             }
         }
 
-        int remainingCount = RecoveryProcessCount(state);
-        if (remainingCount > 0 || !taskbarRestored || !powerPlanRestored)
-        {
-            state.IsRecoveryPending = true;
-            ActiveSession = state;
-            if (!SaveJournal(state))
-            {
-                return new SessionOptimizationRestoreResult
-                {
-                    Success = false,
-                    ErrorCode = "state_persist_failed",
-                    ResumedCount = result.SuccessCount,
-                    FailedCount = result.FailedCount,
-                    RemainingCount = remainingCount,
-                    TaskbarRestored = taskbarRecoveryRequired && taskbarRestored,
-                    PowerPlanRestored = powerPlanRecoveryRequired && powerPlanRestored,
-                    Message = "Recovery remains pending and its updated state could not be persisted."
-                };
-            }
+        return new RecoverySideEffectResult(recoveryRequired, restored, manualRecoveryRequired, null);
+    }
 
-            _logger.Warn($"Session restoration partial. Resumed: {result.SuccessCount}, Remaining: {remainingCount}, Taskbar restored: {taskbarRestored}, PowerPlan restored: {powerPlanRestored}.");
-            bool manualRecoveryRequired = state.AmbiguousProcesses.Count > 0
-                || state.PendingResume != null
-                || state.PendingSuspension != null
-                || taskbarManualRecoveryRequired
-                || powerPlanManualRecoveryRequired;
+    private bool TryRestoreOriginalPowerPlan(ActiveSessionState state, out bool manualRecoveryRequired)
+    {
+        manualRecoveryRequired = false;
+        if (state.OriginalPowerPlanGuid == null || state.AppliedPowerPlanGuid == null)
+        {
+            _logger.Warn("Session recovery: power plan state is incomplete (missing original or target GUID). Failing closed to prevent accidental override.");
+            manualRecoveryRequired = true;
+            return false;
+        }
+
+        Guid? currentScheme = _powerPlanService.GetActivePowerScheme();
+        if (!currentScheme.HasValue)
+        {
+            _logger.Warn("Session recovery: unable to read current power scheme. Failing closed to prevent accidental override.");
+            manualRecoveryRequired = true;
+            return false;
+        }
+        if (currentScheme.Value == state.OriginalPowerPlanGuid.Value)
+        {
+            _logger.Info($"Power plan is already restored to original scheme ({currentScheme.Value}).");
+            return true;
+        }
+        if (currentScheme.Value != state.AppliedPowerPlanGuid.Value)
+        {
+            _logger.Info($"External power plan change detected ({currentScheme.Value}). Preserving user selection.");
+            return true;
+        }
+
+        try
+        {
+            bool restored = _powerPlanService.SetActivePowerScheme(state.OriginalPowerPlanGuid.Value);
+            if (!restored)
+                _logger.Warn($"Failed to restore original power scheme ({state.OriginalPowerPlanGuid.Value}) during session recovery.");
+            return restored;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Failed to restore original power scheme during session recovery: {ex.Message}", ex);
+            return false;
+        }
+    }
+
+    private SessionOptimizationRestoreResult CompleteRecovery(
+        ActiveSessionState state,
+        SessionActionResult result,
+        RecoverySideEffectResult taskbar,
+        RecoverySideEffectResult powerPlan)
+    {
+        if (RecoveryNeedsFollowUp(state, taskbar, powerPlan))
+            return PreserveIncompleteRecovery(state, result, taskbar, powerPlan);
+
+        return ClearRecoveredState(state, result, taskbar, powerPlan);
+    }
+
+    private bool RecoveryNeedsFollowUp(
+        ActiveSessionState state,
+        RecoverySideEffectResult taskbar,
+        RecoverySideEffectResult powerPlan) =>
+        RecoveryProcessCount(state) > 0 || !taskbar.Restored || !powerPlan.Restored;
+
+    private SessionOptimizationRestoreResult PreserveIncompleteRecovery(
+        ActiveSessionState state,
+        SessionActionResult result,
+        RecoverySideEffectResult taskbar,
+        RecoverySideEffectResult powerPlan)
+    {
+        state.IsRecoveryPending = true;
+        ActiveSession = state;
+        if (!SaveJournal(state))
+        {
+            int remainingCount = RecoveryProcessCount(state);
             return new SessionOptimizationRestoreResult
             {
                 Success = false,
-                ErrorCode = manualRecoveryRequired ? "restore_manual_required" : "restore_partial",
+                ErrorCode = "state_persist_failed",
                 ResumedCount = result.SuccessCount,
                 FailedCount = result.FailedCount,
                 RemainingCount = remainingCount,
-                TaskbarRestored = taskbarRecoveryRequired && taskbarRestored,
-                PowerPlanRestored = powerPlanRecoveryRequired && powerPlanRestored,
-                Message = manualRecoveryRequired
-                    ? "Automatic recovery stopped because prior OS-change ownership is ambiguous. End listed processes, restore taskbar state, or restore power plan manually, then retry."
-                    : "Restore incomplete; durable recovery remains pending."
+                TaskbarRestored = taskbar.Required && taskbar.Restored,
+                PowerPlanRestored = powerPlan.Required && powerPlan.Restored,
+                Message = "Recovery remains pending and its updated state could not be persisted."
             };
         }
 
+        return BuildIncompleteRecoveryResult(state, result, taskbar, powerPlan);
+    }
+
+    private SessionOptimizationRestoreResult BuildIncompleteRecoveryResult(
+        ActiveSessionState state,
+        SessionActionResult result,
+        RecoverySideEffectResult taskbar,
+        RecoverySideEffectResult powerPlan)
+    {
+        int remainingCount = RecoveryProcessCount(state);
+        _logger.Warn($"Session restoration partial. Resumed: {result.SuccessCount}, Remaining: {remainingCount}, Taskbar restored: {taskbar.Restored}, PowerPlan restored: {powerPlan.Restored}.");
+        bool manualRecoveryRequired = state.AmbiguousProcesses.Count > 0
+            || state.PendingResume != null
+            || state.PendingSuspension != null
+            || taskbar.ManualRecoveryRequired
+            || powerPlan.ManualRecoveryRequired;
+        return new SessionOptimizationRestoreResult
+        {
+            Success = false,
+            ErrorCode = manualRecoveryRequired ? "restore_manual_required" : "restore_partial",
+            ResumedCount = result.SuccessCount,
+            FailedCount = result.FailedCount,
+            RemainingCount = remainingCount,
+            TaskbarRestored = taskbar.RequiredAndRestored,
+            PowerPlanRestored = powerPlan.RequiredAndRestored,
+            Message = manualRecoveryRequired
+                ? "Automatic recovery stopped because prior OS-change ownership is ambiguous. End listed processes, restore taskbar state, or restore power plan manually, then retry."
+                : "Restore incomplete; durable recovery remains pending."
+        };
+    }
+
+    private SessionOptimizationRestoreResult ClearRecoveredState(
+        ActiveSessionState state,
+        SessionActionResult result,
+        RecoverySideEffectResult taskbar,
+        RecoverySideEffectResult powerPlan)
+    {
         // Persist a truthful, fully recovered record before deleting it. If deletion fails, the
         // empty recovery journal is safe to retry and cannot cause a second OS mutation.
         state.IsRecoveryPending = true;
         if (!SaveJournal(state))
         {
             ActiveSession = state;
-            return RecoveryProgressPersistFailed(state, result, taskbarRecoveryRequired && taskbarRestored, powerPlanRecoveryRequired && powerPlanRestored);
+            return RecoveryProgressPersistFailed(
+                state,
+                result,
+                taskbar.RequiredAndRestored,
+                powerPlan.RequiredAndRestored);
         }
 
         if (!_stateService.Clear())
@@ -1534,14 +1751,14 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
                 ResumedCount = result.SuccessCount,
                 FailedCount = result.FailedCount,
                 RemainingCount = 0,
-                TaskbarRestored = taskbarRecoveryRequired && taskbarRestored,
-                PowerPlanRestored = powerPlanRecoveryRequired && powerPlanRestored,
+                TaskbarRestored = taskbar.RequiredAndRestored,
+                PowerPlanRestored = powerPlan.RequiredAndRestored,
                 Message = "System state was restored, but persistent recovery metadata could not be cleared."
             };
         }
 
         ActiveSession = null;
-        _logger.Info($"Session optimization restored. Resumed: {result.SuccessCount}, Failed: {result.FailedCount}, Taskbar restored: {taskbarRecoveryRequired && taskbarRestored}, PowerPlan restored: {powerPlanRecoveryRequired && powerPlanRestored}.");
+        _logger.Info($"Session optimization restored. Resumed: {result.SuccessCount}, Failed: {result.FailedCount}, Taskbar restored: {taskbar.Required && taskbar.Restored}, PowerPlan restored: {powerPlan.Required && powerPlan.Restored}.");
         return new SessionOptimizationRestoreResult
         {
             Success = true,
@@ -1549,8 +1766,8 @@ public sealed class SessionOptimizationCoordinator : IDisposable, IAsyncDisposab
             ResumedCount = result.SuccessCount,
             FailedCount = result.FailedCount,
             RemainingCount = 0,
-            TaskbarRestored = taskbarRecoveryRequired && taskbarRestored,
-            PowerPlanRestored = powerPlanRecoveryRequired && powerPlanRestored,
+            TaskbarRestored = taskbar.RequiredAndRestored,
+            PowerPlanRestored = powerPlan.RequiredAndRestored,
             Message = $"Session restored. Resumed {result.SuccessCount} processes."
         };
     }

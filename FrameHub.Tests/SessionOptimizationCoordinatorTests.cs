@@ -133,6 +133,24 @@ public sealed class SessionOptimizationCoordinatorTests
     }
 
     [TestMethod]
+    public async Task StartSessionAsync_PowerPlanReadException_PerformsNoMutation()
+    {
+        var stateService = new TestSessionStateService(_stateFilePath);
+        var suspendService = new TestProcessSuspendService();
+        using var coordinator = CreateCoordinatorWithPowerPlan(
+            stateService,
+            suspendService,
+            new ThrowingPowerPlanService());
+        coordinator.SaveSettings(new SessionOptimizationSettings { ApplyPowerPlanOverride = true });
+
+        SessionOptimizationStartResult result = await coordinator.StartSessionAsync("Manual", CreateGame());
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual("apply_failed", result.ErrorCode);
+        AssertNoSessionStartMutation(coordinator, stateService, suspendService);
+    }
+
+    [TestMethod]
     public async Task StartSessionAsync_MutationOccursOnlyAfterPreparedJournalIsDurable()
     {
         var stateService = new TestSessionStateService(_stateFilePath);
@@ -571,6 +589,27 @@ public sealed class SessionOptimizationCoordinatorTests
             benchmarkArbiter: benchmarkArbiter);
     }
 
+    private SessionOptimizationCoordinator CreateCoordinatorWithPowerPlan(
+        SessionStateService stateService,
+        ProcessSuspendService suspendService,
+        PowerPlanService powerPlanService) =>
+        new(
+            stateService: stateService,
+            settingsService: new SessionOptimizationSettingsService(Path.Combine(_tempDir, "session_optimization.json")),
+            suspendService: suspendService,
+            libraryService: new LibraryService(Path.Combine(_tempDir, "library.json")),
+            powerPlanService: powerPlanService);
+
+    private static void AssertNoSessionStartMutation(
+        SessionOptimizationCoordinator coordinator,
+        TestSessionStateService stateService,
+        TestProcessSuspendService suspendService)
+    {
+        Assert.AreEqual(0, stateService.SaveCalls);
+        Assert.AreEqual(0, suspendService.SuspendCalls);
+        Assert.IsNull(coordinator.ActiveSession);
+    }
+
     private static LibraryItem CreateGame() => new()
     {
         Id = "game-1",
@@ -730,6 +769,12 @@ public sealed class SessionOptimizationCoordinatorTests
             LastRestoreState = state;
             return RestoreResult;
         }
+    }
+
+    private sealed class ThrowingPowerPlanService : PowerPlanService
+    {
+        public override Guid? GetActivePowerScheme() =>
+            throw new InvalidOperationException("Power plan query failed.");
     }
 
     private sealed class TestBenchmarkArbiter : IBenchmarkOperationArbiter

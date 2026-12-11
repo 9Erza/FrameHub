@@ -167,3 +167,11 @@ git diff --stat
 - Keep each task within one coherent phase slice. Do not silently begin later phases, add product scope, or delete/migrate user-facing capability as part of a cleanup.
 - Update phase status and the progress log only for verified work. Record the date, evidence, validation actually performed, and blockers. Planning, unvalidated code, or a historical result does not make a phase complete.
 - When a phase changes product behavior or measured performance, update the relevant canonical roadmap/architecture docs and tests in the same change.
+
+## 10. CodeScene Code Health Gates
+
+Use the CodeScene MCP tools as quality gates for application code changes. These checks complement the existing build and test workflow; they do not authorize automatic refactoring or changes to CodeScene scoring rules.
+
+1. **Before modifying code:** Run `code_health_review` on each supported source file that is about to be changed and retain its score and findings as the baseline. Do not treat this source-file review as applicable to documentation or other unsupported file types.
+2. **After implementation:** Run `code_health_review` on every changed source file. Compare the result with its baseline, investigate any maintainability regression, and make only a small, targeted correction before reviewing again. If a concern remains, report it explicitly rather than hiding or silently accepting it.
+3. **Before committing:** Run `pre_commit_code_health_safeguard` for the repository to check staged and modified files. Treat a failed quality gate as a blocker; inspect affected files with `code_health_review` and resolve the regression before recommending a commit. If the risk cannot be resolved, surface it explicitly.
