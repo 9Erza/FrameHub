@@ -44,7 +44,6 @@ public sealed class Cs2SettingChangeViewModel : ViewModelBase
     public string ApplyHint => CanApply ? _localization.T("CS2.ApplyThisSetting") : _localization.T("CS2.ReadOnlySetting");
     public bool IsOptional => Change.IsOptional;
     public bool CanApply => Change.CanApply && Change.Status != GameOptimizationSettingStatus.NotDetected && Change.Status != GameOptimizationSettingStatus.ReadOnly;
-    public bool HasOptions => Options.Count > 0;
 
     public ObservableCollection<Cs2SettingOptionViewModel> Options { get; } = new();
 

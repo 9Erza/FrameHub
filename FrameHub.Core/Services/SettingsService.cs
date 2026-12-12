@@ -16,7 +16,6 @@ namespace FrameHub.Core.Services
     public class SettingsService : IDisposable, IStartupConfigurationBackend
     {
         public enum WindowsStartupState { Disabled, Registry, ElevatedScheduledTask, Conflict, Broken }
-        public sealed record WindowsStartupStatus(WindowsStartupState State, string Message);
         private readonly string _filePath;
         private readonly string _appName = "FrameHub";
         private readonly string _exePath = GetCurrentExecutablePath();
@@ -606,7 +605,6 @@ namespace FrameHub.Core.Services
             return NormalizePath(path) ?? string.Empty;
         }
 
-        private bool IsExpectedCommand(string command) => command.StartsWith(Quote(_exePath), StringComparison.OrdinalIgnoreCase);
         private static string Quote(string value) => $"\"{value}\"";
 
         private static string BuildStartupArguments(StartupWindowMode mode)

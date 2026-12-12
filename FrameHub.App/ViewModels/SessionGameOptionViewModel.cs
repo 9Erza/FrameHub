@@ -15,7 +15,6 @@ public sealed class SessionGameOptionViewModel : ViewModelBase
     public string Id => Item.Id;
     public string DisplayName => Item.DisplayName;
     public string ProcessName => string.IsNullOrWhiteSpace(Item.ProcessName) ? "—" : Item.ProcessName!;
-    public bool HasProcessName => !string.IsNullOrWhiteSpace(Item.ProcessName);
 
     public ImageSource? IconSource
     {

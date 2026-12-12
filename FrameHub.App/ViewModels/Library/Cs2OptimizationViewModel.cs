@@ -162,7 +162,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string BackupCs2Text => _localization.T("CS2.Backup");
     public string ApplyCs2Text => _localization.T("CS2.ApplyPreset");
     public string RestoreCs2Text => _localization.T("CS2.RestoreLatest");
-    public string Cs2CurrentSettingsText => _localization.T("CS2.CurrentSettings");
     public string Cs2PresetText => _localization.T("CS2.Preset");
     public string Cs2OverviewTitle => _localization.T("CS2.OverviewTitle");
     public string Cs2ResolutionTitle => _localization.T("CS2.Card.Resolution");
@@ -185,10 +184,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2TableCurrentHeader => _localization.T("CS2.Table.Current");
     public string Cs2TableRecommendedHeader => _localization.T("CS2.Table.Recommended");
     public string Cs2TableSetHeader => _localization.T("CS2.Table.SetTo");
-    public string Cs2TableStatusHeader => _localization.T("CS2.Table.Status");
-    public string Cs2TableApplyHeader => _localization.T("CS2.Table.Apply");
-    public string Cs2SafetyTitle => _localization.T("CS2.SafetyTitle");
-    public string Cs2SafetyDescription => _localization.T("CS2.SafetyDescription");
     public string Cs2SettingsListTitle => _localization.T("CS2.SettingsListTitle");
     public string Cs2SettingsListHint => _localization.T("CS2.SettingsListHint");
     public string Cs2AutoexecTitle => _localization.T("CS2.Autoexec.Title");
@@ -197,9 +192,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2AutoexecOpenCreateText => _localization.T("CS2.Autoexec.OpenCreate");
     public string Cs2AutoexecSaveText => _localization.T("CS2.Autoexec.Save");
     public string Cs2AutoexecOpenFolderText => _localization.T("CS2.Autoexec.OpenFolder");
-    public string Cs2AutoexecGrenadesText => _localization.T("CS2.Autoexec.AddGrenades");
     public string Cs2AutoexecRadarText => _localization.T("CS2.Autoexec.AddRadar");
-    public string Cs2AutoexecFpsText => _localization.T("CS2.Autoexec.AddFps");
     public string Cs2AutoexecFpsLabel => _localization.T("CS2.Autoexec.FpsLabel");
     public string BackToLibraryText => IsPolish ? "Zamknij szczegóły" : "Close details";
     public string GraphicsTabTitle => IsPolish ? "Ustawienia graficzne" : "Graphics settings";
@@ -244,7 +237,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<GameOptimizationPreset> Cs2Presets { get; } = new();
     public ObservableCollection<Cs2SettingChangeViewModel> Cs2SettingChanges { get; } = new();
-    public ObservableCollection<string> Cs2FpsMaxOptions { get; } = new() { "0", "300", "400", "500", "501" };
     public ObservableCollection<string> Cs2JumpBindModes { get; } = new() { "Oba", "Scroll w dół", "Scroll w górę" };
     public ObservableCollection<SteamUserdataAccountCandidate> Cs2Accounts { get; } = new();
 
@@ -788,11 +780,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         {
             Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
         }
-    }
-
-    private void BackToLibrary()
-    {
-        _backToLibrary();
     }
 
     private void ClearCs2Autoexec()

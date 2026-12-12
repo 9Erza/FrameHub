@@ -436,7 +436,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public string CompanionLanEnableLabel => _localization.T("Settings.CompanionLanEnable");
     public string CompanionLanAddressLabel => _localization.T("Settings.CompanionLanAddress");
-    public string CompanionLanRefreshLabel => _localization.T("Settings.CompanionLanRefresh");
     public string CompanionLanStatusLabel => _localization.T("Settings.CompanionLanStatus");
     public string CompanionPairButtonLabel => _localization.T("Settings.CompanionPairButton");
     public string CompanionCancelPairButtonLabel => _localization.T("Settings.CompanionCancelPairButton");
