@@ -58,16 +58,30 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
+## Resume here
+
+1. Reproduce the four problems marked "manual check" under open items and decide for each whether an
+   open PR causes it or `main` already has it. The build they appeared on was not recorded and none
+   has been analysed.
+2. Finish the manual check of #89.
+3. Merge only on the owner's go-ahead, in this order: #89, #102, #91, #98. A PR that has not passed
+   its check stays open and does not block the others.
+
+Before starting a test build beside an installed FrameHub, point `FRAMEHUB_DATA_DIR` and
+`FRAMEHUB_LOCAL_DATA_DIR` to a temporary folder and put `{"OnboardingCompletedVersion":1}` in its
+`settings.json`. Otherwise finishing or skipping the first-run wizard removes the installed app's
+autostart, which the data folder does not isolate.
+
 ## Pull requests waiting for a manual check
 
-Check in this order; each PR states the steps.
+Each PR states the steps.
 
-1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. The owner accepted that a session
-   survives neither; the real-system check remains. Until it merges, exiting with an active session
-   leaves processes suspended.
-2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
-3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
-4. [#102](https://github.com/9Erza/FrameHub/pull/102): Esc closes the dialogs and About has a close button.
+| PR | Manual result so far | Still open |
+|---|---|---|
+| [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart | Manual and automatic suspension work; closing FrameHub resumed Discord | Not reported: hiding to the tray keeps the session, both restarts, the priority restore, recovery after FrameHub is killed. Until it merges, exiting with an active session leaves processes suspended |
+| [#102](https://github.com/9Erza/FrameHub/pull/102): Esc and close buttons in dialogs | Passed | Merge |
+| [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card on a PC with two GPUs | Not tested | The whole check |
+| [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value | Not tested | The whole check, in a VM or Windows Sandbox |
 
 ## Open code and test items
 
@@ -75,6 +89,10 @@ Verify an item against the code before acting on it.
 
 | Priority | Item | Note |
 |---|---|---|
+| P2 | The Session Optimization game list does not refresh after a game is added in the Library | Manual check |
+| P2 | The Dashboard shows contradictory statuses for an active session | Manual check |
+| P2 | One Discord process sometimes fails to suspend | Manual check; no log kept |
+| P2 | Automation seems delayed after restarting FrameHub | Manual check; confirm it first |
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
 | P3 | Page refresh continues while FrameHub is hidden in the tray | Processes and Hardware keep polling; measure the cost before changing it |
 | P3 | An exception from a session or detection command ends the app | It is only logged; decide between staying open with a message and exiting |
