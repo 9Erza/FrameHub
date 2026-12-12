@@ -77,6 +77,20 @@ public sealed class SessionCloseGateTests
         Assert.IsTrue(await gate.MayRestartAsync(_ => _asked++));
     }
 
+    [TestMethod]
+    public async Task AdministratorRestart_RunsOnlyAfterTheSessionWasRestored()
+    {
+        int elevated = 0;
+
+        await Gate(success: false).RestartElevatedAsync(false, () => elevated++, _ => _asked++);
+        Assert.AreEqual(0, elevated);
+        Assert.AreEqual(1, _asked);
+
+        await Gate(success: true).RestartElevatedAsync(false, () => elevated++, _ => _asked++);
+        await Gate(success: true).RestartElevatedAsync(true, () => elevated++, _ => _asked++);
+        Assert.AreEqual(1, elevated);
+    }
+
     private SessionCloseGate Gate(bool success) => new(
         () => Task.FromResult(new SessionOptimizationRestoreResult { Success = success }),
         () => _cancelled++);

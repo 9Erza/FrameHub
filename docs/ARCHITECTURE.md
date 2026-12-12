@@ -29,7 +29,8 @@ the same graceful shutdown.
 Exit and restart first restore the session this run started and any temporary active-game CPU or
 priority override; the next run could not prove it owns those changes. This happens before the
 window commits to closing (`SessionCloseGate`), and new sessions are refused meanwhile. When the
-restore fails the journal is kept, a restart is refused and an exit needs the user's consent. A
+restore fails the journal is kept, a restart is refused and an exit needs the user's consent; the
+teardown then does not retry, so the journal stays as the failed attempt left it. A
 Windows logoff skips the dialog and only the teardown runs. Hiding to the tray changes nothing. A
 journal loaded from an earlier run (crash) is never restored without the user.
 

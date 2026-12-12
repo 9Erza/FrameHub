@@ -73,7 +73,9 @@ public partial class MainWindow : Window
                 shellViewModel.Runtime.SessionOptimizationCoordinator.CancelClose();
             });
         shellViewModel.Settings.AdminRestartRequested += async () => await _closeGate.RestartElevatedAsync(
-            shellViewModel.Runtime.SettingsService, _closeDialogs.ReportRestartRefused);
+            shellViewModel.Runtime.SettingsService.IsRunAsAdmin(),
+            shellViewModel.Runtime.SettingsService.RestartAsAdmin,
+            _closeDialogs.ReportRestartRefused);
         shellViewModel.UpdateAvailableRequested += ShowUpdateDialog;
         shellViewModel.Runtime.RuntimeStateChanged += (_, _) => ApplyBenchmarkHotkeyRegistration();
         Loaded += MainWindow_Loaded;

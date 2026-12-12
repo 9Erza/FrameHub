@@ -1,5 +1,4 @@
 using FrameHub.Core.Logging;
-using FrameHub.Core.Services;
 
 namespace FrameHub.App.Services;
 
@@ -22,12 +21,12 @@ internal sealed class SessionCloseGate(Func<Task<SessionOptimizationRestoreResul
     });
 
     /// <summary>The administrator restart, which ends this process without the normal shutdown.</summary>
-    public async Task RestartElevatedAsync(SettingsService settings, Action<SessionOptimizationRestoreResult> refused)
+    public async Task RestartElevatedAsync(bool isElevated, Action restartElevated, Action<SessionOptimizationRestoreResult> refused)
     {
-        if (settings.IsRunAsAdmin() || !await MayRestartAsync(refused)) return;
+        if (isElevated || !await MayRestartAsync(refused)) return;
 
         // Returns only when the elevated instance did not start, for example a declined prompt.
-        settings.RestartAsAdmin();
+        restartElevated();
         Reopen();
     }
 

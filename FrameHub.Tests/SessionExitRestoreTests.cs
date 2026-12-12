@@ -96,6 +96,38 @@ public sealed class SessionExitRestoreTests
         SessionOptimizationCoordinator nextRun = CreateCoordinator(new RecordingSuspendService());
         Assert.IsTrue(nextRun.IsSessionActive);
         Assert.IsFalse(nextRun.OwnsActiveSession);
+        Assert.AreEqual("already_active", (await nextRun.StartSessionAsync("Auto", Game())).ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task ExitAfterAFailedRestore_LeavesTheJournalExactlyAsTheAttemptLeftIt()
+    {
+        var processes = new RecordingSuspendService { ResumeFails = true };
+        SessionOptimizationCoordinator coordinator = CreateCoordinator(processes);
+        Assert.IsTrue((await coordinator.StartSessionAsync("Manual", Game())).Success);
+        Assert.IsFalse(coordinator.EndForClose(TimeSpan.FromSeconds(1)).Success);
+        string journal = File.ReadAllText(_statePath);
+        processes.ProcessGone = true;
+
+        Assert.IsTrue(await coordinator.ShutdownAsync(restoreOwnedChanges: true));
+
+        Assert.AreEqual(journal, File.ReadAllText(_statePath));
+    }
+
+    [TestMethod]
+    public async Task AfterACancelledClose_RestoreCanBeRetriedAndNoNewSessionStarts()
+    {
+        var processes = new RecordingSuspendService { ResumeFails = true };
+        SessionOptimizationCoordinator coordinator = CreateCoordinator(processes);
+        Assert.IsTrue((await coordinator.StartSessionAsync("Manual", Game())).Success);
+        Assert.IsFalse(coordinator.EndForClose(TimeSpan.FromSeconds(1)).Success);
+        coordinator.CancelClose();
+
+        Assert.AreEqual("already_active", (await coordinator.StartSessionAsync("Auto", Game())).ErrorCode);
+        Assert.IsFalse((await coordinator.StopSessionAsync()).Success);
+        processes.ProcessGone = true;
+        Assert.IsTrue((await coordinator.StopSessionAsync()).Success);
+        Assert.IsFalse(File.Exists(_statePath));
     }
 
     [TestMethod]
@@ -149,6 +181,7 @@ public sealed class SessionExitRestoreTests
     {
         public int ResumeCalls { get; private set; }
         public bool ResumeFails { get; init; }
+        public bool ProcessGone { get; set; }
 
         public override Task<SessionProcessSnapshot> CaptureProcessSnapshotAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new SessionProcessSnapshot());
@@ -163,9 +196,11 @@ public sealed class SessionExitRestoreTests
         public override SessionActionResult SuspendProcesses(IEnumerable<SuspendCandidate> candidates) =>
             new() { SuccessCount = 1, Records = [Record()] };
 
-        /// <summary>The process is still there, so an ambiguous record stays; the real table is never read.</summary>
+        /// <summary>An ambiguous record stays until the process is gone; the real table is never read.</summary>
         public override SessionActionResult ResolveProcessesWithoutResume(IEnumerable<SuspendedProcessRecord> records) =>
-            new() { FailedCount = records.Count() };
+            ProcessGone
+                ? new() { SuccessCount = records.Count(), Records = records.ToList() }
+                : new() { FailedCount = records.Count() };
 
         public override SessionActionResult ResumeProcesses(IEnumerable<SuspendedProcessRecord> records)
         {

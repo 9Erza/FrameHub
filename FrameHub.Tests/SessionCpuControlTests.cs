@@ -621,6 +621,25 @@ public sealed class SessionCpuCoordinatorTests
     }
 
     [TestMethod]
+    public async Task Close_ResumesProcessesEvenWhenTheCpuOverrideCannotBeRestored()
+    {
+        _monitor.Snapshot = Snapshot(pid: 4242);
+        var processes = new FakeProcessSuspendService();
+        SessionOptimizationCoordinator coordinator = CreateCoordinator(suspendService: processes);
+        var game = new LibraryItem { Id = "game-1", DisplayName = "Game One", ProcessName = "game", Type = LibraryItemType.Game, IsEnabled = true };
+        Assert.IsTrue((await coordinator.StartSessionAsync("Manual", game)).Success);
+        Guid token = coordinator.GetSessionCpuState().SessionToken!.Value;
+        Assert.IsTrue(coordinator.ApplySessionPriorityOverride(token, ProcessPriorityClass.AboveNormal).Success);
+        _backend.ApplyPrioritySucceeds = false;
+
+        SessionOptimizationRestoreResult result = coordinator.EndForClose(TimeSpan.FromSeconds(1));
+
+        Assert.AreEqual("cpu_override_not_restored", result.ErrorCode);
+        Assert.AreEqual(1, processes.ResumeCalls);
+        Assert.IsFalse(coordinator.IsSessionActive);
+    }
+
+    [TestMethod]
     public void ApplySessionPriorityOverride_UsesIdentityAwareBackendMethods()
     {
         _monitor.Snapshot = Snapshot(pid: 4242);

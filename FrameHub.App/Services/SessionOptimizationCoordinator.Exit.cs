@@ -8,6 +8,9 @@ public sealed partial class SessionOptimizationCoordinator
     /// <summary>Set while the application is closing: nothing new may be changed that would outlive it.</summary>
     private volatile bool _closing;
 
+    /// <summary>Set when closing tried to restore the session and failed: the teardown leaves the journal as it is.</summary>
+    private volatile bool _closeRestoreFailed;
+
     /// <summary>True when this run holds a session or a temporary override that closing has to give back.</summary>
     public bool HasChangesToRestore => OwnsActiveSession || HasSessionCpuOverride();
 
@@ -30,14 +33,15 @@ public sealed partial class SessionOptimizationCoordinator
             }
             _mutationGate.Release();
 
-            if (!EndSessionCpuOverride())
-            {
-                return NotRestored("cpu_override_not_restored", "The temporary CPU configuration of the game could not be restored.");
-            }
-
-            return OwnsActiveSession
+            // A CPU setting that cannot be put back must not keep processes suspended.
+            bool cpuRestored = EndSessionCpuOverride();
+            SessionOptimizationRestoreResult session = OwnsActiveSession
                 ? RestoreActiveSession()
                 : new SessionOptimizationRestoreResult { Success = true, ErrorCode = "nothing_to_restore" };
+            _closeRestoreFailed = !session.Success;
+            if (cpuRestored || !session.Success) return session;
+
+            return NotRestored("cpu_override_not_restored", "The temporary CPU configuration of the game could not be restored.");
         }
         finally
         {
@@ -46,7 +50,11 @@ public sealed partial class SessionOptimizationCoordinator
     }
 
     /// <summary>The application stays open after all.</summary>
-    public void CancelClose() => _closing = false;
+    public void CancelClose()
+    {
+        _closing = false;
+        _closeRestoreFailed = false;
+    }
 
     private static SessionOptimizationRestoreResult NotRestored(string code, string message) =>
         new() { Success = false, ErrorCode = code, Message = message };
@@ -69,7 +77,7 @@ public sealed partial class SessionOptimizationCoordinator
             {
                 _logger.Warn("The temporary CPU configuration could not be restored before exit.");
             }
-            if (!OwnsActiveSession) return;
+            if (!OwnsActiveSession || _closeRestoreFailed) return;
 
             SessionOptimizationRestoreResult result = RestoreActiveSession();
             if (!result.Success)
