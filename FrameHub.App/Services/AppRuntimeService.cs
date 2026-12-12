@@ -1271,6 +1271,20 @@ public sealed class AppRuntimeService : IDisposable, IBenchmarkRuntimeContext
         return await ShutdownCoreAsync(budget, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Gives back what this run changed before the window commits to closing. A running capture holds
+    /// the mutation lease, so it is stopped first when there is something to restore.
+    /// </summary>
+    public async Task<SessionOptimizationRestoreResult> EndSessionForCloseAsync()
+    {
+        if (SessionOptimizationCoordinator.HasChangesToRestore)
+        {
+            await BenchmarkCoordinator.StopAsync().ConfigureAwait(false);
+        }
+
+        return await Task.Run(() => SessionOptimizationCoordinator.EndForClose(TimeSpan.FromSeconds(5))).ConfigureAwait(false);
+    }
+
     /// <summary>Drains the session coordinator, which restores what this run changed.</summary>
     private async Task<bool> ShutdownSessionCoordinatorAsync(TimeSpan remaining)
     {

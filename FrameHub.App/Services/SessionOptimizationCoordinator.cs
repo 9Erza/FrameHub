@@ -358,9 +358,9 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
             IDisposable? benchmarkLease = null;
             try
             {
-                if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease))
+                if (RefuseStart(out benchmarkLease) is { } refused)
                 {
-                    return BenchmarkActiveStartResult();
+                    return refused;
                 }
 
                 if (IsSessionActive)
@@ -1350,6 +1350,17 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
         }
 
         return names;
+    }
+
+    /// <summary>Takes the benchmark lease for a new session, or says why none may start now.</summary>
+    private SessionOptimizationStartResult? RefuseStart(out IDisposable? benchmarkLease)
+    {
+        benchmarkLease = null;
+        if (_closing) return CoordinatorStoppingStartResult();
+
+        return _benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease)
+            ? BenchmarkActiveStartResult()
+            : null;
     }
 
     private bool TryEnterOperation()

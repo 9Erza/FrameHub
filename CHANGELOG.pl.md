@@ -8,6 +8,7 @@
 
 - Zamknięcie lub restart FrameHub przywraca aktywną sesję optymalizacji i tymczasowe ustawienia CPU.
   Wcześniej zawieszone procesy pozostawały zamrożone, a kolejne uruchomienie ich nie wznawiało.
+  Nieudane przywracanie jest pokazywane, blokuje restart i wymaga zgody na zamknięcie.
 - Companion w sieci LAN ignoruje ustawienia środowiskowe ASP.NET na komputerze, które mogły dodać
   nasłuch na kolejnym adresie albo zwracać szczegóły błędów.
 - Stop wysłany w chwili zakończenia benchmarku nie blokuje już wszystkich optymalizacji.

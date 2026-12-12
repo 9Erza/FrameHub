@@ -5,6 +5,52 @@ namespace FrameHub.App.Services;
 /// <summary>Giving back what this run changed before the application goes away.</summary>
 public sealed partial class SessionOptimizationCoordinator
 {
+    /// <summary>Set while the application is closing: nothing new may be changed that would outlive it.</summary>
+    private volatile bool _closing;
+
+    /// <summary>True when this run holds a session or a temporary override that closing has to give back.</summary>
+    public bool HasChangesToRestore => OwnsActiveSession || HasSessionCpuOverride();
+
+    /// <summary>
+    /// Gives back what this run changed while the application can still report a failure. Session
+    /// starts and CPU changes are refused from here until <see cref="CancelClose"/>. After a failure
+    /// the journal and the session stay pending.
+    /// </summary>
+    public SessionOptimizationRestoreResult EndForClose(TimeSpan operationTimeout)
+    {
+        _closing = true;
+        if (!TryEnterOperation()) return CoordinatorStoppingRestoreResult();
+
+        try
+        {
+            // An operation in flight finishes first; it may still be recording what to restore.
+            if (!_mutationGate.Wait(operationTimeout))
+            {
+                return NotRestored("operation_in_progress", "Another session optimization operation is in progress.");
+            }
+            _mutationGate.Release();
+
+            if (!EndSessionCpuOverride())
+            {
+                return NotRestored("cpu_override_not_restored", "The temporary CPU configuration of the game could not be restored.");
+            }
+
+            return OwnsActiveSession
+                ? RestoreActiveSession()
+                : new SessionOptimizationRestoreResult { Success = true, ErrorCode = "nothing_to_restore" };
+        }
+        finally
+        {
+            ExitOperation();
+        }
+    }
+
+    /// <summary>The application stays open after all.</summary>
+    public void CancelClose() => _closing = false;
+
+    private static SessionOptimizationRestoreResult NotRestored(string code, string message) =>
+        new() { Success = false, ErrorCode = code, Message = message };
+
     /// <summary>
     /// True while the active session was started by this run. A journal loaded from an earlier run
     /// cannot prove who suspended the processes, so nothing restores it without the user.
@@ -19,7 +65,10 @@ public sealed partial class SessionOptimizationCoordinator
     {
         try
         {
-            EndSessionCpuOverride();
+            if (!EndSessionCpuOverride())
+            {
+                _logger.Warn("The temporary CPU configuration could not be restored before exit.");
+            }
             if (!OwnsActiveSession) return;
 
             SessionOptimizationRestoreResult result = RestoreActiveSession();
@@ -34,16 +83,23 @@ public sealed partial class SessionOptimizationCoordinator
         }
     }
 
-    /// <summary>Restores temporary priority and CPU selection of the active game under one benchmark lease.</summary>
-    private void EndSessionCpuOverride()
+    /// <summary>
+    /// Restores temporary priority and CPU selection of the active game under one benchmark lease.
+    /// False when the running game still carries an override.
+    /// </summary>
+    private bool EndSessionCpuOverride()
     {
+        if (!HasSessionCpuOverride()) return true;
+
         IDisposable? benchmarkLease = null;
-        if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease)) return;
+        if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease)) return false;
 
         using (benchmarkLease)
         {
             EndSessionPriorityOverride();
             EndSessionSelectionOverride();
         }
+
+        return !HasSessionCpuOverride();
     }
 }

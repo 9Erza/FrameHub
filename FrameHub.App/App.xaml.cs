@@ -20,6 +20,14 @@ public partial class App : WpfApplication
         };
     }
 
+    internal bool IsWindowsSessionEnding { get; private set; }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        IsWindowsSessionEnding = true;
+        base.OnSessionEnding(e);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         if (e.Args.Length > 0 && string.Equals(e.Args[0], "--startup-helper", StringComparison.OrdinalIgnoreCase))
