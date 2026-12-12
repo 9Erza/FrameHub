@@ -14,26 +14,7 @@ public sealed class PresentMonApiCapture
     public required IReadOnlyList<BenchmarkFrameSample> Frames { get; init; }
     public required string ApiVersion { get; init; }
     public required IReadOnlyList<string> Warnings { get; init; }
-    public required PresentMonApiCaptureDiagnostics Diagnostics { get; init; }
 }
-
-public sealed class PresentMonApiCaptureDiagnostics
-{
-    public List<PresentMonApiRegisteredMetric> RegisteredMetrics { get; } = [];
-    public uint BlobSize { get; internal set; }
-    public uint FrameBufferCapacity { get; internal set; }
-    public int ConsumeCalls { get; internal set; }
-    public int ZeroFrameConsumeCalls { get; internal set; }
-    public int NonZeroFrameConsumeCalls { get; internal set; }
-    public int TotalBlobsReturned { get; internal set; }
-    public int MaximumFramesInOneCall { get; internal set; }
-    public Dictionary<PmStatus, int> NonSuccessStatuses { get; } = [];
-    public int SamplesWithSwapChainAddress { get; internal set; }
-    public int SamplesWithPositiveBetweenPresents { get; internal set; }
-    public int SamplesWithDisplayedTime { get; internal set; }
-    public int SamplesWithBetweenDisplayChange { get; internal set; }
-}
-public readonly record struct PresentMonApiRegisteredMetric(PmMetric Metric, PmDataType FrameType);
 
 /// <summary>Service/API frame source. It observes PresentMon output only; it does not access game memory or inject code.</summary>
 public sealed class PresentMonApiFrameSource : IPresentMonFrameSource
@@ -47,7 +28,7 @@ public sealed class PresentMonApiFrameSource : IPresentMonFrameSource
     {
         if (processId <= 0) throw new ArgumentOutOfRangeException(nameof(processId));
         using IPresentMonApi api = _apiFactory(); nint session = 0; nint query = 0; bool tracking = false;
-        var frames = new List<BenchmarkFrameSample>(); var warnings = new List<string>(); var diagnostics = new PresentMonApiCaptureDiagnostics { FrameBufferCapacity = FrameCapacity };
+        var frames = new List<BenchmarkFrameSample>(); var warnings = new List<string>();
         try
         {
             PmStatus openStatus = api.OpenSession(out session);
@@ -61,19 +42,13 @@ public sealed class PresentMonApiFrameSource : IPresentMonFrameSource
             Require(api.RegisterFrameQuery(session, elements, out query, out uint blobSize), "pmRegisterFrameQuery");
             if (blobSize == 0) throw new BenchmarkException("presentmon_api_invalid_blob", "pmRegisterFrameQuery returned a zero-sized frame blob.");
             foreach (PmQueryElement element in elements) ValidateElement(element, blobSize);
-            diagnostics.BlobSize = blobSize;
-            foreach (PmQueryElement element in elements) diagnostics.RegisteredMetrics.Add(new(element.Metric, available[element.Metric].FrameType));
             Require(api.StartTrackingProcess(session, (uint)processId), "pmStartTrackingProcess"); tracking = true;
             byte[] blobs = new byte[checked((int)(blobSize * FrameCapacity))];
             DateTime end = DateTime.UtcNow + duration;
-            while (DateTime.UtcNow < end) { Consume(api, query, processId, _application, elements, available, blobSize, blobs, frames, diagnostics); await Task.Delay(20, cancellationToken).ConfigureAwait(false); }
+            while (DateTime.UtcNow < end) { Consume(api, query, processId, _application, elements, available, blobSize, blobs, frames); await Task.Delay(20, cancellationToken).ConfigureAwait(false); }
             Require(api.FlushFrames(session, (uint)processId), "pmFlushFrames");
-            for (int i = 0; i < 3; i++) { if (Consume(api, query, processId, _application, elements, available, blobSize, blobs, frames, diagnostics) == 0) break; }
-            diagnostics.SamplesWithSwapChainAddress = frames.Count(frame => !string.IsNullOrWhiteSpace(frame.SwapChainAddress));
-            diagnostics.SamplesWithPositiveBetweenPresents = frames.Count(frame => frame.MsBetweenPresents > 0);
-            diagnostics.SamplesWithDisplayedTime = frames.Count(frame => frame.DisplayedTime.HasValue);
-            diagnostics.SamplesWithBetweenDisplayChange = frames.Count(frame => frame.MsBetweenDisplayChange.HasValue);
-            return new PresentMonApiCapture { Frames = frames, ApiVersion = version.ToString(), Warnings = warnings, Diagnostics = diagnostics };
+            for (int i = 0; i < 3; i++) { if (Consume(api, query, processId, _application, elements, available, blobSize, blobs, frames) == 0) break; }
+            return new PresentMonApiCapture { Frames = frames, ApiVersion = version.ToString(), Warnings = warnings };
         }
         finally
         {
@@ -83,14 +58,10 @@ public sealed class PresentMonApiFrameSource : IPresentMonFrameSource
         }
     }
     public static IReadOnlyList<PmMetric> FrameQueryMetrics => RequestedMetrics;
-    private static int Consume(IPresentMonApi api, nint query, int processId, string? application, PmQueryElement[] elements, IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> types, uint blobSize, byte[] blobs, List<BenchmarkFrameSample> destination, PresentMonApiCaptureDiagnostics diagnostics)
+    private static int Consume(IPresentMonApi api, nint query, int processId, string? application, PmQueryElement[] elements, IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> types, uint blobSize, byte[] blobs, List<BenchmarkFrameSample> destination)
     {
         uint count = FrameCapacity;
-        diagnostics.ConsumeCalls++; PmStatus status = api.ConsumeFrames(query, (uint)processId, blobs, ref count);
-        if (status != PmStatus.Success) diagnostics.NonSuccessStatuses[status] = diagnostics.NonSuccessStatuses.GetValueOrDefault(status) + 1;
-        Require(status, "pmConsumeFrames");
-        if (count == 0) diagnostics.ZeroFrameConsumeCalls++; else diagnostics.NonZeroFrameConsumeCalls++;
-        diagnostics.TotalBlobsReturned += checked((int)count); diagnostics.MaximumFramesInOneCall = Math.Max(diagnostics.MaximumFramesInOneCall, checked((int)count));
+        Require(api.ConsumeFrames(query, (uint)processId, blobs, ref count), "pmConsumeFrames");
         for (uint i = 0; i < count; i++) destination.Add(Decode(blobs.AsSpan(checked((int)(i * blobSize)), checked((int)blobSize)), processId, application, elements, types));
         return (int)count;
     }

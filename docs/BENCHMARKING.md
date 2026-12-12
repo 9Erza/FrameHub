@@ -81,23 +81,6 @@ The primary presented stream uses finite positive `MsBetweenPresents` values for
 
 Swap chains are ranked by usable presented-frame count, active duration, continuity, then address. Frame types and dropped/not-displayed state are preserved when available. Quality remains categorical (`Valid`, `Warning`, `Invalid`) and uses the versioned FrameHub quality policy.
 
-## Developer harness
-
-The harness is developer-only and is not referenced by the WPF application or installer:
-
-```powershell
-dotnet run --project .\FrameHub.BenchmarkHarness --configuration Release -- `
-  --backend api `
-  --pid 12345 `
-  --seconds 30
-```
-
-`--backend api` is accepted for explicitness; retired backend values are rejected.
-("Retired backend values" is a forward-guard CLI sentinel: benchmarks were introduced
-as Service/API from the start and `PresentMonApiCaptureBackend` is the only
-`IBenchmarkCaptureBackend` implementation — there is no removed backend to restore.)
-Other options are `--game-id`, `--presentmon-api-dll`, and `--output`. The harness prints API version, registered metric types, blob/buffer dimensions, consume-call counts, sample decode counts, analyzer results, quality, and storage location.
-
 ## Packaging contract
 
 FrameHub Setup is an offline-capable single installer. During a distributable installer build, `installer\Prepare-PresentMonPrerequisite.ps1` fetches the official Intel PresentMon v2.5.1 MSI into the gitignored `artifacts\prerequisites\PresentMon` cache and verifies its pinned SHA-256 before Inno Setup embeds it. At install time, the `presentmon` setup task (checked by default, remembered across upgrades) controls the prerequisite: when selected, setup checks the installed `PresentMonSharedService` configuration and co-located `PresentMonAPI2.dll` file/version. A verified v2.5.1 installation is reused; otherwise setup runs the embedded MSI silently with `/qn /norestart`, then verifies the service/API. When the task is deselected, setup installs nothing, repairs nothing and never starts `msiexec` for PresentMon; an already installed PresentMon is left untouched and may still be used by FrameHub, while a missing PresentMon only surfaces as an unavailable-dependency message in FPS/benchmark features. It never distributes a private middleware DLL, removes PresentMon during FrameHub uninstall, or automatically downgrades an existing newer/unverified shared installation. See [third-party notices](THIRD-PARTY-NOTICES.md).

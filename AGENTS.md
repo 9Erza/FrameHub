@@ -15,7 +15,6 @@ on system resources. Product scope: [docs/ROADMAP.md](docs/ROADMAP.md).
 | `FrameHub.Core` | Domain models, native Windows services, persistence, benchmarking |
 | `FrameHub.App` | WPF presentation, composition, Session coordination, Companion adapters |
 | `FrameHub.Companion` | HTTP/WebSocket host, auth, DTOs, `wwwroot` frontend |
-| `FrameHub.BenchmarkHarness` | Developer-only capture harness |
 | `FrameHub.Tests`, `FrameHub.Companion.Tests` | Regression suites |
 | `installer/` | Inno Setup installer and PresentMon prerequisite scripts |
 | `supporter/` | Supporter edition manifest ([rules](docs/supporter/EDITION-INTEGRATION.md)) |
