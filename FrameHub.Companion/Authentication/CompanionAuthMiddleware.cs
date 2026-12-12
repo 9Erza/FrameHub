@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using FrameHub.Companion.Pairing;
 using FrameHub.Companion.Persistence;
 using FrameHub.Companion.RateLimiting;
@@ -9,6 +8,36 @@ namespace FrameHub.Companion.Authentication;
 
 public sealed class CompanionAuthMiddleware
 {
+    private const string PairingRequestPath = "/api/v1/pairing/request";
+    private const string HardwareMonitorPath = "/api/v1/telemetry/hardware-monitor";
+
+    // The first matching rule wins, so the CPU rules precede the session-optimization tree
+    // that also covers their paths. A request matching no rule requires a paired device.
+    private static readonly EndpointRule[] EndpointRules =
+    [
+        new() { Path = "/api/v1/status", Scope = CompanionScopes.ReadStatus, AnonymousOnLoopback = true },
+
+        Read("/api/v1/telemetry", CompanionScopes.ReadTelemetry),
+        Read(HardwareMonitorPath, CompanionScopes.ReadTelemetry),
+        Write(HardwareMonitorPath, CompanionScopes.WriteTelemetry),
+        Write("/api/v1/telemetry/ws-ticket", CompanionScopes.ReadTelemetry),
+
+        Read("/api/v1/benchmarks", CompanionScopes.ReadBenchmarks) with { IncludesSubpaths = true },
+        Write("/api/v1/benchmarks", CompanionScopes.WriteBenchmarks) with { IncludesSubpaths = true },
+
+        Read("/api/v1/library", CompanionScopes.ReadLibrary) with { IncludesSubpaths = true },
+        Write("/api/v1/library", CompanionScopes.WriteLaunch) with { IncludesSubpaths = true },
+
+        Read("/api/v1/background-apps", CompanionScopes.ReadBackgroundApps) with { IncludesSubpaths = true },
+        Write("/api/v1/background-apps", CompanionScopes.WriteBackgroundApps) with { IncludesSubpaths = true },
+
+        Read("/api/v1/session-optimization/cpu", CompanionScopes.ReadOptimizationCpu) with { IncludesSubpaths = true },
+        Write("/api/v1/session-optimization/cpu", CompanionScopes.WriteOptimizationCpu) with { IncludesSubpaths = true },
+
+        Read("/api/v1/session-optimization", CompanionScopes.ReadOptimization) with { IncludesSubpaths = true },
+        Write("/api/v1/session-optimization", CompanionScopes.WriteOptimization) with { IncludesSubpaths = true }
+    ];
+
     private readonly RequestDelegate _next;
 
     public CompanionAuthMiddleware(RequestDelegate next)
@@ -16,433 +45,88 @@ public sealed class CompanionAuthMiddleware
         _next = next;
     }
 
-    public async Task InvokeAsync(
+    public Task InvokeAsync(
         HttpContext context,
         DeviceRecordStore deviceStore,
         PairingEngine pairingEngine,
         CompanionOptions options,
         PairingRateLimiter rateLimiter)
     {
-        // 1. Host Header Validation
-        string hostHeader = context.Request.Host.Value ?? string.Empty;
-        if (!IsHostAllowed(hostHeader, options))
+        if (!IsHostAllowed(context.Request.Host.Value ?? string.Empty, options))
         {
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsync("Invalid Host header.");
-            return;
+            return RejectAsync(context, StatusCodes.Status400BadRequest, "Invalid Host header.");
         }
 
         string path = context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
-        IPAddress? localIp = context.Connection.LocalIpAddress;
-        IPAddress? remoteIp = context.Connection.RemoteIpAddress;
-        bool isLoopbackLocal = localIp != null && IPAddress.IsLoopback(localIp);
-        bool isLoopbackRemote = remoteIp != null && IPAddress.IsLoopback(remoteIp);
-
-        // 2. Pairing Request Endpoint
-        if (path.Equals("/api/v1/pairing/request", StringComparison.OrdinalIgnoreCase))
+        if (path.Equals(PairingRequestPath, StringComparison.OrdinalIgnoreCase))
         {
-            var sessionStatus = pairingEngine.GetCurrentStatus();
-            if (!sessionStatus.IsActive)
-            {
-                context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                await context.Response.WriteAsync("Pairing window is not active.");
-                return;
-            }
-
-            string clientIpStr = remoteIp?.ToString() ?? "unknown";
-            if (rateLimiter.IsRateLimited(clientIpStr))
-            {
-                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                await context.Response.WriteAsync("Too many pairing attempts.");
-                return;
-            }
-
-            await _next(context);
-            return;
+            return HandlePairingRequestAsync(context, pairingEngine, rateLimiter);
         }
 
-        // 3. Status Endpoint
-        if (path.Equals("/api/v1/status", StringComparison.OrdinalIgnoreCase))
+        EndpointRule? rule = Array.Find(EndpointRules, candidate => candidate.Matches(path, context.Request.Method));
+        if (rule is { AnonymousOnLoopback: true } && IsLoopbackConnection(context.Connection))
         {
-            // Unauthenticated ONLY on 127.0.0.1 / loopback
-            if (isLoopbackLocal && isLoopbackRemote)
-            {
-                await _next(context);
-                return;
-            }
-
-            // On LAN: Authentication is REQUIRED with read:status scope
-            if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-            {
-                context.Response.StatusCode = authErrorStatusCode;
-                return;
-            }
-
-            if (!device.Scopes.Contains(CompanionScopes.ReadStatus, StringComparer.OrdinalIgnoreCase))
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
-            }
-
-            deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-            context.Items["PairedDevice"] = device;
-            await _next(context);
-            return;
+            return _next(context);
         }
 
-        // 4. Telemetry GET Endpoints (/api/v1/telemetry, /api/v1/telemetry/hardware-monitor)
-        if ((path.Equals("/api/v1/telemetry", StringComparison.OrdinalIgnoreCase) ||
-             path.Equals("/api/v1/telemetry/hardware-monitor", StringComparison.OrdinalIgnoreCase)) &&
-            HttpMethods.IsGet(context.Request.Method))
+        return AuthorizeAsync(context, deviceStore, rule?.Scope);
+    }
+
+    private Task HandlePairingRequestAsync(HttpContext context, PairingEngine pairingEngine, PairingRateLimiter rateLimiter)
+    {
+        if (!pairingEngine.GetCurrentStatus().IsActive)
         {
-            // Unauthenticated ONLY on 127.0.0.1 / loopback
-            if (isLoopbackLocal && isLoopbackRemote)
-            {
-                await _next(context);
-                return;
-            }
-
-            // On LAN: Authentication is REQUIRED with read:telemetry scope
-            if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-            {
-                context.Response.StatusCode = authErrorStatusCode;
-                return;
-            }
-
-            if (!device.Scopes.Contains(CompanionScopes.ReadTelemetry, StringComparer.OrdinalIgnoreCase))
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
-            }
-
-            deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-            context.Items["PairedDevice"] = device;
-            await _next(context);
-            return;
+            return RejectAsync(context, StatusCodes.Status400BadRequest, "Pairing window is not active.");
         }
 
-        // 5. Hardware Monitor Control POST Endpoint (POST /api/v1/telemetry/hardware-monitor)
-        if (path.Equals("/api/v1/telemetry/hardware-monitor", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(context.Request.Method))
+        string clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (rateLimiter.IsRateLimited(clientIp))
         {
-            // ALWAYS authenticated paired DeviceId + write:telemetry, INCLUDING localhost
-            if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-            {
-                context.Response.StatusCode = authErrorStatusCode;
-                return;
-            }
-
-            if (!device.Scopes.Contains(CompanionScopes.WriteTelemetry, StringComparer.OrdinalIgnoreCase))
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
-            }
-
-            deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-            context.Items["PairedDevice"] = device;
-            await _next(context);
-            return;
+            return RejectAsync(context, StatusCodes.Status429TooManyRequests, "Too many pairing attempts.");
         }
 
-        // 6. WebSocket Ticket Endpoint (POST /api/v1/telemetry/ws-ticket)
-        if (path.Equals("/api/v1/telemetry/ws-ticket", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(context.Request.Method))
+        return _next(context);
+    }
+
+    /// <summary>
+    /// Lets a paired device through when it holds <paramref name="requiredScope"/>;
+    /// a null scope accepts any paired device.
+    /// </summary>
+    private Task AuthorizeAsync(HttpContext context, DeviceRecordStore deviceStore, string? requiredScope)
+    {
+        PairedDeviceRecord? device = FindBearerDevice(context.Request, deviceStore);
+        if (device == null)
         {
-            // ALWAYS authenticated paired DeviceId + read:telemetry, INCLUDING localhost
-            if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-            {
-                context.Response.StatusCode = authErrorStatusCode;
-                return;
-            }
-
-            if (!device.Scopes.Contains(CompanionScopes.ReadTelemetry, StringComparer.OrdinalIgnoreCase))
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
-            }
-
-            deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-            context.Items["PairedDevice"] = device;
-            await _next(context);
-            return;
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
         }
 
-        // 6. Benchmark Endpoints (/api/v1/benchmarks/*)
-        if (path.Equals("/api/v1/benchmarks", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("/api/v1/benchmarks/", StringComparison.OrdinalIgnoreCase))
+        if (requiredScope != null && !device.Scopes.Contains(requiredScope, StringComparer.OrdinalIgnoreCase))
         {
-            if (HttpMethods.IsGet(context.Request.Method))
-            {
-                // Unauthenticated ONLY on 127.0.0.1 / loopback
-                if (isLoopbackLocal && isLoopbackRemote)
-                {
-                    await _next(context);
-                    return;
-                }
-
-                // On LAN: Authentication is REQUIRED with read:benchmarks scope
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.ReadBenchmarks, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
-
-            if (HttpMethods.IsPost(context.Request.Method))
-            {
-                // ALWAYS authenticated paired DeviceId + write:benchmarks, INCLUDING localhost
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.WriteBenchmarks, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
         }
 
-        // 7. Library Endpoints (/api/v1/library, /api/v1/library/{id}/launch)
-        if (path.Equals("/api/v1/library", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/v1/library/", StringComparison.OrdinalIgnoreCase))
+        deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
+        context.Items["PairedDevice"] = device;
+        return _next(context);
+    }
+
+    private static PairedDeviceRecord? FindBearerDevice(HttpRequest request, DeviceRecordStore deviceStore)
+    {
+        string authHeader = request.Headers["Authorization"].FirstOrDefault() ?? string.Empty;
+        if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
-            if (HttpMethods.IsGet(context.Request.Method))
-            {
-                // Unauthenticated ONLY on 127.0.0.1 / loopback
-                if (isLoopbackLocal && isLoopbackRemote)
-                {
-                    await _next(context);
-                    return;
-                }
-
-                // On LAN: Authentication is REQUIRED with read:library scope
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.ReadLibrary, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
-
-            if (HttpMethods.IsPost(context.Request.Method))
-            {
-                // ALWAYS authenticated paired DeviceId + write:launch, INCLUDING localhost
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.WriteLaunch, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
+            return null;
         }
 
-        // 8. Background App Endpoints: loopback GET is safe; every mutation requires an explicit write scope.
-        if (path.Equals("/api/v1/background-apps", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/v1/background-apps/", StringComparison.OrdinalIgnoreCase))
+        string token = authHeader.Substring("Bearer ".Length).Trim();
+        if (string.IsNullOrWhiteSpace(token) || deviceStore.IsFaulted)
         {
-            if (HttpMethods.IsGet(context.Request.Method))
-            {
-                if (isLoopbackLocal && isLoopbackRemote)
-                {
-                    await _next(context);
-                    return;
-                }
-
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.ReadBackgroundApps, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
-
-            if (HttpMethods.IsPost(context.Request.Method))
-            {
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.WriteBackgroundApps, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
+            return null;
         }
 
-        // 9. Session Optimization CPU Endpoints (/api/v1/session-optimization/cpu, /cpu/reset).
-        // Matched BEFORE the general session-optimization block because these paths also
-        // match its prefix. Dedicated scopes; strong CPU mutations require the explicit
-        // write scope even on loopback — no localhost write bypass.
-        if (path.Equals("/api/v1/session-optimization/cpu", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/v1/session-optimization/cpu/", StringComparison.OrdinalIgnoreCase))
-        {
-            if (HttpMethods.IsGet(context.Request.Method))
-            {
-                // Unauthenticated ONLY on 127.0.0.1 / loopback
-                if (isLoopbackLocal && isLoopbackRemote)
-                {
-                    await _next(context);
-                    return;
-                }
-
-                // On LAN: Authentication is REQUIRED with read:optimization-cpu scope
-                if (!TryAuthenticateBearer(context, deviceStore, out var cpuDevice, out var cpuAuthError))
-                {
-                    context.Response.StatusCode = cpuAuthError;
-                    return;
-                }
-
-                if (!cpuDevice.Scopes.Contains(CompanionScopes.ReadOptimizationCpu, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(cpuDevice.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = cpuDevice;
-                await _next(context);
-                return;
-            }
-
-            if (HttpMethods.IsPost(context.Request.Method))
-            {
-                // ALWAYS authenticated paired DeviceId + write:optimization-cpu, INCLUDING localhost
-                if (!TryAuthenticateBearer(context, deviceStore, out var cpuDevice, out var cpuAuthError))
-                {
-                    context.Response.StatusCode = cpuAuthError;
-                    return;
-                }
-
-                if (!cpuDevice.Scopes.Contains(CompanionScopes.WriteOptimizationCpu, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(cpuDevice.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = cpuDevice;
-                await _next(context);
-                return;
-            }
-        }
-
-        // 9. Session Optimization Endpoints (/api/v1/session-optimization, /api/v1/session-optimization/apply, /api/v1/session-optimization/restore)
-        if (path.Equals("/api/v1/session-optimization", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/v1/session-optimization/", StringComparison.OrdinalIgnoreCase))
-        {
-            if (HttpMethods.IsGet(context.Request.Method))
-            {
-                // Unauthenticated ONLY on 127.0.0.1 / loopback
-                if (isLoopbackLocal && isLoopbackRemote)
-                {
-                    await _next(context);
-                    return;
-                }
-
-                // On LAN: Authentication is REQUIRED with read:optimization scope
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.ReadOptimization, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
-
-            if (HttpMethods.IsPost(context.Request.Method))
-            {
-                // ALWAYS authenticated paired DeviceId + write:optimization, INCLUDING localhost
-                if (!TryAuthenticateBearer(context, deviceStore, out var device, out var authErrorStatusCode))
-                {
-                    context.Response.StatusCode = authErrorStatusCode;
-                    return;
-                }
-
-                if (!device.Scopes.Contains(CompanionScopes.WriteOptimization, StringComparer.OrdinalIgnoreCase))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                deviceStore.UpdateLastUsed(device.Id, DateTimeOffset.UtcNow);
-                context.Items["PairedDevice"] = device;
-                await _next(context);
-                return;
-            }
-        }
-
-        // 10. Default for any other endpoint: Require Authentication
-        if (!TryAuthenticateBearer(context, deviceStore, out var authenticatedDevice, out var defaultErrorStatusCode))
-        {
-            context.Response.StatusCode = defaultErrorStatusCode;
-            return;
-        }
-
-        deviceStore.UpdateLastUsed(authenticatedDevice.Id, DateTimeOffset.UtcNow);
-        context.Items["PairedDevice"] = authenticatedDevice;
-        await _next(context);
+        return deviceStore.FindByCredentialHash(PairingEngine.HashCredential(token));
     }
 
     internal static bool IsHostAllowed(string hostHeader, CompanionOptions options)
@@ -475,40 +159,44 @@ public sealed class CompanionAuthMiddleware
         return false;
     }
 
-    private static bool TryAuthenticateBearer(
-        HttpContext context,
-        DeviceRecordStore deviceStore,
-        out PairedDeviceRecord device,
-        out int statusCode)
+    private static bool IsLoopbackConnection(ConnectionInfo connection) =>
+        IsLoopback(connection.LocalIpAddress) && IsLoopback(connection.RemoteIpAddress);
+
+    private static bool IsLoopback(IPAddress? address) => address != null && IPAddress.IsLoopback(address);
+
+    private static Task RejectAsync(HttpContext context, int statusCode, string message)
     {
-        device = null!;
-        statusCode = StatusCodes.Status401Unauthorized;
+        context.Response.StatusCode = statusCode;
+        return context.Response.WriteAsync(message);
+    }
 
-        string authHeader = context.Request.Headers["Authorization"].FirstOrDefault() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(authHeader) || !authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
+    /// <summary>A read is open to loopback callers; LAN callers need the scope.</summary>
+    private static EndpointRule Read(string path, string scope) =>
+        new() { Path = path, Scope = scope, Method = HttpMethods.Get, AnonymousOnLoopback = true };
 
-        string token = authHeader.Substring("Bearer ".Length).Trim();
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return false;
-        }
+    /// <summary>A write needs the scope from every caller, loopback included.</summary>
+    private static EndpointRule Write(string path, string scope) =>
+        new() { Path = path, Scope = scope, Method = HttpMethods.Post };
 
-        if (deviceStore.IsFaulted)
-        {
-            return false;
-        }
+    private sealed record EndpointRule
+    {
+        public required string Path { get; init; }
 
-        string hash = PairingEngine.HashCredential(token);
-        var found = deviceStore.FindByCredentialHash(hash);
-        if (found == null)
-        {
-            return false;
-        }
+        public required string Scope { get; init; }
 
-        device = found;
-        return true;
+        /// <summary>Null matches every method.</summary>
+        public string? Method { get; init; }
+
+        public bool IncludesSubpaths { get; init; }
+
+        public bool AnonymousOnLoopback { get; init; }
+
+        public bool Matches(string path, string method) => MatchesMethod(method) && MatchesPath(path);
+
+        private bool MatchesMethod(string method) => Method == null || HttpMethods.Equals(method, Method);
+
+        private bool MatchesPath(string path) =>
+            path.Equals(Path, StringComparison.OrdinalIgnoreCase)
+            || (IncludesSubpaths && path.StartsWith(Path + "/", StringComparison.OrdinalIgnoreCase));
     }
 }
