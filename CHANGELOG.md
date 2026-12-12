@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
+  and voluntary support through Buy Me a Coffee stays.
+
 ## [1.1.1] - 2026-11-22
 
 Release notes (English and Polish): [FrameHub v1.1.1](docs/RELEASE_NOTES_1.1.1.md). Installer: `FrameHub-Setup-1.1.1.exe` in **Assets** on [GitHub Releases](https://github.com/9Erza/FrameHub/releases); upgrades keep the installer identity and all user data.

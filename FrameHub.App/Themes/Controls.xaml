@@ -928,17 +928,17 @@
 
     <!-- Settings preference row: label/description left, control right, 40 DIP rhythm. -->
 
-    <!-- Quiet gold supporter band: the only gold surface in the product. -->
-    <Style x:Key="SupporterBand" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource BrushSupporterSoft}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BrushSupporter}" />
+    <!-- Quiet gold support band: the only gold surface in the product. -->
+    <Style x:Key="SupportBand" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource BrushSupportSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BrushSupport}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="16" />
     </Style>
-    <Style x:Key="SupporterButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-        <Setter Property="Background" Value="{StaticResource BrushSupporter}" />
-        <Setter Property="Foreground" Value="{StaticResource BrushSupporterInk}" />
+    <Style x:Key="SupportButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource BrushSupport}" />
+        <Setter Property="Foreground" Value="{StaticResource BrushSupportInk}" />
     </Style>
 
     <!-- ============ Ember Ledger (v2 prototyp: shell + Dashboard + Library) ============ -->

@@ -20,7 +20,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     public event EventHandler? UiLanguageChanged;
     public event Action<string>? UserNotificationRequested;
     public event Action<UpdateCheckResult>? UpdateAvailableRequested;
-    public event Action<string, string>? AboutRequested;
+    public event Action<string>? AboutRequested;
     public ICommand OpenAboutCommand { get; }
     private readonly LocalizationService _localization;
     private readonly SettingsService _settingsService;
@@ -255,13 +255,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         // Rail-mode links live in the drawer overlay: activating one dismisses it like navigation does.
         IsRailMenuOpen = false;
-        string message = string.Format(
-            _localization.T("Shell.About.Message"),
-            AppVersion,
-            _localization.T("Footer.AuthorLabel"),
-            _localization.T("Footer.Website"))
-            + "\n\n" + _localization.T("Shell.About.SupporterNote");
-        AboutRequested?.Invoke(_localization.T("Shell.About.Title"), message);
+        AboutRequested?.Invoke(_localization.T("Shell.About.Title"));
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e)
