@@ -4,6 +4,25 @@
 
 ## [Niewydane]
 
+### Naprawiono
+
+- Zamknięcie lub restart FrameHub przywraca aktywną sesję optymalizacji i tymczasowe ustawienia CPU.
+  Wcześniej zawieszone procesy pozostawały zamrożone, a kolejne uruchomienie ich nie wznawiało.
+- Companion w sieci LAN ignoruje ustawienia środowiskowe ASP.NET na komputerze, które mogły dodać
+  nasłuch na kolejnym adresie albo zwracać szczegóły błędów.
+- Stop wysłany w chwili zakończenia benchmarku nie blokuje już wszystkich optymalizacji.
+- Tymczasowy wybór rdzeni i zamykanie aplikacji w tle nie mogą trafić w inny proces, który przejął ten
+  sam identyfikator.
+- Pliki konfiguracji CS2 są zapisywane bez znacznika BOM, który mógł psuć pierwszą komendę
+  `autoexec.cfg`.
+- Przywrócenie kopii CS2 najpierw zachowuje zastępowane pliki w `Backups\CS2\before-restore`.
+- Uszkodzone ustawienia, profile, biblioteka i ustawienia sesji są odtwarzane z kopii zapasowej.
+- Przechwytywanie bez czasu wyświetlania nie oznacza już wszystkich klatek jako niewyświetlonych.
+
+### Zmieniono
+
+- Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
+
 ## [1.1.1] — 2026-11-22
 
 Opis wydania (PL/EN): [FrameHub v1.1.1](docs/RELEASE_NOTES_1.1.1.md). Instalator: `FrameHub-Setup-1.1.1.exe` w sekcji **Assets** na [GitHub Releases](https://github.com/9Erza/FrameHub/releases); aktualizacja zachowuje wszystkie dane użytkownika.

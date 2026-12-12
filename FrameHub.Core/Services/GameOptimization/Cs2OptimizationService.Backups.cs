@@ -343,6 +343,8 @@ public sealed partial class Cs2OptimizationService
             }
         }
 
+        KeepReplacedFiles(analysis, originals);
+
         var completed = new List<string>();
         try
         {
@@ -375,6 +377,23 @@ public sealed partial class Cs2OptimizationService
                 rollbackAttempted,
                 rollbackSucceeded);
         }
+    }
+
+    /// <summary>A restore is a write too. These copies are never offered as the latest backup.</summary>
+    private void KeepReplacedFiles(Cs2ConfigAnalysis analysis, Dictionary<string, byte[]> originals)
+    {
+        if (originals.Count == 0) return;
+
+        string keptRoot = Path.Combine(_backupRoot, "before-restore");
+        string accountRoot = Path.Combine(keptRoot, Path.GetFileName(GetAccountBackupRoot(analysis)));
+        if (new[] { _backupRoot, keptRoot, accountRoot }.Any(IsReparsePoint))
+            throw new InvalidDataException($"Backup root '{accountRoot}' is a reparse point or link.");
+
+        string folder = Path.Combine(accountRoot, $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fffffff}_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        foreach (var (path, bytes) in originals)
+            File.WriteAllBytes(Path.Combine(folder, Path.GetFileName(path)), bytes);
+        _logger.Info($"CS2 files replaced by the restore were kept in {folder}");
     }
 
     private sealed class BackupRestoreException : IOException

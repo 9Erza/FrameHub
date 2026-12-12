@@ -85,8 +85,9 @@ public sealed class BenchmarkStorageService
     {
         BenchmarkSessionMetadata metadata = LoadSessionMetadata(sessionDirectory);
         string path = Path.Combine(ValidateSessionDirectory(sessionDirectory), metadata.RawDataFile);
-        string json = File.ReadAllText(path, Encoding.UTF8);
-        return JsonSerializer.Deserialize<List<BenchmarkFrameSample>>(json, JsonOptions)
+        // Streamed: a ten-minute capture is hundreds of megabytes of JSON.
+        using FileStream stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize<List<BenchmarkFrameSample>>(stream, JsonOptions)
             ?? throw new InvalidDataException("Raw benchmark data contained no frame samples.");
     }
 

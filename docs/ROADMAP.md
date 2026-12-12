@@ -37,7 +37,7 @@ Common jobs the interface must make clear:
 | Library and Session workflows | Not started | Shorter Session flow: choose, review affected processes, confirm; Restore always reachable |
 | Advanced tools and Companion clarity | Not started | State target, effect, persistence and reversal next to each action |
 | Presentation maintainability | In progress | See [CODEHEALTH.md](CODEHEALTH.md) |
-| Measured optimization | Not started | Needs the baseline |
+| Measured optimization | In progress | Synthetic timings on a development machine: Library running-state projection 1.2 ms for 2,000 items against 350 processes (no index needed); raw capture files are streamed. History listing takes about 0.26 s at 1,000 sessions and is read on every Companion history request |
 | Release readiness | Not started | Clean-machine install, upgrade, data preservation, uninstall |
 
 ### Open owner decisions
@@ -58,6 +58,16 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
+## Pull requests waiting for a manual check
+
+Check in this order; each PR states the steps.
+
+1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. Owner decision first: a session
+   then no longer survives either. Until it merges, exiting with an active session leaves processes
+   suspended.
+2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
+3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
+
 ## Open code and test items
 
 Verify an item against the code before acting on it.
@@ -65,7 +75,9 @@ Verify an item against the code before acting on it.
 | Priority | Item | Note |
 |---|---|---|
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
-| P2 | Library running-state projection is O(processes × targets) | Index by name/path only if measured |
+| P3 | Live telemetry reads at most 256 frames per 250 ms | Above about 1,000 FPS the live values lag |
+| P3 | A session journal whose two copies are both unreadable counts as no session | Keep a copy and tell the user |
+| P3 | The setup is not code-signed | Owner decision; Windows SmartScreen warns on download |
 | P3 | Benchmark test temp cleanup can hit a transient `raw-frames.json` lock | Shared bounded-retry temp scope if it recurs |
 
 ## Known limitations

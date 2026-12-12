@@ -22,13 +22,8 @@ public sealed class SessionOptimizationSettingsService
     {
         try
         {
-            string? json = AtomicFileService.ReadAllTextWithBackup(_filePath);
-            if (string.IsNullOrWhiteSpace(json))
-            {
-                return new SessionOptimizationSettings();
-            }
-
-            return JsonSerializer.Deserialize<SessionOptimizationSettings>(json) ?? new SessionOptimizationSettings();
+            return AtomicFileService.ReadWithBackup(_filePath, json => JsonSerializer.Deserialize<SessionOptimizationSettings>(json))
+                ?? new SessionOptimizationSettings();
         }
         catch (Exception ex)
         {

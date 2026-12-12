@@ -123,7 +123,7 @@ reconstruct benchmark math or Session candidate policy.
 ## Persistence
 
 Settings, profiles, Library items, Session recovery and benchmark sessions each have one domain
-owner. Most JSON stores use `AtomicFileService`. `DeviceRecordStore` keeps its own temp-plus-overwrite
+owner. Most JSON stores use `AtomicFileService`; settings, profiles, library and session settings load through `ReadWithBackup`, which keeps a damaged file as `.corrupt` and restores the `.bak` copy. `DeviceRecordStore` keeps its own temp-plus-overwrite
 writer on purpose: it persists before publishing and enters a faulted state after a failure.
 Credentials are protected at rest; plaintext is never stored. `AppPaths` honors
 `FRAMEHUB_DATA_DIR` / `FRAMEHUB_LOCAL_DATA_DIR` so tests and measurements can use an isolated

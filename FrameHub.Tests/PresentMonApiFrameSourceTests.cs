@@ -96,8 +96,19 @@ public sealed class PresentMonApiFrameSourceTests
         Assert.IsTrue(capture.Warnings.Any(warning => warning.Contains("pmStopTrackingProcess", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task WithoutADisplayedTimeMetric_DisplayStateStaysUnknown()
+    {
+        var api = new FakeApi { UnavailableMetric = PmMetric.DisplayedTime };
+
+        PresentMonApiCapture result = await new PresentMonApiFrameSource(() => api).CaptureAsync(4242, TimeSpan.FromMilliseconds(25));
+
+        Assert.IsNull(result.Frames.Single().WasDisplayed);
+    }
+
     private sealed class FakeApi : IPresentMonApi
     {
+        public PmMetric? UnavailableMetric { get; init; }
         public List<string> Calls { get; } = [];
         public PmStatus StartStatus { get; init; } = PmStatus.Success;
         public BenchmarkException? IntrospectionError { get; init; }
@@ -136,7 +147,7 @@ public sealed class PresentMonApiFrameSourceTests
         }
         public PmStatus FreeFrameQuery(nint query) { Calls.Add("free"); return PmStatus.Success; }
         public PmStatus GetApiVersion(out PmVersion version) { Calls.Add("version"); version = new PmVersion { Major = 3, Minor = 3, Patch = 0, Tag = new byte[22], Hash = new byte[8], Config = new byte[4] }; return PmStatus.Success; }
-        public IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> GetFrameMetricInfo(nint session) { Calls.Add("introspection"); if (IntrospectionError is not null) throw IntrospectionError; return Enum.GetValues<PmMetric>().ToDictionary(metric => metric, metric => new PmFrameMetricInfo(PmMetricType.FrameEvent, metric switch { PmMetric.SwapChainAddress or PmMetric.CpuStartQpc => PmDataType.UInt64, PmMetric.PresentRuntime or PmMetric.PresentMode or PmMetric.FrameType => PmDataType.Enum, _ => PmDataType.Double })); }
+        public IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> GetFrameMetricInfo(nint session) { Calls.Add("introspection"); if (IntrospectionError is not null) throw IntrospectionError; return Enum.GetValues<PmMetric>().Where(metric => metric != UnavailableMetric).ToDictionary(metric => metric, metric => new PmFrameMetricInfo(PmMetricType.FrameEvent, metric switch { PmMetric.SwapChainAddress or PmMetric.CpuStartQpc => PmDataType.UInt64, PmMetric.PresentRuntime or PmMetric.PresentMode or PmMetric.FrameType => PmDataType.Enum, _ => PmDataType.Double })); }
         public void Dispose() { Calls.Add("dispose"); }
         private void WriteFrame(Span<byte> blob, uint swapChain)
         {

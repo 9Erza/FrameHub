@@ -140,128 +140,19 @@ public sealed class CompanionServer : IAsyncDisposable, IDisposable
             };
 
             WebApplication? app = null;
-            bool lanValid = false;
-            IPAddress? lanIpAddress = null;
-            string? lanError = null;
-
-            if (options.LanEnabled)
-            {
-                if (string.IsNullOrWhiteSpace(options.LanAddress) || !LanAddressService.IsValidLanAddress(options.LanAddress))
-                {
-                    lanError = "Selected LAN IPv4 address is invalid or unavailable on active network interfaces.";
-                    LoggerService.Instance.Warn($"LAN Companion binding rejected: address '{options.LanAddress}' is invalid or unavailable.");
-                }
-                else if (IPAddress.TryParse(options.LanAddress.Trim(), out var parsedLan))
-                {
-                    lanValid = true;
-                    lanIpAddress = parsedLan;
-                }
-            }
+            (IPAddress? lanIpAddress, string? lanError) = ResolveLanBinding(options);
+            bool lanValid = lanIpAddress != null;
 
             try
             {
-                string baseDir = AppContext.BaseDirectory;
-                string webRootPath = Path.Combine(baseDir, "wwwroot");
-
-                var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-                {
-                    Args = Array.Empty<string>(),
-                    ContentRootPath = baseDir,
-                    WebRootPath = Directory.Exists(webRootPath) ? webRootPath : baseDir
-                });
-
-                builder.Logging.ClearProviders();
-
-                builder.Services.AddSingleton(options);
-                builder.Services.AddSingleton(DeviceStore);
-                builder.Services.AddSingleton(PairingEngine);
-                builder.Services.AddSingleton(RateLimiter);
-                builder.Services.AddSingleton(TicketStore);
-
-                var snapshotProvider = _snapshotProvider ?? new NullTelemetrySnapshotProvider();
-                builder.Services.AddSingleton(snapshotProvider);
-
-                if (_benchmarkProvider != null)
-                {
-                    builder.Services.AddSingleton(_benchmarkProvider);
-                }
-
-                var preferencesProvider = _preferencesProvider ?? new NullCompanionPresentationPreferencesProvider();
-                builder.Services.AddSingleton<ICompanionPresentationPreferencesProvider>(preferencesProvider);
-
-                var libraryProvider = _libraryProvider ?? new NullCompanionLibraryProvider();
-                builder.Services.AddSingleton<ICompanionLibraryProvider>(libraryProvider);
-
-                var backgroundAppsProvider = _backgroundAppsProvider ?? new NullCompanionBackgroundAppsProvider();
-                builder.Services.AddSingleton<ICompanionBackgroundAppsProvider>(backgroundAppsProvider);
-
-                var optimizationProvider = _sessionOptimizationProvider ?? new NullCompanionSessionOptimizationProvider();
-                builder.Services.AddSingleton<ICompanionSessionOptimizationProvider>(optimizationProvider);
-
-                var hardwareMonitoringProvider = _hardwareMonitoringProvider ?? new NullCompanionHardwareMonitoringProvider();
-                builder.Services.AddSingleton<ICompanionHardwareMonitoringProvider>(hardwareMonitoringProvider);
-
-                builder.WebHost.UseKestrel(kestrel =>
-                {
-                    // Strict localhost loopback binding (127.0.0.1) - NEVER 0.0.0.0 or ListenAnyIP
-                    kestrel.Listen(IPAddress.Parse("127.0.0.1"), options.Port);
-
-                    if (lanValid && lanIpAddress != null)
-                    {
-                        // Explicit single LAN IPv4 binding ONLY
-                        kestrel.Listen(lanIpAddress, options.Port);
-                    }
-                });
-
-                builder.Services.AddControllers()
-                    .AddApplicationPart(typeof(CompanionServer).Assembly);
-
-                app = builder.Build();
-
-                app.UseWebSockets();
-
-                app.Use(async (context, next) =>
-                {
-                    if (context.Request.Path.Equals("/api/v1/telemetry/ws", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (!CompanionAuthMiddleware.IsHostAllowed(context.Request.Host.Value ?? string.Empty, options))
-                        {
-                            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                            await context.Response.WriteAsync("Invalid Host header.");
-                            return;
-                        }
-
-                        await TelemetryWebSocketHandler.HandleWebSocketRequestAsync(
-                            context,
-                            TicketStore,
-                            DeviceStore,
-                            snapshotProvider,
-                            _hardwareLeaser);
-                        return;
-                    }
-                    await next();
-                });
-
-                app.UseDefaultFiles();
-                app.UseStaticFiles(new StaticFileOptions
-                {
-                    OnPrepareResponse = ctx =>
-                    {
-                        ctx.Context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
-                        ctx.Context.Response.Headers["Pragma"] = "no-cache";
-                        ctx.Context.Response.Headers["Expires"] = "0";
-                    }
-                });
-
-                app.UseMiddleware<CompanionAuthMiddleware>();
-                app.MapControllers();
+                app = BuildApplication(options, lanIpAddress);
 
                 await app.StartAsync(cancellationToken).ConfigureAwait(false);
 
                 _app = app;
 
                 string localUrl = $"http://127.0.0.1:{options.Port}";
-                string? lanUrl = lanValid && lanIpAddress != null ? $"http://{lanIpAddress}:{options.Port}" : null;
+                string? lanUrl = lanIpAddress != null ? $"http://{lanIpAddress}:{options.Port}" : null;
 
                 Status = new CompanionStatusInfo
                 {
@@ -309,6 +200,138 @@ public sealed class CompanionServer : IAsyncDisposable, IDisposable
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>The single LAN IPv4 address to bind, or why LAN access stays off.</summary>
+    private static (IPAddress? Address, string? Error) ResolveLanBinding(CompanionOptions options)
+    {
+        if (!options.LanEnabled) return (null, null);
+
+        if (string.IsNullOrWhiteSpace(options.LanAddress) || !LanAddressService.IsValidLanAddress(options.LanAddress))
+        {
+            LoggerService.Instance.Warn($"LAN Companion binding rejected: address '{options.LanAddress}' is invalid or unavailable.");
+            return (null, "Selected LAN IPv4 address is invalid or unavailable on active network interfaces.");
+        }
+
+        return IPAddress.TryParse(options.LanAddress.Trim(), out var parsed) ? (parsed, null) : (null, null);
+    }
+
+    private WebApplication BuildApplication(CompanionOptions options, IPAddress? lanIpAddress)
+    {
+        var builder = CreateIsolatedBuilder();
+        var snapshotProvider = _snapshotProvider ?? new NullTelemetrySnapshotProvider();
+        RegisterServices(builder.Services, options, snapshotProvider);
+        ConfigureListeners(builder.WebHost, options.Port, lanIpAddress);
+
+        builder.Services.AddControllers()
+            .AddApplicationPart(typeof(CompanionServer).Assembly);
+
+        var app = builder.Build();
+        ConfigurePipeline(app, options, snapshotProvider);
+        return app;
+    }
+
+    private static WebApplicationBuilder CreateIsolatedBuilder()
+    {
+        string baseDir = AppContext.BaseDirectory;
+        string webRootPath = Path.Combine(baseDir, "wwwroot");
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = Array.Empty<string>(),
+            ContentRootPath = baseDir,
+            WebRootPath = Directory.Exists(webRootPath) ? webRootPath : baseDir,
+            EnvironmentName = Environments.Production
+        });
+
+        // The host is shaped only by the options passed here. ASP.NET variables a developer
+        // set for other projects could otherwise add listeners or return exception details.
+        builder.Configuration.Sources.Clear();
+        builder.Logging.ClearProviders();
+        return builder;
+    }
+
+    private void RegisterServices(IServiceCollection services, CompanionOptions options, ITelemetrySnapshotProvider snapshotProvider)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton(DeviceStore);
+        services.AddSingleton(PairingEngine);
+        services.AddSingleton(RateLimiter);
+        services.AddSingleton(TicketStore);
+        services.AddSingleton(snapshotProvider);
+
+        if (_benchmarkProvider != null)
+        {
+            services.AddSingleton(_benchmarkProvider);
+        }
+
+        services.AddSingleton<ICompanionPresentationPreferencesProvider>(
+            _preferencesProvider ?? new NullCompanionPresentationPreferencesProvider());
+        services.AddSingleton<ICompanionLibraryProvider>(
+            _libraryProvider ?? new NullCompanionLibraryProvider());
+        services.AddSingleton<ICompanionBackgroundAppsProvider>(
+            _backgroundAppsProvider ?? new NullCompanionBackgroundAppsProvider());
+        services.AddSingleton<ICompanionSessionOptimizationProvider>(
+            _sessionOptimizationProvider ?? new NullCompanionSessionOptimizationProvider());
+        services.AddSingleton<ICompanionHardwareMonitoringProvider>(
+            _hardwareMonitoringProvider ?? new NullCompanionHardwareMonitoringProvider());
+    }
+
+    private static void ConfigureListeners(IWebHostBuilder webHost, int port, IPAddress? lanIpAddress)
+    {
+        webHost.UseKestrel(kestrel =>
+        {
+            // Strict localhost loopback binding (127.0.0.1) - NEVER 0.0.0.0 or ListenAnyIP
+            kestrel.Listen(IPAddress.Parse("127.0.0.1"), port);
+
+            if (lanIpAddress != null)
+            {
+                // Explicit single LAN IPv4 binding ONLY
+                kestrel.Listen(lanIpAddress, port);
+            }
+        });
+    }
+
+    private void ConfigurePipeline(WebApplication app, CompanionOptions options, ITelemetrySnapshotProvider snapshotProvider)
+    {
+        app.UseWebSockets();
+
+        app.Use(async (context, next) =>
+        {
+            if (!context.Request.Path.Equals("/api/v1/telemetry/ws", StringComparison.OrdinalIgnoreCase))
+            {
+                await next();
+                return;
+            }
+
+            if (!CompanionAuthMiddleware.IsHostAllowed(context.Request.Host.Value ?? string.Empty, options))
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsync("Invalid Host header.");
+                return;
+            }
+
+            await TelemetryWebSocketHandler.HandleWebSocketRequestAsync(
+                context,
+                TicketStore,
+                DeviceStore,
+                snapshotProvider,
+                _hardwareLeaser);
+        });
+
+        app.UseDefaultFiles();
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = ctx =>
+            {
+                ctx.Context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                ctx.Context.Response.Headers["Pragma"] = "no-cache";
+                ctx.Context.Response.Headers["Expires"] = "0";
+            }
+        });
+
+        app.UseMiddleware<CompanionAuthMiddleware>();
+        app.MapControllers();
     }
 
     public async Task StopAsync(CancellationToken cancellationToken = default)

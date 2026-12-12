@@ -30,7 +30,7 @@ Moduł **Procesy i CPU** służy do bezpośredniego sterowania działającymi pr
 
 CS2 należy zamknąć przed edycją konfiguracji; tworzone są kopie zapasowe. Monitor sprzętu jest opcjonalny i działa na żądanie (lease-controlled). Zakładka **Ustawienia** obejmuje zasobnik systemowy, język, logi, autostart, parowanie z serwerem Companion i opcjonalne uprawnienia administratora. Dane i logi: `%APPDATA%\FrameHub`.
 
-Gdy istnieje jeden prawidłowy folder Steam userdata CS2, FrameHub wybiera go automatycznie. Przy kilku folderach wybierz numeryczne ID userdata w szczegółach CS2. Do tego czasu FrameHub blokuje odczyt edytowalnej konfiguracji i wszystkie zapisy CS2. Nowe kopie zapasowe są rozdzielane według wybranej ścieżki userdata.
+Gdy istnieje jeden prawidłowy folder Steam userdata CS2, FrameHub wybiera go automatycznie. Przy kilku folderach wybierz numeryczne ID userdata w szczegółach CS2. Do tego czasu FrameHub blokuje odczyt edytowalnej konfiguracji i wszystkie zapisy CS2. Nowe kopie zapasowe są rozdzielane według wybranej ścieżki userdata. Przed przywróceniem kopii FrameHub zapisuje zastępowane pliki w `%APPDATA%\FrameHub\Backups\CS2\before-restore`, więc można je odzyskać ręcznie.
 
 ---
 
