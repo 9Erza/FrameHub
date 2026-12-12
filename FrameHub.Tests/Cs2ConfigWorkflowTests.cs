@@ -548,7 +548,7 @@ public sealed class Cs2ConfigWorkflowTests
         }
     }
 
-    private sealed class ConfigFixture : IDisposable
+    internal sealed class ConfigFixture : IDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "FrameHub.Config.Tests", Guid.NewGuid().ToString("N"));
         public string Video { get; }
