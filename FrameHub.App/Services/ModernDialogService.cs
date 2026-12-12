@@ -1,10 +1,13 @@
+using FrameHub.Core.Logging;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MediaBrush = System.Windows.Media.Brush;
 using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
 using MediaFontFamily = System.Windows.Media.FontFamily;
 using MediaSolidColorBrush = System.Windows.Media.SolidColorBrush;
+using UIElement = System.Windows.UIElement;
 using WpfApplication = System.Windows.Application;
 using WpfBorder = System.Windows.Controls.Border;
 using WpfButton = System.Windows.Controls.Button;
@@ -32,6 +35,17 @@ using WpfWindowStyle = System.Windows.WindowStyle;
 
 namespace FrameHub.App.Services;
 
+/// <summary>One button of the About dialog; an entry without a label or action is not shown.</summary>
+public sealed record AboutDialogAction(string? Text, Action? Open);
+
+public sealed record AboutDialogContent(
+    string Title,
+    string Message,
+    string SupporterNote,
+    AboutDialogAction Support,
+    AboutDialogAction Notices,
+    IReadOnlyList<AboutDialogAction> Links);
+
 public static class ModernDialogService
 {
     public static void ShowInfo(WpfWindow? owner, string title, string message, string buttonText = "OK")
@@ -42,145 +56,32 @@ public static class ModernDialogService
             message = message[6..].TrimStart();
         }
 
-        var accent = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushPrimary") ?? MediaBrushes.DeepSkyBlue);
-        var primary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextPrimary") ?? MediaBrushes.White);
-        var secondary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextSecondary") ?? MediaBrushes.LightSteelBlue);
-        var warning = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushDanger") ?? new MediaSolidColorBrush(MediaColor.FromRgb(255, 85, 85)));
-        var surface = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushSurface") ?? new MediaSolidColorBrush(MediaColor.FromRgb(14, 25, 45)));
-        var border = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushBorder") ?? new MediaSolidColorBrush(MediaColor.FromRgb(45, 68, 112)));
-
-        if (isWarning)
-        {
-            accent = warning;
-        }
-
-        var dialog = new WpfWindow
-        {
-            Title = title,
-            Owner = owner,
-            WindowStartupLocation = owner == null ? WpfWindowStartupLocation.CenterScreen : WpfWindowStartupLocation.CenterOwner,
-            SizeToContent = WpfSizeToContent.WidthAndHeight,
-            ResizeMode = WpfResizeMode.NoResize,
-            WindowStyle = WpfWindowStyle.None,
-            AllowsTransparency = true,
-            Background = MediaBrushes.Transparent,
-            ShowInTaskbar = false,
-            FontFamily = new MediaFontFamily("Segoe UI"),
-            SnapsToDevicePixels = true,
-            UseLayoutRounding = true
-        };
-
-        var okButton = new WpfButton
-        {
-            Content = buttonText,
-            MinWidth = 120,
-            Height = 40,
-            Padding = new WpfThickness(18, 0, 18, 0),
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Cursor = WpfCursor.Hand
-        };
-        okButton.SetResourceReference(WpfControl.StyleProperty, "PrimaryButton");
+        var dialog = CreateDialog(owner, title);
+        var okButton = CreateButton(buttonText, "PrimaryButton");
         okButton.Click += (_, _) => dialog.Close();
 
-        var closeButton = new WpfButton
-        {
-            Content = "×",
-            Width = 34,
-            Height = 30,
-            Padding = new WpfThickness(0),
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            VerticalAlignment = WpfVerticalAlignment.Top,
-            Cursor = WpfCursor.Hand,
-            Background = MediaBrushes.Transparent,
-            BorderThickness = new WpfThickness(0),
-            Foreground = secondary,
-            FontSize = 18,
-            FontWeight = WpfFontWeights.SemiBold
-        };
+        var header = isWarning
+            ? CreateHeader(title, message, new HeaderStyle("!", DangerBrush, DangerBrush))
+            : CreateHeader(title, message, new HeaderStyle("✓", AccentBrush, SecondaryTextBrush));
+        var closeButton = CreateCloseButton();
         closeButton.Click += (_, _) => dialog.Close();
 
-        var titleText = new WpfTextBlock
-        {
-            Text = title,
-            FontSize = 22,
-            FontWeight = WpfFontWeights.SemiBold,
-            Foreground = primary,
-            TextWrapping = WpfTextWrapping.Wrap
-        };
-
-        var messageText = new WpfTextBlock
-        {
-            Text = message,
-            FontSize = 13,
-            LineHeight = 20,
-            Foreground = isWarning ? warning : secondary,
-            TextWrapping = WpfTextWrapping.Wrap,
-            Margin = new WpfThickness(0, 10, 0, 0),
-            MaxWidth = 560
-        };
-
-        var icon = new WpfBorder
-        {
-            Width = 46,
-            Height = 46,
-            CornerRadius = new WpfCornerRadius(8),
-            Background = accent,
-            Opacity = 0.95,
-            Child = new WpfTextBlock
-            {
-                Text = isWarning ? "!" : "✓",
-                Foreground = MediaBrushes.White,
-                FontSize = 25,
-                FontWeight = WpfFontWeights.Bold,
-                HorizontalAlignment = WpfHorizontalAlignment.Center,
-                VerticalAlignment = WpfVerticalAlignment.Center,
-                TextAlignment = WpfTextAlignment.Center
-            }
-        };
-
-        var contentGrid = new WpfGrid();
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = WpfGridLength.Auto });
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = new WpfGridLength(1, WpfGridUnitType.Star) });
-
-        WpfGrid.SetColumn(icon, 0);
-        contentGrid.Children.Add(icon);
-
-        var contentStack = new WpfStackPanel { Margin = new WpfThickness(16, 0, 0, 0) };
-        contentStack.Children.Add(titleText);
-        contentStack.Children.Add(messageText);
-        WpfGrid.SetColumn(contentStack, 1);
-        contentGrid.Children.Add(contentStack);
+        var headerGrid = CreateTwoColumnGrid(header, closeButton, stretchFirst: true);
+        headerGrid.Margin = new WpfThickness(0, 0, 0, 18);
 
         var rootStack = new WpfStackPanel();
-        var headerGrid = new WpfGrid { Margin = new WpfThickness(0, 0, 0, 18) };
-        headerGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = new WpfGridLength(1, WpfGridUnitType.Star) });
-        headerGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = WpfGridLength.Auto });
-        headerGrid.Children.Add(contentGrid);
-        WpfGrid.SetColumn(closeButton, 1);
-        headerGrid.Children.Add(closeButton);
-
         rootStack.Children.Add(headerGrid);
         rootStack.Children.Add(okButton);
 
-        var rootBorder = new WpfBorder
+        var frame = CreateFrame(rootStack);
+        frame.Effect = new WpfDropShadowEffect
         {
-            Background = surface,
-            BorderBrush = border,
-            BorderThickness = new WpfThickness(1),
-            CornerRadius = new WpfCornerRadius(8),
-            Padding = new WpfThickness(24),
-            Effect = new WpfDropShadowEffect
-            {
-                BlurRadius = 26,
-                ShadowDepth = 0,
-                Opacity = 0.45,
-                Color = MediaColor.FromRgb(0, 0, 0)
-            },
-            Child = rootStack
+            BlurRadius = 26,
+            ShadowDepth = 0,
+            Opacity = 0.45,
+            Color = MediaColor.FromRgb(0, 0, 0)
         };
-
-        dialog.Content = rootBorder;
-        dialog.ShowDialog();
+        Present(dialog, frame);
     }
 
     /// <summary>
@@ -189,235 +90,159 @@ public static class ModernDialogService
     /// </summary>
     public static bool ShowConfirm(WpfWindow? owner, string title, string message, string confirmText, string cancelText)
     {
-        var primary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextPrimary") ?? MediaBrushes.White);
-        var secondary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextSecondary") ?? MediaBrushes.LightSteelBlue);
-        var danger = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushDanger") ?? new MediaSolidColorBrush(MediaColor.FromRgb(255, 85, 85)));
-        var surface = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushSurface") ?? new MediaSolidColorBrush(MediaColor.FromRgb(14, 25, 45)));
-        var border = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushBorder") ?? new MediaSolidColorBrush(MediaColor.FromRgb(45, 68, 112)));
-
-        var dialog = new WpfWindow
-        {
-            Title = title,
-            Owner = owner,
-            WindowStartupLocation = owner == null ? WpfWindowStartupLocation.CenterScreen : WpfWindowStartupLocation.CenterOwner,
-            SizeToContent = WpfSizeToContent.WidthAndHeight,
-            ResizeMode = WpfResizeMode.NoResize,
-            WindowStyle = WpfWindowStyle.None,
-            AllowsTransparency = true,
-            Background = MediaBrushes.Transparent,
-            ShowInTaskbar = false,
-            FontFamily = new MediaFontFamily("Segoe UI"),
-            SnapsToDevicePixels = true,
-            UseLayoutRounding = true
-        };
-
+        var dialog = CreateDialog(owner, title);
         bool confirmed = false;
 
-        var confirmButton = new WpfButton
-        {
-            Content = confirmText,
-            MinWidth = 120,
-            Height = 40,
-            Padding = new WpfThickness(18, 0, 18, 0),
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Cursor = WpfCursor.Hand
-        };
-        confirmButton.SetResourceReference(WpfControl.StyleProperty, "DangerButton");
+        var confirmButton = CreateButton(confirmText, "DangerButton");
         confirmButton.Click += (_, _) => { confirmed = true; dialog.Close(); };
-
-        var cancelButton = new WpfButton
-        {
-            Content = cancelText,
-            MinWidth = 120,
-            Height = 40,
-            Padding = new WpfThickness(18, 0, 18, 0),
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Cursor = WpfCursor.Hand
-        };
-        cancelButton.SetResourceReference(WpfControl.StyleProperty, "SecondaryButton");
+        var cancelButton = CreateButton(cancelText, "SecondaryButton");
         cancelButton.Click += (_, _) => dialog.Close();
 
-        var titleText = new WpfTextBlock
-        {
-            Text = title,
-            FontSize = 22,
-            FontWeight = WpfFontWeights.SemiBold,
-            Foreground = primary,
-            TextWrapping = WpfTextWrapping.Wrap
-        };
-
-        var messageText = new WpfTextBlock
-        {
-            Text = message,
-            FontSize = 13,
-            LineHeight = 20,
-            Foreground = secondary,
-            TextWrapping = WpfTextWrapping.Wrap,
-            Margin = new WpfThickness(0, 10, 0, 0),
-            MaxWidth = 560
-        };
-
-        var icon = new WpfBorder
-        {
-            Width = 46,
-            Height = 46,
-            CornerRadius = new WpfCornerRadius(8),
-            Background = danger,
-            Opacity = 0.95,
-            Child = new WpfTextBlock
-            {
-                Text = "!",
-                Foreground = MediaBrushes.White,
-                FontSize = 25,
-                FontWeight = WpfFontWeights.Bold,
-                HorizontalAlignment = WpfHorizontalAlignment.Center,
-                VerticalAlignment = WpfVerticalAlignment.Center,
-                TextAlignment = WpfTextAlignment.Center
-            }
-        };
-
-        var contentGrid = new WpfGrid();
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = WpfGridLength.Auto });
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = new WpfGridLength(1, WpfGridUnitType.Star) });
-
-        WpfGrid.SetColumn(icon, 0);
-        contentGrid.Children.Add(icon);
-
-        var contentStack = new WpfStackPanel { Margin = new WpfThickness(16, 0, 0, 0) };
-        contentStack.Children.Add(titleText);
-        contentStack.Children.Add(messageText);
-        WpfGrid.SetColumn(contentStack, 1);
-        contentGrid.Children.Add(contentStack);
-
-        var buttonsPanel = new WpfStackPanel
-        {
-            Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Margin = new WpfThickness(0, 18, 0, 0)
-        };
-        cancelButton.Margin = new WpfThickness(0, 0, 10, 0);
-        buttonsPanel.Children.Add(cancelButton);
-        buttonsPanel.Children.Add(confirmButton);
-
         var rootStack = new WpfStackPanel();
-        rootStack.Children.Add(contentGrid);
-        rootStack.Children.Add(buttonsPanel);
+        rootStack.Children.Add(CreateHeader(title, message, new HeaderStyle("!", DangerBrush, SecondaryTextBrush)));
+        rootStack.Children.Add(CreateButtonRow(cancelButton, confirmButton));
 
-        dialog.Content = new WpfBorder
-        {
-            Background = surface,
-            BorderBrush = border,
-            BorderThickness = new WpfThickness(1),
-            CornerRadius = new WpfCornerRadius(8),
-            Padding = new WpfThickness(24),
-            Child = rootStack
-        };
-        dialog.ShowDialog();
+        Present(dialog, CreateFrame(rootStack));
         return confirmed;
     }
 
     /// <summary>
     /// About / Support dialog: product identity (version, author, MIT) plus
     /// explicit support and third-party-notices actions. No gating, no pop-ups,
-    /// no feature promises — the Supporter note (part of <paramref name="message"/>)
-    /// only states that optional future additions fund development.
+    /// no feature promises — the Supporter note only states that optional future
+    /// additions fund development.
     /// </summary>
-    public static void ShowAbout(
-        WpfWindow? owner,
-        string title,
-        string message,
-        string supporterNote,
-        string supportText,
-        string noticesText,
-        Action onSupport,
-        Action onNotices,
-        string? authorText = null,
-        string? websiteText = null,
-        string? repositoryText = null,
-        Action? onAuthor = null,
-        Action? onWebsite = null,
-        Action? onRepository = null,
-        string? studioText = null,
-        Action? onStudio = null)
+    public static void ShowAbout(WpfWindow? owner, AboutDialogContent content)
     {
-        var primary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextPrimary") ?? MediaBrushes.White);
-        var secondary = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushTextSecondary") ?? MediaBrushes.LightSteelBlue);
-        var accent = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushPrimary") ?? MediaBrushes.DeepSkyBlue);
-        var surface = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushSurface") ?? new MediaSolidColorBrush(MediaColor.FromRgb(14, 25, 45)));
-        var border = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushBorder") ?? new MediaSolidColorBrush(MediaColor.FromRgb(45, 68, 112)));
-        var supporter = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushSupporter") ?? new MediaSolidColorBrush(MediaColor.FromRgb(214, 182, 110)));
-        var supporterSoft = (MediaBrush)(WpfApplication.Current.TryFindResource("BrushSupporterSoft") ?? new MediaSolidColorBrush(MediaColor.FromRgb(46, 36, 19)));
+        var dialog = CreateDialog(owner, content.Title);
+        var supportButton = CreateActionButton(dialog, content.Support, "SupporterButton");
+        var noticesButton = CreateActionButton(dialog, content.Notices, "SecondaryButton");
 
-        var dialog = new WpfWindow
-        {
-            Title = title,
-            Owner = owner,
-            WindowStartupLocation = owner == null ? WpfWindowStartupLocation.CenterScreen : WpfWindowStartupLocation.CenterOwner,
-            SizeToContent = WpfSizeToContent.WidthAndHeight,
-            ResizeMode = WpfResizeMode.NoResize,
-            WindowStyle = WpfWindowStyle.None,
-            AllowsTransparency = true,
-            Background = MediaBrushes.Transparent,
-            ShowInTaskbar = false,
-            FontFamily = new MediaFontFamily("Segoe UI"),
-            SnapsToDevicePixels = true,
-            UseLayoutRounding = true
-        };
+        var rootStack = new WpfStackPanel();
+        rootStack.Children.Add(CreateHeader(content.Title, content.Message, new HeaderStyle("F", AccentBrush, SecondaryTextBrush)));
 
-        var supportButton = new WpfButton
+        // Identity links (author / website / repository) reuse the caller's external-link commands.
+        var links = content.Links.Where(link => !string.IsNullOrWhiteSpace(link.Text) && link.Open is not null).ToList();
+        if (links.Count > 0)
         {
-            Content = supportText,
+            rootStack.Children.Add(CreateLinkRow(dialog, links));
+        }
+
+        rootStack.Children.Add(CreateSupporterNote(content.SupporterNote));
+        rootStack.Children.Add(CreateButtonRow(noticesButton, supportButton));
+
+        Present(dialog, CreateFrame(rootStack));
+    }
+
+    private sealed record HeaderStyle(string Glyph, MediaBrush IconBrush, MediaBrush MessageBrush);
+
+    private static MediaBrush PrimaryTextBrush => Brush("BrushTextPrimary", MediaBrushes.White);
+    private static MediaBrush SecondaryTextBrush => Brush("BrushTextSecondary", MediaBrushes.LightSteelBlue);
+    private static MediaBrush AccentBrush => Brush("BrushPrimary", MediaBrushes.DeepSkyBlue);
+    private static MediaBrush DangerBrush => Brush("BrushDanger", Solid(255, 85, 85));
+
+    private static MediaSolidColorBrush Solid(byte red, byte green, byte blue) => new(MediaColor.FromRgb(red, green, blue));
+
+    private static MediaBrush Brush(string resourceKey, MediaBrush fallback)
+        => (MediaBrush)(WpfApplication.Current.TryFindResource(resourceKey) ?? fallback);
+
+    private static WpfWindow CreateDialog(WpfWindow? owner, string title) => new()
+    {
+        Title = title,
+        Owner = owner,
+        WindowStartupLocation = owner == null ? WpfWindowStartupLocation.CenterScreen : WpfWindowStartupLocation.CenterOwner,
+        SizeToContent = WpfSizeToContent.WidthAndHeight,
+        ResizeMode = WpfResizeMode.NoResize,
+        WindowStyle = WpfWindowStyle.None,
+        AllowsTransparency = true,
+        Background = MediaBrushes.Transparent,
+        ShowInTaskbar = false,
+        FontFamily = new MediaFontFamily("Segoe UI"),
+        SnapsToDevicePixels = true,
+        UseLayoutRounding = true
+    };
+
+    private static void Present(WpfWindow dialog, WpfBorder frame)
+    {
+        dialog.Content = frame;
+        dialog.ShowDialog();
+    }
+
+    private static WpfBorder CreateFrame(WpfStackPanel content) => new()
+    {
+        Background = Brush("BrushSurface", Solid(14, 25, 45)),
+        BorderBrush = Brush("BrushBorder", Solid(45, 68, 112)),
+        BorderThickness = new WpfThickness(1),
+        CornerRadius = new WpfCornerRadius(8),
+        Padding = new WpfThickness(24),
+        Child = content
+    };
+
+    private static WpfButton CreateButton(string? text, string styleKey)
+    {
+        var button = new WpfButton
+        {
+            Content = text,
             MinWidth = 120,
             Height = 40,
             Padding = new WpfThickness(18, 0, 18, 0),
             HorizontalAlignment = WpfHorizontalAlignment.Right,
             Cursor = WpfCursor.Hand
         };
-        supportButton.SetResourceReference(WpfControl.StyleProperty, "SupporterButton");
-        supportButton.Click += (_, _) => { try { onSupport(); } catch { } dialog.Close(); };
+        button.SetResourceReference(WpfControl.StyleProperty, styleKey);
+        return button;
+    }
 
-        var noticesButton = new WpfButton
+    private static WpfButton CreateActionButton(WpfWindow dialog, AboutDialogAction action, string styleKey)
+    {
+        var button = CreateButton(action.Text, styleKey);
+        button.Click += (_, _) => RunAndClose(dialog, action.Open);
+        return button;
+    }
+
+    private static void RunAndClose(WpfWindow dialog, Action? action)
+    {
+        try
         {
-            Content = noticesText,
-            MinWidth = 120,
-            Height = 40,
-            Padding = new WpfThickness(18, 0, 18, 0),
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Cursor = WpfCursor.Hand
-        };
-        noticesButton.SetResourceReference(WpfControl.StyleProperty, "SecondaryButton");
-        noticesButton.Click += (_, _) => { try { onNotices(); } catch { } dialog.Close(); };
-
-        var titleText = new WpfTextBlock
+            action?.Invoke();
+        }
+        catch (Exception ex)
         {
-            Text = title,
-            FontSize = 22,
-            FontWeight = WpfFontWeights.SemiBold,
-            Foreground = primary,
-            TextWrapping = WpfTextWrapping.Wrap
-        };
+            LoggerService.Instance.Warn($"About dialog action failed: {ex.Message}");
+        }
 
-        var messageText = new WpfTextBlock
-        {
-            Text = message,
-            FontSize = 13,
-            LineHeight = 20,
-            Foreground = secondary,
-            TextWrapping = WpfTextWrapping.Wrap,
-            Margin = new WpfThickness(0, 10, 0, 0),
-            MaxWidth = 560
-        };
+        dialog.Close();
+    }
 
+    private static WpfButton CreateCloseButton() => new()
+    {
+        Content = "×",
+        Width = 34,
+        Height = 30,
+        Padding = new WpfThickness(0),
+        HorizontalAlignment = WpfHorizontalAlignment.Right,
+        VerticalAlignment = WpfVerticalAlignment.Top,
+        Cursor = WpfCursor.Hand,
+        Background = MediaBrushes.Transparent,
+        BorderThickness = new WpfThickness(0),
+        Foreground = SecondaryTextBrush,
+        FontSize = 18,
+        FontWeight = WpfFontWeights.SemiBold
+    };
+
+    /// <summary>The icon beside the title and message.</summary>
+    private static WpfGrid CreateHeader(string title, string message, HeaderStyle style)
+    {
         var icon = new WpfBorder
         {
             Width = 46,
             Height = 46,
             CornerRadius = new WpfCornerRadius(8),
-            Background = accent,
+            Background = style.IconBrush,
             Opacity = 0.95,
             Child = new WpfTextBlock
             {
-                Text = "F",
+                Text = style.Glyph,
                 Foreground = MediaBrushes.White,
                 FontSize = 25,
                 FontWeight = WpfFontWeights.Bold,
@@ -427,110 +252,112 @@ public static class ModernDialogService
             }
         };
 
-        var contentGrid = new WpfGrid();
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = WpfGridLength.Auto });
-        contentGrid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = new WpfGridLength(1, WpfGridUnitType.Star) });
+        var text = new WpfStackPanel { Margin = new WpfThickness(16, 0, 0, 0) };
+        text.Children.Add(new WpfTextBlock
+        {
+            Text = title,
+            FontSize = 22,
+            FontWeight = WpfFontWeights.SemiBold,
+            Foreground = PrimaryTextBrush,
+            TextWrapping = WpfTextWrapping.Wrap
+        });
+        text.Children.Add(new WpfTextBlock
+        {
+            Text = message,
+            FontSize = 13,
+            LineHeight = 20,
+            Foreground = style.MessageBrush,
+            TextWrapping = WpfTextWrapping.Wrap,
+            Margin = new WpfThickness(0, 10, 0, 0),
+            MaxWidth = 560
+        });
 
-        WpfGrid.SetColumn(icon, 0);
-        contentGrid.Children.Add(icon);
+        return CreateTwoColumnGrid(icon, text, stretchFirst: false);
+    }
 
-        var contentStack = new WpfStackPanel { Margin = new WpfThickness(16, 0, 0, 0) };
-        contentStack.Children.Add(titleText);
-        contentStack.Children.Add(messageText);
-        WpfGrid.SetColumn(contentStack, 1);
-        contentGrid.Children.Add(contentStack);
+    private static WpfGrid CreateTwoColumnGrid(UIElement first, UIElement second, bool stretchFirst)
+    {
+        var star = new WpfGridLength(1, WpfGridUnitType.Star);
+        var grid = new WpfGrid();
+        grid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = stretchFirst ? star : WpfGridLength.Auto });
+        grid.ColumnDefinitions.Add(new WpfColumnDefinition { Width = stretchFirst ? WpfGridLength.Auto : star });
+        WpfGrid.SetColumn(second, 1);
+        grid.Children.Add(first);
+        grid.Children.Add(second);
+        return grid;
+    }
 
-        var buttonsPanel = new WpfStackPanel
+    private static WpfStackPanel CreateButtonRow(WpfButton secondary, WpfButton primary)
+    {
+        var row = new WpfStackPanel
         {
             Orientation = System.Windows.Controls.Orientation.Horizontal,
             HorizontalAlignment = WpfHorizontalAlignment.Right,
             Margin = new WpfThickness(0, 18, 0, 0)
         };
-        noticesButton.Margin = new WpfThickness(0, 0, 10, 0);
-        buttonsPanel.Children.Add(noticesButton);
-        buttonsPanel.Children.Add(supportButton);
+        secondary.Margin = new WpfThickness(0, 0, 10, 0);
+        row.Children.Add(secondary);
+        row.Children.Add(primary);
+        return row;
+    }
 
-        var rootStack = new WpfStackPanel();
-        rootStack.Children.Add(contentGrid);
-
-        // Identity links: author / website / repository stay one click away,
-        // reusing the existing shell external-link commands passed by the caller.
-        var linkItems = new (string? Text, Action? Open)[]
+    private static WpfStackPanel CreateLinkRow(WpfWindow dialog, IEnumerable<AboutDialogAction> links)
+    {
+        var row = new WpfStackPanel
         {
-            (authorText, onAuthor),
-            (websiteText, onWebsite),
-            (repositoryText, onRepository),
-            (studioText, onStudio),
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            Margin = new WpfThickness(62, 10, 0, 0),
         };
-        bool hasLinks = linkItems.Any(item => !string.IsNullOrWhiteSpace(item.Text) && item.Open is not null);
-        if (hasLinks)
+        foreach (AboutDialogAction link in links)
         {
-            var linkRow = new WpfStackPanel
+            var button = new WpfButton
             {
-                Orientation = System.Windows.Controls.Orientation.Horizontal,
-                Margin = new WpfThickness(62, 10, 0, 0),
+                Content = link.Text,
+                MinWidth = 40,
+                Height = 32,
+                Padding = new WpfThickness(10, 0, 10, 0),
+                Margin = new WpfThickness(0, 0, 8, 0),
+                Cursor = WpfCursor.Hand,
             };
-            foreach ((string? text, Action? open) in linkItems)
-            {
-                if (string.IsNullOrWhiteSpace(text) || open is null) continue;
-                var linkButton = new WpfButton
-                {
-                    Content = text,
-                    MinWidth = 40,
-                    Height = 32,
-                    Padding = new WpfThickness(10, 0, 10, 0),
-                    Margin = new WpfThickness(0, 0, 8, 0),
-                    Cursor = WpfCursor.Hand,
-                };
-                linkButton.SetResourceReference(WpfControl.StyleProperty, "FooterLinkButton");
-                linkButton.Click += (_, _) => { try { open(); } catch { } dialog.Close(); };
-                linkRow.Children.Add(linkButton);
-            }
-            rootStack.Children.Add(linkRow);
+            button.SetResourceReference(WpfControl.StyleProperty, "FooterLinkButton");
+            button.Click += (_, _) => RunAndClose(dialog, link.Open);
+            row.Children.Add(button);
         }
 
-        // Supporter chapter: one quiet gold panel with the exact SupporterNote wording.
-        // No paywall, no goal counters, no premium benefits — the app stays complete and free.
-        var supporterChapter = new WpfBorder
-        {
-            Background = supporterSoft,
-            BorderBrush = supporter,
-            BorderThickness = new WpfThickness(1),
-            CornerRadius = new WpfCornerRadius(8),
-            Padding = new WpfThickness(14, 12, 14, 12),
-            Margin = new WpfThickness(0, 18, 0, 0)
-        };
-        var supporterRow = new WpfStackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-        supporterRow.Children.Add(new WpfBorder
+        return row;
+    }
+
+    /// <summary>One quiet gold panel with the exact Supporter note: no paywall, goal counters or premium benefits.</summary>
+    private static WpfBorder CreateSupporterNote(string supporterNote)
+    {
+        var gold = Brush("BrushSupporter", Solid(214, 182, 110));
+        var row = new WpfStackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+        row.Children.Add(new WpfBorder
         {
             Width = 3,
             CornerRadius = new WpfCornerRadius(2),
-            Background = supporter,
+            Background = gold,
             Margin = new WpfThickness(0, 2, 10, 2)
         });
-        supporterRow.Children.Add(new WpfTextBlock
+        row.Children.Add(new WpfTextBlock
         {
             Text = supporterNote,
             FontSize = 13,
             LineHeight = 20,
-            Foreground = primary,
+            Foreground = PrimaryTextBrush,
             TextWrapping = WpfTextWrapping.Wrap,
             MaxWidth = 520
         });
-        supporterChapter.Child = supporterRow;
-        rootStack.Children.Add(supporterChapter);
 
-        rootStack.Children.Add(buttonsPanel);
-
-        dialog.Content = new WpfBorder
+        return new WpfBorder
         {
-            Background = surface,
-            BorderBrush = border,
+            Background = Brush("BrushSupporterSoft", Solid(46, 36, 19)),
+            BorderBrush = gold,
             BorderThickness = new WpfThickness(1),
             CornerRadius = new WpfCornerRadius(8),
-            Padding = new WpfThickness(24),
-            Child = rootStack
+            Padding = new WpfThickness(14, 12, 14, 12),
+            Margin = new WpfThickness(0, 18, 0, 0),
+            Child = row
         };
-        dialog.ShowDialog();
     }
 }

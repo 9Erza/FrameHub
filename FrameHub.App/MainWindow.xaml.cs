@@ -390,24 +390,24 @@ public partial class MainWindow : Window
             ViewModel.AppVersion,
             ViewModel.Localization.T("Footer.AuthorLabel"),
             ViewModel.Localization.T("Footer.Website"));
-        ModernDialogService.ShowAbout(
-            this,
+        var loc = ViewModel.Localization;
+        ModernDialogService.ShowAbout(this, new AboutDialogContent(
             title,
             identity,
-            ViewModel.Localization.T("Shell.About.SupporterNote"),
-            ViewModel.Localization.T("Footer.Support"),
-            ViewModel.Settings.OpenThirdPartyNoticesText,
-            () => ExternalLinkService.TryOpen(FrameHubExternalLink.Support),
-            () => ViewModel.Settings.OpenThirdPartyNoticesCommand.Execute(null),
-            ViewModel.Localization.T("Footer.AuthorLabel"),
-            ViewModel.Localization.T("Footer.Website"),
-            ViewModel.Localization.T("Footer.Repository"),
-            () => { if (ViewModel.OpenAuthorCommand.CanExecute(null)) ViewModel.OpenAuthorCommand.Execute(null); },
-            () => { if (ViewModel.OpenWebsiteCommand.CanExecute(null)) ViewModel.OpenWebsiteCommand.Execute(null); },
-            () => { if (ViewModel.OpenRepositoryCommand.CanExecute(null)) ViewModel.OpenRepositoryCommand.Execute(null); },
-            ViewModel.StudioLabel,
-            () => { if (ViewModel.OpenStudioCommand.CanExecute(null)) ViewModel.OpenStudioCommand.Execute(null); });
+            loc.T("Shell.About.SupporterNote"),
+            new AboutDialogAction(loc.T("Footer.Support"), () => ExternalLinkService.TryOpen(FrameHubExternalLink.Support)),
+            new AboutDialogAction(ViewModel.Settings.OpenThirdPartyNoticesText, () => ViewModel.Settings.OpenThirdPartyNoticesCommand.Execute(null)),
+            new[]
+            {
+                CommandLink(loc.T("Footer.AuthorLabel"), ViewModel.OpenAuthorCommand),
+                CommandLink(loc.T("Footer.Website"), ViewModel.OpenWebsiteCommand),
+                CommandLink(loc.T("Footer.Repository"), ViewModel.OpenRepositoryCommand),
+                CommandLink(ViewModel.StudioLabel, ViewModel.OpenStudioCommand)
+            }));
     }
+
+    private static AboutDialogAction CommandLink(string text, System.Windows.Input.ICommand command)
+        => new(text, () => { if (command.CanExecute(null)) command.Execute(null); });
 
     /// <summary>
     /// True while the client area is narrower than 1100 DIP: the single sidebar
