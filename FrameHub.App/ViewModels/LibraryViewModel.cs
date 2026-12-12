@@ -72,7 +72,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string BackgroundAppTypeText => _localization.T("Library.Type.BackgroundApp");
     public string LauncherTypeText => _localization.T("Library.Type.Launcher");
     public string BrowseText => _localization.T("Library.Browse");
-    public string ReadyBadgeText => _localization.T("Badge.Ready");
     public string AddManualText => _localization.T("Library.AddManual");
     public string ScanSteamText => _localization.T("Library.ScanSteam");
     public string ScanEpicText => _localization.T("Library.ScanEpic");

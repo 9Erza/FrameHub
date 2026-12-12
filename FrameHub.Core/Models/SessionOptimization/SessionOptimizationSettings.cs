@@ -13,7 +13,6 @@ public sealed class SessionOptimizationSettings
     public bool ApplyPowerPlanOverride { get; set; }
 
     // Kept for compatibility with earlier builds of the module.
-    public bool ShowConfirmationBeforeManualStart { get; set; } = true;
     public List<string> AutoEnabledGameIds { get; set; } = new();
     public Dictionary<string, bool> RuleEnabledStates { get; set; } = new(System.StringComparer.OrdinalIgnoreCase);
 

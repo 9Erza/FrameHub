@@ -42,7 +42,7 @@ Common jobs the interface must make clear:
 - Final navigation/content map and state terminology (ready, running, unavailable, needs attention,
   restored).
 - Whether EA app and Battle.net discovery are release goals (manual add works today).
-- Toolkit module (`Module.Toolkit.*` keys are reserved for it): yes or no.
+- System Toolkit module (safe cleanup, shortcuts, repair tools): yes or no. Nothing is implemented.
 - Supporter edition: continue or retire the proof of concept. Retiring it also means removing the
   required `supporter-compat` check from branch protection.
 

@@ -321,7 +321,6 @@ public sealed class LibraryRuntimeRefreshTests
 
         var vm = new LibraryItemViewModel(missingItem, loc, () => Array.Empty<Core.Models.ProcessProfile>());
         Assert.IsTrue(vm.IsExecutableMissing);
-        Assert.AreEqual(loc.T("Library.ExeMissingBadge"), vm.ExeMissingText);
         Assert.AreEqual(loc.T("Library.ExeMissingStatus"), vm.StatusText);
     }
 

@@ -15,7 +15,6 @@ namespace FrameHub.Core.Services
     /// </summary>
     public class SettingsService : IDisposable, IStartupConfigurationBackend
     {
-        public enum WindowsStartupState { Disabled, Registry, ElevatedScheduledTask, Conflict, Broken }
         private readonly string _filePath;
         private readonly string _appName = "FrameHub";
         private readonly string _exePath = GetCurrentExecutablePath();

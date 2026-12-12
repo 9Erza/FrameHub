@@ -85,8 +85,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string EngineLabel => _localization.T("Benchmark.Engine.Label");
     public string EngineStatus => _engineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Engine.Unavailable");
     public string EngineHint => _engineReady ? _localization.T("Benchmark.Engine.ReadyHint") : _localization.T("Benchmark.Engine.NoService");
-    public string StepsTitle => _localization.T("Benchmark.Steps.Title");
-    public string StepStartText => _localization.T("Benchmark.Steps.Start");
     public string SendToCompareText => _localization.T("Benchmark.History.SendToCompare");
     public string ExportNoteText => _localization.T("Benchmark.History.ExportNote");
     public bool CanSendToCompare => SelectedHistory is not null;

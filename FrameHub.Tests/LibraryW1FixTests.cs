@@ -161,7 +161,6 @@ public sealed class LibraryW1FixTests
         string xaml = File.ReadAllText(Path.Combine(repoRoot, "FrameHub.App", "Views", "LibraryView.xaml"));
         StringAssert.Contains(xaml, "LibraryScanContextMenu", "FH-100-002: scoped dark ContextMenu style must exist.");
         StringAssert.Contains(xaml, "LibraryScanMenuItem", "FH-100-002: scoped dark MenuItem style must exist.");
-        StringAssert.Contains(xaml, "LibraryScanSeparator", "FH-100-002: scoped separator style must exist.");
         StringAssert.Contains(xaml, "<ControlTemplate TargetType=\"ContextMenu\">", "FH-100-002: ContextMenu must carry an explicit template (Border + ItemsPresenter), otherwise Aero2 paints the system gutter.");
         StringAssert.Contains(xaml, "<ItemsPresenter", "FH-100-002: ContextMenu template must host an ItemsPresenter.");
         Assert.IsFalse(xaml.Contains("MenuBrush"), "FH-100-002: no system menu brush may be referenced in the scan menu.");

@@ -213,7 +213,7 @@ public sealed class OverhaulCProfilesTests
             "Profiles.FirstProfileHint", "Profiles.ValidationNameEmpty", "Profiles.ValidationProtected",
             "Profiles.ValidationAllCores", "Profiles.DeleteConfirmTitle", "Profiles.DeleteConfirmMessage",
             "Profiles.DeleteConfirm", "Profiles.Activity.ApplyBlocked", "Profiles.Activity.Toggled",
-            "Profiles.ToggledOn", "Profiles.ToggledOff", "Profiles.Search", "Dialog.Cancel", "Dialog.Confirm"
+            "Profiles.ToggledOn", "Profiles.ToggledOff", "Profiles.Search", "Dialog.Cancel"
         })
         {
             localization.SetLanguage("en");

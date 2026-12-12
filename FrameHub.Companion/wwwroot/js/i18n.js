@@ -65,7 +65,6 @@
             'benchmark.targetsUnavailable': 'Targets unavailable',
             'benchmark.durationLabel': 'Duration (Seconds)',
             'benchmark.countdownLabel': 'Countdown (Seconds)',
-            'benchmark.secondsUnit': 'seconds',
             'benchmark.instantCountdown': 'Instant (0s)',
             'benchmark.startBtn': '▶ Start Benchmark',
             'benchmark.stopBtn': '⏹ Stop Benchmark',
@@ -149,7 +148,6 @@
             'library.launching': 'Launching...',
             'library.running': 'Running',
             'library.missingBadge': 'Missing',
-            'library.available': 'Ready',
             'library.loadFailed': 'Failed to load library items.',
 
             'launch.launched': 'Game launched successfully.',
@@ -323,7 +321,6 @@
             'benchmark.targetsUnavailable': 'Cele niedostępne',
             'benchmark.durationLabel': 'Czas trwania (sekundy)',
             'benchmark.countdownLabel': 'Odliczanie (sekundy)',
-            'benchmark.secondsUnit': 'sekund',
             'benchmark.instantCountdown': 'Natychmiast (0s)',
             'benchmark.startBtn': '▶ Rozpocznij Benchmark',
             'benchmark.stopBtn': '⏹ Zatrzymaj Benchmark',
@@ -407,7 +404,6 @@
             'library.launching': 'Uruchamianie...',
             'library.running': 'Działa',
             'library.missingBadge': 'Brak pliku',
-            'library.available': 'Gotowa',
             'library.loadFailed': 'Nie udało się wczytać biblioteki gier.',
 
             'launch.launched': 'Gra została pomyślnie uruchomiona.',

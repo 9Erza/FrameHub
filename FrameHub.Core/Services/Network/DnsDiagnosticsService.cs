@@ -5,16 +5,9 @@ using System.Net.Sockets;
 namespace FrameHub.Core.Services.Network;
 
 /// <summary>
-/// DNS diagnostics and change preview (dyrektywa §C / Researcher R2, FAZA 1).
-/// <para>
-/// Read-only by design: adapter enumeration, current per-interface DNS servers
-/// (DHCP vs static), per-resolver latency, and the exact commands a future change
-/// would run (preview only). There is deliberately NO mutation API — applying
-/// DNS changes system-wide requires explicit user action, elevation, a verified
-/// per-interface rollback and connectivity self-checks (FAZA 2, not implemented).
-/// Nothing in this service touches the registry, netsh, or any network adapter
-/// configuration; QA acceptance for Faza 1 is "no system change after use".
-/// </para>
+/// Read-only DNS diagnostics: adapter enumeration, current per-interface DNS servers (DHCP or
+/// static) and per-resolver latency. There is deliberately no mutation API: nothing here touches
+/// the registry, netsh or adapter configuration.
 /// <para>Resolver addresses below are the vendors' published public anycast
 /// endpoints (Cloudflare 1.1.1.1, Google 8.8.8.8, Quad9 9.9.9.9, OpenDNS
 /// 208.67.222.222) with their documented DNS-over-HTTPS templates. No claim is
@@ -118,56 +111,6 @@ public sealed class DnsDiagnosticsService
             // Some virtual/tunnel adapters expose no IPv4 stack: treat DHCP state as unknown.
             return false;
         }
-    }
-
-    /// <summary>
-    /// Builds the exact commands a future (Faza 2) change would execute, for user
-    /// review. Preview only — nothing is executed here.
-    /// </summary>
-    public static IReadOnlyList<string> BuildPreviewCommands(string interfaceAlias, DnsPreset preset)
-    {
-        string validatedAlias = (interfaceAlias ?? string.Empty).Trim();
-        if (validatedAlias.Length == 0)
-        {
-            throw new ArgumentException("Interface alias must not be empty.", nameof(interfaceAlias));
-        }
-
-        if (validatedAlias.Any(char.IsControl))
-        {
-            throw new ArgumentException("Interface alias must not contain control characters.", nameof(interfaceAlias));
-        }
-
-        // QA P3.4: escape for PowerShell double-quoted strings NOW, while these
-        // are preview-only. If Faza 2 ever executes them, an alias like
-        // 'Foo"; Remove-Item C:\ -Recurse' stays inert text instead of a vector.
-        // Backtick first (it is the escape character itself), then the rest.
-        string escapedAlias = validatedAlias
-            .Replace("`", "``", StringComparison.Ordinal)
-            .Replace("\"", "`\"", StringComparison.Ordinal)
-            .Replace("$", "`$", StringComparison.Ordinal);
-
-        ArgumentNullException.ThrowIfNull(preset);
-        var commands = new List<string>();
-        if (preset.Ipv4Servers.Length > 0)
-        {
-            commands.Add($"Set-DnsClientServerAddress -InterfaceAlias \"{escapedAlias}\" -ServerAddresses (\"{string.Join("\", \"", preset.Ipv4Servers)}\")  # IPv4, overwrites DHCP");
-        }
-
-        if (preset.Ipv6Servers.Length > 0)
-        {
-            commands.Add($"# IPv6 via netsh (per-interface, validated alias): netsh interface ipv6 set dnsservers \"{escapedAlias}\" static {preset.Ipv6Servers[0]} primary");
-        }
-
-        if (!string.IsNullOrWhiteSpace(preset.DohTemplate) && preset.Ipv4Servers.Length > 0)
-        {
-            foreach (string server in preset.Ipv4Servers)
-            {
-                commands.Add($"Add-DnsClientDohServerAddress -ServerAddress \"{server}\" -DohTemplate \"{preset.DohTemplate}\" -AllowFallbackToUdp $false");
-            }
-        }
-
-        commands.Add($"# Rollback to automatic (DHCP): Set-DnsClientServerAddress -InterfaceAlias \"{escapedAlias}\" -ResetServerAddresses");
-        return commands;
     }
 
     /// <summary>

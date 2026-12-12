@@ -41,10 +41,5 @@ namespace FrameHub.Core.Logging
             };
         }
 
-        public static string GetEnglishName(int level)
-        {
-            return level >= 0 && level < EnglishNames.Length ? EnglishNames[level] : EnglishNames[1];
-        }
-
     }
 }

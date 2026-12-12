@@ -33,22 +33,6 @@ public sealed class DnsDiagnosticsTests
     }
 
     [TestMethod]
-    public void BuildPreviewCommands_ContainsInterfaceAndServers_NoExecution()
-    {
-        var preset = DnsDiagnosticsService.Presets.Single(p => p.Id == "cloudflare");
-        var commands = DnsDiagnosticsService.BuildPreviewCommands("Ethernet", preset);
-
-        Assert.IsTrue(commands.Count >= 3);
-        Assert.IsTrue(commands.Any(c => c.Contains("Ethernet") && c.Contains("1.1.1.1") && c.Contains("1.0.0.1")),
-            "Preview must show the interface and the IPv4 servers that would be set.");
-        Assert.IsTrue(commands.Any(c => c.Contains("cloudflare-dns.com/dns-query")),
-            "Preview must show the DoH template that would be registered.");
-        Assert.IsTrue(commands.Any(c => c.Contains("-ResetServerAddresses")),
-            "Preview must always include the DHCP rollback command.");
-        Assert.ThrowsException<ArgumentException>(() => DnsDiagnosticsService.BuildPreviewCommands("  ", preset));
-    }
-
-    [TestMethod]
     public async Task MeasureResolverLatency_LoopbackStub_ReturnsSuccess()
     {
         using var stub = new LoopbackDnsStub();
@@ -92,32 +76,6 @@ public sealed class DnsDiagnosticsTests
         DnsDiagnosticsService.ResolverLatencyResult badResolver = await service.MeasureResolverLatencyAsync(
             "example.com", "not-an-ip", TimeSpan.FromSeconds(1), 5353);
         Assert.IsFalse(badResolver.Success);
-    }
-
-    [TestMethod]
-    public void BuildPreviewCommands_EscapesPowerShellMetacharacters()
-    {
-        var preset = DnsDiagnosticsService.Presets.Single(p => p.Id == "cloudflare");
-        var commands = DnsDiagnosticsService.BuildPreviewCommands("Foo\"; $x", preset);
-
-        // The raw break-out sequence must not survive into the preview text.
-        Assert.IsFalse(commands.Any(c => c.Contains("Foo\";")),
-            "An unescaped quote would terminate the PowerShell string early.");
-        var aliasCommands = commands.Where(c => c.Contains("Foo")).ToList();
-        Assert.IsTrue(aliasCommands.Count >= 3, "Alias-bearing commands must still be present.");
-        Assert.IsTrue(aliasCommands.All(c => c.Contains("Foo`\"; `$x")),
-            "Quotes and $ must be backtick-escaped for PowerShell double-quoted strings.");
-
-        // Plain aliases are byte-identical to before (no behavior change).
-        var plain = DnsDiagnosticsService.BuildPreviewCommands("Ethernet", preset);
-        Assert.IsTrue(plain.Any(c => c.Contains("\"Ethernet\"") && c.Contains("1.1.1.1")));
-    }
-
-    [TestMethod]
-    public void BuildPreviewCommands_RejectsControlCharacters()
-    {
-        var preset = DnsDiagnosticsService.Presets.Single(p => p.Id == "cloudflare");
-        Assert.ThrowsException<ArgumentException>(() => DnsDiagnosticsService.BuildPreviewCommands("Eth\r\nernet", preset));
     }
 
     [TestMethod]

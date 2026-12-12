@@ -54,8 +54,7 @@ public sealed class OverhaulCProcessesTests
         var localization = new LocalizationService(runtime.SettingsService);
         foreach (string key in new[]
         {
-            "Processes.SearchPlaceholder", "Processes.Status", "Processes.StatusProtected",
-            "Processes.StatusManaged", "Processes.StatusAvailable", "Processes.PhysicalCores",
+            "Processes.SearchPlaceholder", "Processes.Status", "Processes.StatusProtected", "Processes.StatusAvailable", "Processes.PhysicalCores",
             "Processes.ThreadCores", "Processes.DetailsTitle", "Processes.Executable",
             "Processes.ExecutableUnknown", "Processes.Topology", "Processes.TopologyValue",
             "Processes.FilteredCount", "Processes.ProtectionReason", "Processes.BenchmarkActiveReason",
