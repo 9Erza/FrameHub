@@ -439,10 +439,7 @@ public sealed class BenchmarkCaptureCoordinator : IBenchmarkCaptureCoordinator, 
 
     public Task StopAsync(CancellationToken cancellationToken = default)
     {
-        Task<BenchmarkCaptureOutcome>? taskToWait = null;
-        AcceptedCaptureReservation? cancelledReservation = null;
-        bool shouldDrainNotifications = false;
-
+        PendingCancellation pending;
         lock (_lock)
         {
             if (_activeTask == null || _activeTask.IsCompleted)
@@ -450,46 +447,77 @@ public sealed class BenchmarkCaptureCoordinator : IBenchmarkCaptureCoordinator, 
                 return Task.CompletedTask;
             }
 
-            if (_activeCts != null && !_activeCts.IsCancellationRequested)
-            {
-                try
-                {
-                    _activeCts.Cancel();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // Ignore cancellation dispose races
-                }
-                catch (AggregateException)
-                {
-                    // Ignore cancellation exception races
-                }
-                _state = CoordinatorState.Stopping;
-                _remainingCountdownSeconds = 0;
-                shouldDrainNotifications = EnqueueStateNotificationLocked(new StateNotification(CreateStateSnapshotLocked()));
-            }
-
-            taskToWait = _activeTask;
-            if (_activeReservation is { IsStarted: false } reservation)
-            {
-                cancelledReservation = reservation;
-                _state = CoordinatorState.Cancelled;
-                _lastErrorCode = "capture_cancelled";
-                shouldDrainNotifications |= EnqueueStateNotificationLocked(new StateNotification(CreateStateSnapshotLocked()));
-                _activeCts?.Dispose();
-                _activeCts = null;
-                _activeTask = null;
-                _activeReservation = null;
-            }
+            pending = BeginCancellationLocked(publishStopping: true);
         }
 
-        if (cancelledReservation != null)
+        Complete(pending);
+        return AwaitActiveTaskAsync(pending.ActiveTask!, cancellationToken);
+    }
+
+    private sealed record PendingCancellation(
+        Task<BenchmarkCaptureOutcome>? ActiveTask,
+        CancellationTokenSource? Source,
+        AcceptedCaptureReservation? Unstarted,
+        bool DrainNotifications);
+
+    /// <summary>
+    /// Records that the active capture is being cancelled and releases a reservation whose pipeline
+    /// never started. The token itself is cancelled by <see cref="Complete"/>, outside the lock.
+    /// </summary>
+    private PendingCancellation BeginCancellationLocked(bool publishStopping)
+    {
+        Task<BenchmarkCaptureOutcome>? activeTask = _activeTask;
+        CancellationTokenSource? source = _activeCts is { IsCancellationRequested: false } ? _activeCts : null;
+        bool drain = false;
+        if (source != null && publishStopping)
         {
-            cancelledReservation.LinkedCts.Dispose();
-            cancelledReservation.TrySetOutcome(CancelledOutcome());
+            _state = CoordinatorState.Stopping;
+            _remainingCountdownSeconds = 0;
+            drain = EnqueueStateNotificationLocked(new StateNotification(CreateStateSnapshotLocked()));
         }
-        if (shouldDrainNotifications) ScheduleStateNotificationDrain();
-        return AwaitActiveTaskAsync(taskToWait, cancellationToken);
+
+        AcceptedCaptureReservation? unstarted = null;
+        if (_activeReservation is { IsStarted: false } reservation)
+        {
+            unstarted = reservation;
+            _state = CoordinatorState.Cancelled;
+            _lastErrorCode = "capture_cancelled";
+            drain |= EnqueueStateNotificationLocked(new StateNotification(CreateStateSnapshotLocked()));
+            _activeCts = null;
+            _activeTask = null;
+            _activeReservation = null;
+        }
+
+        return new PendingCancellation(activeTask, source, unstarted, drain);
+    }
+
+    /// <summary>
+    /// Cancels without holding the lock: the pipeline may run to its end on this very thread, and
+    /// its terminal state must not be overwritten afterwards.
+    /// </summary>
+    private void Complete(PendingCancellation pending)
+    {
+        try
+        {
+            pending.Source?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The pipeline finished and disposed its token in the meantime.
+        }
+        catch (AggregateException ex)
+        {
+            _logger.Warn($"A benchmark cancellation callback failed: {ex.Message}");
+        }
+
+        if (pending.Unstarted is { } unstarted)
+        {
+            pending.Source?.Dispose();
+            unstarted.LinkedCts.Dispose();
+            unstarted.TrySetOutcome(CancelledOutcome());
+        }
+
+        if (pending.DrainNotifications) ScheduleStateNotificationDrain();
     }
 
     private async Task AwaitActiveTaskAsync(Task<BenchmarkCaptureOutcome> taskToWait, CancellationToken cancellationToken)
@@ -612,52 +640,26 @@ public sealed class BenchmarkCaptureCoordinator : IBenchmarkCaptureCoordinator, 
 
     public ValueTask DisposeAsync()
     {
-        Task<BenchmarkCaptureOutcome>? taskToWait = null;
-        AcceptedCaptureReservation? cancelledReservation = null;
-        bool shouldDrainNotifications = false;
-
+        PendingCancellation pending;
         lock (_lock)
         {
             if (_disposed) return ValueTask.CompletedTask;
             _disposed = true;
 
-            if (_activeCts != null && !_activeCts.IsCancellationRequested)
-            {
-                try { _activeCts.Cancel(); } catch { }
-            }
-            else if (_activeTask == null)
+            if (_activeTask == null)
             {
                 _activeCts?.Dispose();
                 _activeCts = null;
             }
 
-            taskToWait = _activeTask;
-            if (_activeReservation is { IsStarted: false } reservation)
-            {
-                cancelledReservation = reservation;
-                _state = CoordinatorState.Cancelled;
-                _lastErrorCode = "capture_cancelled";
-                shouldDrainNotifications = EnqueueStateNotificationLocked(new StateNotification(CreateStateSnapshotLocked()));
-                _activeCts?.Dispose();
-                _activeCts = null;
-                _activeTask = null;
-                _activeReservation = null;
-            }
+            pending = BeginCancellationLocked(publishStopping: false);
         }
 
-        if (cancelledReservation != null)
-        {
-            cancelledReservation.LinkedCts.Dispose();
-            cancelledReservation.TrySetOutcome(CancelledOutcome());
-        }
-        if (shouldDrainNotifications) ScheduleStateNotificationDrain();
+        Complete(pending);
 
-        if (taskToWait != null)
-        {
-            return new ValueTask(AwaitActiveTaskWithTimeoutAsync(taskToWait));
-        }
-
-        return ValueTask.CompletedTask;
+        return pending.ActiveTask is { } activeTask
+            ? new ValueTask(AwaitActiveTaskWithTimeoutAsync(activeTask))
+            : ValueTask.CompletedTask;
     }
 
     private static BenchmarkCaptureOutcome CancelledOutcome() => new()
