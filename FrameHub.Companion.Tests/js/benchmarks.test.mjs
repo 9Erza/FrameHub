@@ -10,6 +10,41 @@ function page() {
     return loaded;
 }
 
+test('a missing scope replaces stale targets with a permission state', async () => {
+    const p = page();
+    await p.run('loadTargets()');
+    p.on('GET /api/v1/benchmarks/targets', reply(403, null));
+
+    await p.run('loadTargets()');
+
+    const select = p.el('target-select');
+    assert.deepEqual(select.children.map(option => [option.value, option.textContent]),
+        [['', p.t('benchmark.targetsPermissionRequired')]]);
+    assert.equal(select.disabled, true);
+    assert.equal(p.el('target-count-badge').textContent, p.t('benchmark.permissionRequired'));
+});
+
+test('no running games is its own state, distinct from a missing scope', async () => {
+    const p = page();
+    p.on('GET /api/v1/benchmarks/targets', reply(200, []));
+
+    await p.run('loadTargets()');
+
+    assert.equal(p.el('target-select').children[0].textContent, p.t('benchmark.noTargets'));
+    assert.equal(p.el('target-count-badge').textContent, `0 ${p.t('benchmark.targetsAvailable')}`);
+});
+
+test('a chart reports how many points it draws', async () => {
+    const p = page();
+    p.on('GET /api/v1/benchmarks/history/s1/chart', reply(200, { points: [
+        { elapsedSeconds: 0, frameTimeMs: 8 }, { elapsedSeconds: 1, frameTimeMs: 16 }
+    ] }));
+
+    await p.run("fetchSessionChart('s1')");
+
+    assert.equal(p.el('chart-point-count').textContent, `2 ${p.t('result.chartPoints')}`);
+});
+
 test('buttons follow the server state', async () => {
     const p = page();
     await p.run('loadTargets()');

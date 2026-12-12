@@ -137,7 +137,7 @@
         resetStaleTimer();
 
         const i18n = window.FrameHubI18n;
-        const isBenchmarkActive = currentStatus && (currentStatus.isActive || ['Waiting', 'Capturing', 'Completing', 'Stopping'].includes(currentStatus.state));
+        const isBenchmarkActive = isBenchmarkRunning(currentStatus);
 
         // Active Game Presentation
         const currentGame = telemetry.currentGame;
