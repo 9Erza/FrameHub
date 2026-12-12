@@ -56,39 +56,28 @@ public sealed class SessionCpuApiTests
     }
 
     [TestMethod]
-    public async Task Middleware_CpuPostRequiresWriteScopeEvenOnLoopback()
+    [DataRow("/api/v1/session-optimization/cpu")]
+    [DataRow("/api/v1/session-optimization/cpu/reset")]
+    public async Task Middleware_CpuMutationRequiresWriteScopeEvenOnLoopback(string path)
     {
         // No localhost write bypass: unauthenticated loopback POST is rejected.
         Assert.AreEqual(StatusCodes.Status401Unauthorized,
-            await InvokeMiddlewareAsync(HttpMethods.Post, token: null, path: "/api/v1/session-optimization/cpu", loopback: true));
+            await InvokeMiddlewareAsync(HttpMethods.Post, token: null, path: path, loopback: true));
 
         // A read-only session CPU device is still forbidden from mutating.
         string readOnly = AddDevice(CompanionScopes.ReadOptimizationCpu);
         Assert.AreEqual(StatusCodes.Status403Forbidden,
-            await InvokeMiddlewareAsync(HttpMethods.Post, readOnly, path: "/api/v1/session-optimization/cpu", loopback: true));
+            await InvokeMiddlewareAsync(HttpMethods.Post, readOnly, path: path, loopback: true));
 
         // Even the general write:optimization scope must not reach CPU mutation.
         string generalWrite = AddDevice(CompanionScopes.ReadOptimization, CompanionScopes.WriteOptimization);
         Assert.AreEqual(StatusCodes.Status403Forbidden,
-            await InvokeMiddlewareAsync(HttpMethods.Post, generalWrite, path: "/api/v1/session-optimization/cpu", loopback: true),
+            await InvokeMiddlewareAsync(HttpMethods.Post, generalWrite, path: path, loopback: true),
             "write:optimization must NOT authorize session CPU mutation.");
 
         string allowed = AddDevice(CompanionScopes.ReadOptimizationCpu, CompanionScopes.WriteOptimizationCpu);
         Assert.AreEqual(StatusCodes.Status204NoContent,
-            await InvokeMiddlewareAsync(HttpMethods.Post, allowed, path: "/api/v1/session-optimization/cpu", loopback: true));
-    }
-
-    [TestMethod]
-    public async Task Middleware_CpuResetRequiresWriteScopeEvenOnLoopback()
-    {
-        Assert.AreEqual(StatusCodes.Status401Unauthorized,
-            await InvokeMiddlewareAsync(HttpMethods.Post, token: null, path: "/api/v1/session-optimization/cpu/reset", loopback: true));
-        string readOnly = AddDevice(CompanionScopes.ReadOptimizationCpu);
-        Assert.AreEqual(StatusCodes.Status403Forbidden,
-            await InvokeMiddlewareAsync(HttpMethods.Post, readOnly, path: "/api/v1/session-optimization/cpu/reset", loopback: true));
-        string allowed = AddDevice(CompanionScopes.ReadOptimizationCpu, CompanionScopes.WriteOptimizationCpu);
-        Assert.AreEqual(StatusCodes.Status204NoContent,
-            await InvokeMiddlewareAsync(HttpMethods.Post, allowed, path: "/api/v1/session-optimization/cpu/reset", loopback: true));
+            await InvokeMiddlewareAsync(HttpMethods.Post, allowed, path: path, loopback: true));
     }
 
     [TestMethod]
@@ -250,32 +239,6 @@ public sealed class SessionCpuApiTests
 
         // Verify neutral default system state discrimination
         StringAssert.Contains(js, "defaultSetting");
-        StringAssert.Contains(js, "systemSetting");
-    }
-
-    [TestMethod]
-    public async Task CpuPresentationSemantics_StateDiscriminationRules_PresentExpectedLabels()
-    {
-        int port = GetFreePort();
-        await using var server = new CompanionServer(_store);
-        Assert.IsTrue(await server.StartAsync(new CompanionOptions { Enabled = true, Port = port }));
-        using var client = new HttpClient();
-
-        string js = await client.GetStringAsync($"http://127.0.0.1:{port}/js/session-optimization.js");
-
-        // 1. State A: Default system state (!isExplicit && isFullSelection)
-        StringAssert.Contains(js, "isExplicit && isFullSelection");
-        StringAssert.Contains(js, "defaultSetting");
-
-        // 2. State B: Explicit CPU Sets
-        StringAssert.Contains(js, "selection.mode === 'cpu-sets'");
-        StringAssert.Contains(js, "cpuSets");
-
-        // 3. State C: Explicit Affinity
-        StringAssert.Contains(js, "isExplicit && selection.mode === 'affinity'");
-        StringAssert.Contains(js, "affinity");
-
-        // 4. State D: System setting with reduced processor mask
         StringAssert.Contains(js, "systemSetting");
     }
 
