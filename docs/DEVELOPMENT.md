@@ -23,6 +23,8 @@ the real `wwwroot` scripts into a fake browser (`harness.mjs`).
   access. Use the existing seams (`ISessionCpuControlBackend`, `IHardwareMonitorBackend`,
   `IPresentMonBackend`, injected delegates) rather than adding a second production backend.
 - Persistence tests use temporary directories (or the `AppPaths` overrides) and clean them up.
+- Both test projects redirect the `AppPaths` data folders to a temporary directory for the whole run
+  (`TestDataIsolationTests`). Any other tool that runs FrameHub code must set the overrides itself.
 - Companion integration tests allocate free loopback ports.
 - Test fail-closed behavior explicitly: stale tokens, PID reuse, missing scopes, protected games.
 - A hanging run: find the test with `dotnet test --blame-hang`, and stop only your own `testhost`.
