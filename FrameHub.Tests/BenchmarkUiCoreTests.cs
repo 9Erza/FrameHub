@@ -469,6 +469,24 @@ public sealed class BenchmarkViewModelWorkflowTests
         Assert.AreEqual(BenchmarkUiState.Completed, vm.State);
     }
 
+    [DataTestMethod]
+    [DataRow(CoordinatorState.Completed, BenchmarkUiState.Completed, "")]
+    [DataRow(CoordinatorState.Cancelled, BenchmarkUiState.Cancelled, "")]
+    [DataRow(CoordinatorState.Failed, BenchmarkUiState.Failed, "[capture_failed]")]
+    public void TerminalSnapshot_OfCaptureStartedElsewhere_IsPresented(CoordinatorState coordinatorState, BenchmarkUiState expected, string technicalError)
+    {
+        var storage = new BenchmarkStorageService(_root);
+        var runtime = new FakeRuntime();
+        var vm = new BenchmarkViewModel(new LocalizationService(new SettingsService()), runtime, storage, new BenchmarkGameDetectionService(new FixedProcesses([])), () => [], () => new FakeBackend(storage, BackendMode.Success), () => false, engineProbe: () => (true, "2.5.1", null), coordinator: new BenchmarkCaptureCoordinator(storage));
+        _liveVms.Add(vm);
+
+        InjectCoordinatorSnapshot(vm, coordinatorState, isActive: false);
+
+        Assert.AreEqual(expected, vm.State);
+        Assert.AreEqual(technicalError, vm.TechnicalError);
+        Assert.AreNotEqual(string.Empty, vm.StatusMessage);
+    }
+
     private static void InjectCoordinatorSnapshot(BenchmarkViewModel vm, CoordinatorState state, bool isActive)
     {
         // Invokes the private coordinator-event handler synchronously with a

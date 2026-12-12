@@ -131,10 +131,11 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string ExportComparisonCsvText => _localization.T("Benchmark.Export.ComparisonCsv");
     public string ExportComparisonMarkdownText => _localization.T("Benchmark.Export.ComparisonMarkdown");
     public bool CanExportComparison =>
-        ComparisonA?.IsCompleted == true
-        && ComparisonB?.IsCompleted == true
-        && ComparisonA.Entry.Metadata.SessionId != ComparisonB.Entry.Metadata.SessionId
-        && BenchmarkComparisonService.IsSameGame(ComparisonA.Entry.Metadata.Game, ComparisonB.Entry.Metadata.Game);
+        ComparisonA is { IsCompleted: true } first && ComparisonB is { IsCompleted: true } second && AreComparable(first, second);
+
+    private static bool AreComparable(BenchmarkHistoryItemViewModel first, BenchmarkHistoryItemViewModel second) =>
+        first.Entry.Metadata.SessionId != second.Entry.Metadata.SessionId
+        && BenchmarkComparisonService.IsSameGame(first.Entry.Metadata.Game, second.Entry.Metadata.Game);
     public string DiagnosticsText => _localization.T("Benchmark.Diagnostics");
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
     public string TechnicalError { get => _technicalError; private set => SetProperty(ref _technicalError, value); }
@@ -291,141 +292,128 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     private bool _isLocallyAwaitingCapture;
     private bool _localTerminalApplied;
 
-    private void OnCoordinatorStateChanged(object? sender, BenchmarkCaptureStateSnapshot snapshot)
-    {
-        void Action()
-        {
-            if (_disposed) return;
-            // A locally awaited capture owns its terminal transition through the
-            // StartCaptureAsync outcome path. Coordinator notifications drain
-            // asynchronously on the ThreadPool, so a stale non-terminal snapshot
-            // (e.g. Capturing) can arrive after the terminal outcome state was
-            // already applied (e.g. Failed) and must not overwrite it.
-            // In-order snapshots for the running capture are still applied so
-            // countdown/capture progress keeps working; only stale ones drop:
-            // - after the local outcome was applied, or
-            // - when the coordinator is no longer active (capture already ended
-            //   and the drain arrived after the await completed).
-            if (_isLocallyAwaitingCapture && _localTerminalApplied) return;
-            if (snapshot.IsActive && !_coordinator.IsActive) return;
+    private void OnCoordinatorStateChanged(object? sender, BenchmarkCaptureStateSnapshot snapshot) =>
+        DispatchIfRequired(() => ApplyCoordinatorSnapshot(snapshot));
 
-            if (snapshot.State == CoordinatorState.Waiting)
-            {
+    private void ApplyCoordinatorSnapshot(BenchmarkCaptureStateSnapshot snapshot)
+    {
+        if (_disposed || IsStaleSnapshot(snapshot)) return;
+
+        if (snapshot.State is CoordinatorState.Completed or CoordinatorState.Cancelled or CoordinatorState.Failed)
+            ApplyTerminalSnapshot(snapshot);
+        else
+            ApplyRunningSnapshot(snapshot);
+
+        RaiseCommandStates();
+    }
+
+    private void ApplyRunningSnapshot(BenchmarkCaptureStateSnapshot snapshot)
+    {
+        switch (snapshot.State)
+        {
+            case CoordinatorState.Waiting:
                 RemainingCountdown = snapshot.RemainingCountdownSeconds;
                 State = BenchmarkUiState.Waiting;
-            }
-            else if (snapshot.State == CoordinatorState.Capturing)
-            {
+                break;
+            case CoordinatorState.Capturing:
                 State = BenchmarkUiState.Capturing;
                 _captureClock.Restart();
                 _progressTimer.Start();
-            }
-            else if (snapshot.State == CoordinatorState.Completing)
-            {
+                break;
+            case CoordinatorState.Completing:
                 State = BenchmarkUiState.Completing;
-                _captureClock.Stop();
-                _progressTimer.Stop();
-            }
-            else if (snapshot.State == CoordinatorState.Stopping)
-            {
-                _captureClock.Stop();
-                _progressTimer.Stop();
-            }
-            else if (snapshot.State == CoordinatorState.Completed)
-            {
-                _captureClock.Stop();
-                _progressTimer.Stop();
+                StopProgress();
+                break;
+            case CoordinatorState.Stopping:
+                StopProgress();
+                break;
+            case CoordinatorState.Idle:
+                StopProgress();
+                if (!_isLocallyAwaitingCapture && State != BenchmarkUiState.Idle) State = BenchmarkUiState.Idle;
+                break;
+        }
+    }
 
-                if (!_isLocallyAwaitingCapture)
-                {
-                    ElapsedSeconds = snapshot.CaptureStartedAtUtc.HasValue
-                        ? Math.Max(0, (DateTimeOffset.UtcNow - snapshot.CaptureStartedAtUtc.Value).TotalSeconds)
-                        : _captureClock.Elapsed.TotalSeconds;
-                    State = BenchmarkUiState.Completed;
-                    StatusMessage = _localization.T("Benchmark.Message.Completed");
-                    _ = TrackBackgroundWork(RefreshHistoryAsync());
-                    _ = ResetTerminalStateAsync(BenchmarkUiState.Completed);
-                }
-            }
-            else if (snapshot.State == CoordinatorState.Cancelled)
-            {
-                _captureClock.Stop();
-                _progressTimer.Stop();
+    private void ApplyTerminalSnapshot(BenchmarkCaptureStateSnapshot snapshot)
+    {
+        StopProgress();
+        // A locally awaited capture applies its own terminal state from the outcome.
+        if (!_isLocallyAwaitingCapture) ApplyRemoteTerminalState(snapshot);
+    }
 
-                if (!_isLocallyAwaitingCapture)
-                {
-                    State = BenchmarkUiState.Cancelled;
-                    StatusMessage = _localization.T("Benchmark.Message.Cancelled");
-                    _ = TrackBackgroundWork(RefreshHistoryAsync());
-                    _ = ResetTerminalStateAsync(BenchmarkUiState.Cancelled);
-                }
-            }
-            else if (snapshot.State == CoordinatorState.Failed)
-            {
-                _captureClock.Stop();
-                _progressTimer.Stop();
+    /// <summary>
+    /// A locally awaited capture owns its terminal transition through the StartCaptureAsync outcome.
+    /// Coordinator notifications drain asynchronously on the ThreadPool, so a stale non-terminal
+    /// snapshot can arrive after that outcome (or after the coordinator became inactive) and must not
+    /// overwrite it. In-order snapshots of the running capture are still applied.
+    /// </summary>
+    private bool IsStaleSnapshot(BenchmarkCaptureStateSnapshot snapshot) =>
+        (_isLocallyAwaitingCapture && _localTerminalApplied) || (snapshot.IsActive && !_coordinator.IsActive);
 
-                if (!_isLocallyAwaitingCapture)
-                {
-                    State = BenchmarkUiState.Failed;
-                    string code = snapshot.ErrorCode ?? "capture_failed";
-                    StatusMessage = FriendlyError(code);
-                    TechnicalError = $"[{code}]";
-                    _ = TrackBackgroundWork(RefreshHistoryAsync());
-                    _ = ResetTerminalStateAsync(BenchmarkUiState.Failed);
-                }
-            }
-            else if (snapshot.State == CoordinatorState.Idle)
-            {
-                _captureClock.Stop();
-                _progressTimer.Stop();
+    /// <summary>Terminal state of a capture this view model did not start itself.</summary>
+    private void ApplyRemoteTerminalState(BenchmarkCaptureStateSnapshot snapshot)
+    {
+        BenchmarkUiState terminal = snapshot.State switch
+        {
+            CoordinatorState.Completed => BenchmarkUiState.Completed,
+            CoordinatorState.Cancelled => BenchmarkUiState.Cancelled,
+            _ => BenchmarkUiState.Failed
+        };
 
-                if (!_isLocallyAwaitingCapture && State != BenchmarkUiState.Idle)
-                {
-                    State = BenchmarkUiState.Idle;
-                }
-            }
+        if (terminal == BenchmarkUiState.Completed) ElapsedSeconds = SecondsSinceStart(snapshot);
 
-            RaiseCommandStates();
+        State = terminal;
+        if (terminal == BenchmarkUiState.Failed)
+        {
+            string code = snapshot.ErrorCode ?? "capture_failed";
+            StatusMessage = FriendlyError(code);
+            TechnicalError = $"[{code}]";
+        }
+        else
+        {
+            StatusMessage = _localization.T($"Benchmark.Message.{terminal}");
         }
 
-        DispatchIfRequired(Action);
+        _ = TrackBackgroundWork(RefreshHistoryAsync());
+        _ = ResetTerminalStateAsync(terminal);
+    }
+
+    private double SecondsSinceStart(BenchmarkCaptureStateSnapshot snapshot) =>
+        snapshot.CaptureStartedAtUtc is { } startedAt
+            ? Math.Max(0, (DateTimeOffset.UtcNow - startedAt).TotalSeconds)
+            : _captureClock.Elapsed.TotalSeconds;
+
+    private void StopProgress()
+    {
+        _captureClock.Stop();
+        _progressTimer.Stop();
     }
 
     private static void DispatchIfRequired(Action action)
     {
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher)
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        // Without a live UI thread to marshal to (no Application, dead thread or shutdown) apply
+        // inline: dropping the update would silently lose a state transition. Handlers guard disposal.
+        if (dispatcher is null || !CanMarshalTo(dispatcher))
         {
-            if (dispatcher.CheckAccess())
-            {
-                action();
-            }
-            else if (dispatcher.Thread.IsAlive && !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
-            {
-                try
-                {
-                    dispatcher.BeginInvoke(action);
-                }
-                catch (InvalidOperationException)
-                {
-                    // Dispatcher was shut down or unavailable during invoke
-                }
-            }
-            else
-            {
-                // No live UI thread to marshal to (dispatcher thread dead or
-                // application shutting down, e.g. a leftover Application from
-                // an earlier test). Dropping the update here would silently
-                // lose state transitions, so apply inline — the same graceful
-                // degradation as when there is no Application at all. The
-                // handler itself guards disposed instances.
-                action();
-            }
-
+            action();
             return;
         }
 
-        action();
+        try
+        {
+            dispatcher.BeginInvoke(action);
+        }
+        catch (InvalidOperationException)
+        {
+            // Dispatcher was shut down or unavailable during invoke
+        }
+    }
+
+    private static bool CanMarshalTo(Dispatcher dispatcher)
+    {
+        if (dispatcher.CheckAccess() || !dispatcher.Thread.IsAlive) return false;
+        return !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished;
     }
 
     public void Activate()
@@ -446,9 +434,11 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         _ = RefreshGamesAsync();
     }
 
+    private bool IsGameRefreshBlocked => _refreshingGames || _disposed || IsCaptureActive;
+
     public async Task RefreshGamesAsync()
     {
-        if (_refreshingGames || _disposed || IsCaptureActive) return;
+        if (IsGameRefreshBlocked) return;
         _refreshingGames = true;
         try
         {
@@ -457,27 +447,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
                 IReadOnlyList<LibraryItem> loaded = _libraryProvider();
                 return (loaded, _detector.Detect(loaded));
             });
-            string? selectedId = _preselectedLibraryItemId ?? SelectedGame?.Item.Id;
-            Games.Clear();
-            foreach (LibraryItem item in items.Where(item => item.Type == LibraryItemType.Game && item.IsEnabled && item.AllowBenchmark).OrderBy(item => item.DisplayName))
-            {
-                List<BenchmarkRunningGame> matches = running.Where(match => match.LibraryItem.Id.Equals(item.Id, StringComparison.OrdinalIgnoreCase)).ToList();
-                Games.Add(new BenchmarkGameOptionViewModel
-                {
-                    Item = item,
-                    RunningGame = matches.Count == 1 ? matches[0] : null,
-                    HasMultipleInstances = matches.Count > 1,
-                    SourceText = _localization.T($"Benchmark.Source.{item.Source}"),
-                    StatusText = matches.Count > 1 ? _localization.T("Benchmark.Error.MultipleInstances") : matches.Count == 1 ? RunningText : NotRunningText
-                });
-            }
-
-            BenchmarkGameOptionViewModel? requested = Games.FirstOrDefault(game => game.Item.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase));
-            List<BenchmarkGameOptionViewModel> runningOptions = Games.Where(game => game.IsRunning).ToList();
-            SelectedGame = requested ?? (runningOptions.Count == 1 ? runningOptions[0] : SelectedGame is null ? null : Games.FirstOrDefault(game => game.Item.Id.Equals(SelectedGame.Item.Id, StringComparison.OrdinalIgnoreCase)));
-            OnPropertyChanged(nameof(HasGames));
-            OnPropertyChanged(nameof(HasNoRunningGames));
-            if (Games.Count == 0 || runningOptions.Count == 0) StatusMessage = EmptyGamesText;
+            ShowGames(items, running);
         }
         catch (Exception ex)
         {
@@ -487,6 +457,49 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         }
         finally { _refreshingGames = false; }
     }
+
+    private void ShowGames(IReadOnlyList<LibraryItem> items, IReadOnlyList<BenchmarkRunningGame> running)
+    {
+        string? selectedId = _preselectedLibraryItemId ?? SelectedGame?.Item.Id;
+        Games.Clear();
+        foreach (LibraryItem item in items.Where(IsBenchmarkable).OrderBy(item => item.DisplayName))
+        {
+            Games.Add(CreateGameOption(item, running));
+        }
+
+        List<BenchmarkGameOptionViewModel> runningOptions = Games.Where(game => game.IsRunning).ToList();
+        SelectedGame = FindGame(selectedId)
+            ?? (runningOptions.Count == 1 ? runningOptions[0] : FindGame(SelectedGame?.Item.Id));
+        OnPropertyChanged(nameof(HasGames));
+        OnPropertyChanged(nameof(HasNoRunningGames));
+        if (Games.Count == 0 || runningOptions.Count == 0) StatusMessage = EmptyGamesText;
+    }
+
+    private static bool IsBenchmarkable(LibraryItem item) =>
+        item.Type == LibraryItemType.Game && item.IsEnabled && item.AllowBenchmark;
+
+    private BenchmarkGameOptionViewModel? FindGame(string? libraryItemId) =>
+        Games.FirstOrDefault(game => game.Item.Id.Equals(libraryItemId, StringComparison.OrdinalIgnoreCase));
+
+    private BenchmarkGameOptionViewModel CreateGameOption(LibraryItem item, IReadOnlyList<BenchmarkRunningGame> running)
+    {
+        List<BenchmarkRunningGame> matches = running.Where(match => match.LibraryItem.Id.Equals(item.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+        return new BenchmarkGameOptionViewModel
+        {
+            Item = item,
+            RunningGame = matches.Count == 1 ? matches[0] : null,
+            HasMultipleInstances = matches.Count > 1,
+            SourceText = _localization.T($"Benchmark.Source.{item.Source}"),
+            StatusText = RunningStatusText(matches.Count)
+        };
+    }
+
+    private string RunningStatusText(int instances) => instances switch
+    {
+        0 => NotRunningText,
+        1 => RunningText,
+        _ => _localization.T("Benchmark.Error.MultipleInstances")
+    };
 
     public Task StartAsync() => PrepareAndStartCaptureAsync(CountdownSeconds, notify: false);
 
@@ -499,21 +512,11 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         TechnicalError = string.Empty;
         ElapsedSeconds = 0;
 
-        ProcessProfile? profile = FindActiveProfile(running.LibraryItem);
-        var request = new BenchmarkCaptureRequest
-        {
-            Target = running.Target,
-            Process = running.Process,
-            AppVersion = new AppInfo().Version,
-            ProfileId = profile?.Id,
-            ProfileName = profile?.DisplayName,
-            SessionOptimizationActive = _sessionOptimizationProvider(),
-            DurationSeconds = RequestedDurationSeconds,
-            CountdownSeconds = effectiveCountdownSeconds
-        };
+        BenchmarkCaptureRequest request = CreateCaptureRequest(running, effectiveCountdownSeconds);
+        string gameName = running.LibraryItem.DisplayName;
 
-        _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Started"), running.LibraryItem.DisplayName, RequestedDurationSeconds));
-        if (notify) UserNotificationRequested?.Invoke(string.Format(_localization.T("Benchmark.Hotkey.Started"), running.LibraryItem.DisplayName));
+        _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Started"), gameName, RequestedDurationSeconds));
+        if (notify) UserNotificationRequested?.Invoke(string.Format(_localization.T("Benchmark.Hotkey.Started"), gameName));
 
         _isLocallyAwaitingCapture = true;
         _localTerminalApplied = false;
@@ -524,57 +527,91 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
 
             BenchmarkCaptureOutcome outcome = await _coordinator.StartCaptureAsync(request);
 
-            _captureClock.Stop();
-            _progressTimer.Stop();
-
-            if (outcome.Status == CoordinatorStatus.Completed)
-            {
-                ElapsedSeconds = outcome.Result?.Session.Metadata.CaptureDurationSeconds ?? _captureClock.Elapsed.TotalSeconds;
-                await RefreshHistoryAsync();
-                if (outcome.Result is not null)
-                {
-                    BenchmarkHistoryItemViewModel? completed = History.FirstOrDefault(item => item.Entry.Metadata.SessionId == outcome.Result.Session.Metadata.SessionId);
-                    if (completed is not null) await ShowHistoryResultAsync(completed);
-                }
-                State = BenchmarkUiState.Completed;
-                StatusMessage = _localization.T("Benchmark.Message.Completed");
-                _localTerminalApplied = true;
-                _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Completed"), running.LibraryItem.DisplayName));
-                if (notify) UserNotificationRequested?.Invoke(_localization.T("Benchmark.Hotkey.Completed"));
-                _ = ResetTerminalStateAsync(BenchmarkUiState.Completed);
-            }
-            else if (outcome.Status == CoordinatorStatus.Cancelled)
-            {
-                State = BenchmarkUiState.Cancelled;
-                StatusMessage = _localization.T("Benchmark.Message.Cancelled");
-                _localTerminalApplied = true;
-                _runtime.AddActivity(_localization.T("Benchmark.Log.Cancelled"), "Warn");
-                await RefreshHistoryAsync();
-                _ = ResetTerminalStateAsync(BenchmarkUiState.Cancelled);
-            }
-            else if (outcome.Status == CoordinatorStatus.Failed)
-            {
-                State = BenchmarkUiState.Failed;
-                _localTerminalApplied = true;
-                string code = outcome.ErrorCode ?? "capture_failed";
-                StatusMessage = FriendlyError(code);
-                TechnicalError = string.IsNullOrWhiteSpace(outcome.TechnicalDetail) ? $"[{code}]" : $"[{code}] {outcome.TechnicalDetail}";
-                _logger.Error($"Benchmark capture failed [{code}].");
-                _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Failed"), code), "Error");
-                await RefreshHistoryAsync();
-                if (notify) UserNotificationRequested?.Invoke(_localization.T("Benchmark.Hotkey.CouldNotStart"));
-                _ = ResetTerminalStateAsync(BenchmarkUiState.Failed);
-            }
-            else if (outcome.Status == CoordinatorStatus.AlreadyRunning)
-            {
-                _logger.Warn("StartCaptureAsync ignored because benchmark capture is already running.");
-            }
+            StopProgress();
+            await ApplyCaptureOutcomeAsync(outcome, gameName, notify);
         }
         finally
         {
             _isLocallyAwaitingCapture = false;
             RaiseCommandStates();
         }
+    }
+
+    private BenchmarkCaptureRequest CreateCaptureRequest(BenchmarkRunningGame running, int countdownSeconds)
+    {
+        ProcessProfile? profile = FindActiveProfile(running.LibraryItem);
+        return new BenchmarkCaptureRequest
+        {
+            Target = running.Target,
+            Process = running.Process,
+            AppVersion = new AppInfo().Version,
+            ProfileId = profile?.Id,
+            ProfileName = profile?.DisplayName,
+            SessionOptimizationActive = _sessionOptimizationProvider(),
+            DurationSeconds = RequestedDurationSeconds,
+            CountdownSeconds = countdownSeconds
+        };
+    }
+
+    private Task ApplyCaptureOutcomeAsync(BenchmarkCaptureOutcome outcome, string gameName, bool notify)
+    {
+        switch (outcome.Status)
+        {
+            case CoordinatorStatus.Completed:
+                return ApplyCompletedOutcomeAsync(outcome, gameName, notify);
+            case CoordinatorStatus.Cancelled:
+                return ApplyCancelledOutcomeAsync();
+            case CoordinatorStatus.Failed:
+                return ApplyFailedOutcomeAsync(outcome, notify);
+            case CoordinatorStatus.AlreadyRunning:
+                _logger.Warn("StartCaptureAsync ignored because benchmark capture is already running.");
+                return Task.CompletedTask;
+            default:
+                return Task.CompletedTask;
+        }
+    }
+
+    private async Task ApplyCompletedOutcomeAsync(BenchmarkCaptureOutcome outcome, string gameName, bool notify)
+    {
+        ElapsedSeconds = outcome.Result?.Session.Metadata.CaptureDurationSeconds ?? _captureClock.Elapsed.TotalSeconds;
+        await RefreshHistoryAsync();
+        await ShowCapturedSessionAsync(outcome.Result?.Session.Metadata.SessionId);
+        State = BenchmarkUiState.Completed;
+        StatusMessage = _localization.T("Benchmark.Message.Completed");
+        _localTerminalApplied = true;
+        _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Completed"), gameName));
+        if (notify) UserNotificationRequested?.Invoke(_localization.T("Benchmark.Hotkey.Completed"));
+        _ = ResetTerminalStateAsync(BenchmarkUiState.Completed);
+    }
+
+    private async Task ShowCapturedSessionAsync(Guid? sessionId)
+    {
+        BenchmarkHistoryItemViewModel? completed = History.FirstOrDefault(item => item.Entry.Metadata.SessionId == sessionId);
+        if (completed is not null) await ShowHistoryResultAsync(completed);
+    }
+
+    private async Task ApplyCancelledOutcomeAsync()
+    {
+        State = BenchmarkUiState.Cancelled;
+        StatusMessage = _localization.T("Benchmark.Message.Cancelled");
+        _localTerminalApplied = true;
+        _runtime.AddActivity(_localization.T("Benchmark.Log.Cancelled"), "Warn");
+        await RefreshHistoryAsync();
+        _ = ResetTerminalStateAsync(BenchmarkUiState.Cancelled);
+    }
+
+    private async Task ApplyFailedOutcomeAsync(BenchmarkCaptureOutcome outcome, bool notify)
+    {
+        State = BenchmarkUiState.Failed;
+        _localTerminalApplied = true;
+        string code = outcome.ErrorCode ?? "capture_failed";
+        StatusMessage = FriendlyError(code);
+        TechnicalError = string.IsNullOrWhiteSpace(outcome.TechnicalDetail) ? $"[{code}]" : $"[{code}] {outcome.TechnicalDetail}";
+        _logger.Error($"Benchmark capture failed [{code}].");
+        _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Failed"), code), "Error");
+        await RefreshHistoryAsync();
+        if (notify) UserNotificationRequested?.Invoke(_localization.T("Benchmark.Hotkey.CouldNotStart"));
+        _ = ResetTerminalStateAsync(BenchmarkUiState.Failed);
     }
 
     public void Stop() => _ = _coordinator.StopAsync();
@@ -711,10 +748,8 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             EnvironmentDifferenceRows.Clear();
             OnPropertyChanged(nameof(CompareValidationText));
             OnPropertyChanged(nameof(HasEnvironmentDifferences));
-            if (ComparisonA?.IsCompleted != true || ComparisonB?.IsCompleted != true
-                || ComparisonA.Entry.Metadata.SessionId == ComparisonB.Entry.Metadata.SessionId
-                || !BenchmarkComparisonService.IsSameGame(ComparisonA.Entry.Metadata.Game, ComparisonB.Entry.Metadata.Game)) return;
-            foreach (BenchmarkComparisonMetric metric in BenchmarkComparisonService.Compare(ComparisonA.Entry, ComparisonB.Entry))
+            if (!CanExportComparison) return;
+            foreach (BenchmarkComparisonMetric metric in BenchmarkComparisonService.Compare(ComparisonA!.Entry, ComparisonB!.Entry))
             {
                 ComparisonRows.Add(new BenchmarkComparisonRowViewModel(metric, _localization.T($"Benchmark.Metric.{metric.Key}"), _localization.CurrentLanguage));
             }
@@ -734,18 +769,20 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
-    private string EnvironmentDifferenceLabel(string key) => key switch
+    private static readonly Dictionary<string, string> EnvironmentLabelKeys = new()
     {
-        BenchmarkComparisonService.EnvironmentKeyOs => _localization.T("Benchmark.Environment.Os"),
-        BenchmarkComparisonService.EnvironmentKeyCpu => _localization.T("Benchmark.Environment.Cpu"),
-        BenchmarkComparisonService.EnvironmentKeyGpu => _localization.T("Benchmark.Environment.Gpu"),
-        BenchmarkComparisonService.EnvironmentKeyGpuDriver => _localization.T("Benchmark.Environment.GpuDriver"),
-        BenchmarkComparisonService.EnvironmentKeyMemory => _localization.T("Benchmark.Environment.Memory"),
-        BenchmarkComparisonService.EnvironmentKeyDisplayResolution => _localization.T("Benchmark.Environment.Display"),
-        BenchmarkComparisonService.EnvironmentKeyDisplayRefreshRate => _localization.T("Benchmark.Environment.RefreshRate"),
-        BenchmarkComparisonService.EnvironmentKeyFrameHubVersion => _localization.T("Benchmark.Environment.FrameHub"),
-        _ => key
+        [BenchmarkComparisonService.EnvironmentKeyOs] = "Benchmark.Environment.Os",
+        [BenchmarkComparisonService.EnvironmentKeyCpu] = "Benchmark.Environment.Cpu",
+        [BenchmarkComparisonService.EnvironmentKeyGpu] = "Benchmark.Environment.Gpu",
+        [BenchmarkComparisonService.EnvironmentKeyGpuDriver] = "Benchmark.Environment.GpuDriver",
+        [BenchmarkComparisonService.EnvironmentKeyMemory] = "Benchmark.Environment.Memory",
+        [BenchmarkComparisonService.EnvironmentKeyDisplayResolution] = "Benchmark.Environment.Display",
+        [BenchmarkComparisonService.EnvironmentKeyDisplayRefreshRate] = "Benchmark.Environment.RefreshRate",
+        [BenchmarkComparisonService.EnvironmentKeyFrameHubVersion] = "Benchmark.Environment.FrameHub"
     };
+
+    private string EnvironmentDifferenceLabel(string key) =>
+        EnvironmentLabelKeys.TryGetValue(key, out string? labelKey) ? _localization.T(labelKey) : key;
 
     string BuildCompareValidationText()
     {
@@ -843,25 +880,28 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         try
         {
             string report = BenchmarkComparisonExportService.Export(first, second, format);
-            var dialog = new WpfSaveFileDialog
-            {
-                Filter = markdown ? "Markdown (*.md)|*.md" : "CSV (*.csv)|*.csv",
-                DefaultExt = extension,
-                FileName = $"framehub-comparison-{DateTime.Now:yyyyMMdd-HHmmss}.{extension}",
-                OverwritePrompt = true,
-                AddExtension = true
-            };
-            // QA P3.2: WPF-native dialog with the main window as owner, so the
-            // prompt can never hide behind the app window (WinForms ownerless
-            // dialogs could). Falls back to ownerless only in headless tests.
-            System.Windows.Window? owner = System.Windows.Application.Current?.MainWindow;
-            bool? picked = owner != null ? dialog.ShowDialog(owner) : dialog.ShowDialog();
-            if (picked != true) return;
-            File.WriteAllText(dialog.FileName, report, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            StatusMessage = string.Format(_localization.T("Benchmark.Export.Saved"), dialog.FileName);
+            if (PickExportPath(markdown, extension) is not { } path) return;
+            File.WriteAllText(path, report, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            StatusMessage = string.Format(_localization.T("Benchmark.Export.Saved"), path);
             _runtime.AddActivity(StatusMessage);
         }
         catch (Exception ex) { StatusMessage = _localization.T("Benchmark.Error.Export"); TechnicalError = ex.ToString(); _logger.Warn($"Comparison export failed: {ex.Message}"); }
+    }
+
+    private static string? PickExportPath(bool markdown, string extension)
+    {
+        var dialog = new WpfSaveFileDialog
+        {
+            Filter = markdown ? "Markdown (*.md)|*.md" : "CSV (*.csv)|*.csv",
+            DefaultExt = extension,
+            FileName = $"framehub-comparison-{DateTime.Now:yyyyMMdd-HHmmss}.{extension}",
+            OverwritePrompt = true,
+            AddExtension = true
+        };
+        // Owned by the main window so the prompt cannot hide behind it; ownerless only in headless tests.
+        System.Windows.Window? owner = System.Windows.Application.Current?.MainWindow;
+        bool? picked = owner != null ? dialog.ShowDialog(owner) : dialog.ShowDialog();
+        return picked == true ? dialog.FileName : null;
     }
 
     private static BenchmarkHistoryEntry? ResolveEntry(object? parameter) => parameter switch
