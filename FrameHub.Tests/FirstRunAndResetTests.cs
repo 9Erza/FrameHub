@@ -320,7 +320,7 @@ public sealed class FirstRunAndResetTests
                 Assert.IsFalse(Directory.Exists(Path.Combine(_tempLocalDirectory, "Benchmarks")),
                     "Benchmark history must be deleted.");
                 Assert.IsTrue(File.Exists(Path.Combine(_tempDirectory, "GameData", "games", "g1", "game.json")),
-                    "User-dropped GameData overrides must survive.");
+                    "Folders FrameHub does not own must survive the wipe.");
                 Assert.IsTrue(File.Exists(outside), "Files outside the data roots must survive.");
                 var fresh = new SettingsService(Path.Combine(_tempDirectory, "settings.json")).LoadSettings();
                 Assert.AreEqual(0, fresh.OnboardingCompletedVersion,
