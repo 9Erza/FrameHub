@@ -15,6 +15,8 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
 {
     private const uint FrameCapacity = 256;
     private static readonly PmMetric[] RequestedMetrics = [PmMetric.SwapChainAddress, PmMetric.BetweenPresents];
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
 
     private readonly IActiveGameMonitor _activeGameMonitor;
     private readonly IBenchmarkCaptureCoordinator _benchmarkCoordinator;
@@ -172,202 +174,197 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
 
     private async Task RunTelemetryLoopAsync(CancellationToken cancellationToken)
     {
-        IPresentMonApi? api = null;
-        nint session = 0;
-        nint query = 0;
-        uint trackingPid = 0;
-        string? trackingLibraryItemId = null;
-        DateTime trackingProcessStartTimeUtc = DateTime.MinValue;
-        PmQueryElement[] elements = Array.Empty<PmQueryElement>();
-        uint blobSize = 0;
-        byte[] blobs = Array.Empty<byte>();
-        IReadOnlyDictionary<PmMetric, PmFrameMetricInfo>? availableMetrics = null;
-
-        var swapChainBuffers = new Dictionary<string, List<(double FrametimeMs, DateTime ReceivedAt)>>(StringComparer.OrdinalIgnoreCase);
-
+        var tracking = new TrackingState();
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                if (_preempted || _benchmarkCoordinator.IsActive)
+                TimeSpan delay = PollOnce(tracking);
+                if (delay > TimeSpan.Zero)
                 {
-                    _preempted = true;
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-
-                    await WaitDelayAsync(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-                    continue;
+                    await WaitDelayAsync(delay, cancellationToken).ConfigureAwait(false);
                 }
-
-                _preempted = false;
-
-                var activeGame = _activeGameMonitor.CurrentSnapshot;
-                if (activeGame == null || activeGame.Process.ProcessId <= 0)
-                {
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-
-                    await WaitDelayAsync(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                // Eligibility gate before any PresentMon session creation: active-game visibility
-                // alone never authorizes PresentMon. Benchmark-ineligible games (AllowBenchmark == false)
-                // and any protected Riot identity tear down an existing session and stay idle.
-                if (!IsLiveTelemetryEligible(activeGame))
-                {
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-
-                    await WaitDelayAsync(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                int targetPid = activeGame.Process.ProcessId;
-                string? targetLibraryItemId = activeGame.LibraryItem.Id;
-                DateTime targetStartTimeUtc = activeGame.Process.StartTimeUtc;
-
-                if (trackingPid != (uint)targetPid ||
-                    trackingProcessStartTimeUtc != targetStartTimeUtc ||
-                    !string.Equals(trackingLibraryItemId, targetLibraryItemId, StringComparison.OrdinalIgnoreCase))
-                {
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-                }
-
-                if (session == 0)
-                {
-                    if (_benchmarkCoordinator.IsActive || _preempted) continue;
-
-                    if (!TryAcquireNativeSessionOwnership())
-                    {
-                        await WaitDelayAsync(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-                        continue;
-                    }
-
-                    try
-                    {
-                        api = _apiFactory();
-                        PmStatus openStatus = api.OpenSession(out session);
-                        if (openStatus != PmStatus.Success)
-                        {
-                            throw new BenchmarkException("presentmon_api_status", $"OpenSession returned {openStatus}");
-                        }
-
-                        availableMetrics = api.GetFrameMetricInfo(session);
-                        PmMetric[] validMetrics = RequestedMetrics
-                            .Where(m => availableMetrics.TryGetValue(m, out var info) &&
-                                        info.MetricType is PmMetricType.FrameEvent or PmMetricType.DynamicFrame &&
-                                        info.FrameType != PmDataType.Void)
-                            .ToArray();
-
-                        if (!validMetrics.Contains(PmMetric.SwapChainAddress) || !validMetrics.Contains(PmMetric.BetweenPresents))
-                        {
-                            throw new BenchmarkException("presentmon_api_metric_unavailable", "PresentMon API missing required metrics for live telemetry.");
-                        }
-
-                        elements = validMetrics.Select(m => new PmQueryElement { Metric = m, Stat = PmStat.None }).ToArray();
-                        PmStatus regStatus = api.RegisterFrameQuery(session, elements, out query, out blobSize);
-                        if (regStatus != PmStatus.Success || blobSize == 0)
-                        {
-                            throw new BenchmarkException("presentmon_api_invalid_blob", $"RegisterFrameQuery failed with {regStatus}, blobSize={blobSize}");
-                        }
-                        blobs = new byte[checked((int)(blobSize * FrameCapacity))];
-
-                        if (_benchmarkCoordinator.IsActive || _preempted)
-                        {
-                            TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-                            continue;
-                        }
-
-                        PmStatus trackStatus = api.StartTrackingProcess(session, (uint)targetPid);
-                        if (trackStatus != PmStatus.Success)
-                        {
-                            throw new BenchmarkException("presentmon_api_status", $"StartTrackingProcess failed with {trackStatus}");
-                        }
-
-                        trackingPid = (uint)targetPid;
-                        trackingLibraryItemId = targetLibraryItemId;
-                        trackingProcessStartTimeUtc = targetStartTimeUtc;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Warn($"LivePerformanceTelemetryService PresentMon session init failed: {ex.Message}");
-                        _currentSnapshot = null;
-                        swapChainBuffers.Clear();
-                        TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-
-                        await WaitDelayAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
-                        continue;
-                    }
-                }
-
-                if (_benchmarkCoordinator.IsActive || _preempted)
-                {
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-                    continue;
-                }
-
-                DateTime now = DateTime.UtcNow;
-                uint count = FrameCapacity;
-
-                PmStatus consumeStatus;
-                try
-                {
-                    consumeStatus = api!.ConsumeFrames(query, trackingPid, blobs, ref count);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warn($"ConsumeFrames threw exception: {ex.Message}");
-                    consumeStatus = PmStatus.Failure;
-                }
-
-                if (consumeStatus != PmStatus.Success)
-                {
-                    _logger.Warn($"Live telemetry consume error: {consumeStatus}");
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-
-                    await WaitDelayAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                if (count > 0 && availableMetrics != null)
-                {
-                    for (uint i = 0; i < count; i++)
-                    {
-                        ReadOnlySpan<byte> blobSpan = blobs.AsSpan(checked((int)(i * blobSize)), checked((int)blobSize));
-                        DecodeAndBufferFrame(blobSpan, elements, availableMetrics, now, swapChainBuffers);
-                    }
-                }
-
-                PruneRollingBuffers(swapChainBuffers, now);
-
-                if (_benchmarkCoordinator.IsActive || _preempted)
-                {
-                    _currentSnapshot = null;
-                    swapChainBuffers.Clear();
-                    TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
-                }
-                else
-                {
-                    _currentSnapshot = CalculateLiveSnapshot(swapChainBuffers, (int)trackingPid, trackingLibraryItemId, now);
-                }
-
-                await WaitDelayAsync(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
         {
             _currentSnapshot = null;
-            TeardownOwnedSession(ref api, ref session, ref query, ref trackingPid);
+            TeardownOwnedSession(tracking);
+        }
+    }
+
+    /// <summary>A benchmark owns PresentMon; live telemetry must not open or keep a session.</summary>
+    private bool IsBlockedByBenchmark => _benchmarkCoordinator.IsActive || _preempted;
+
+    /// <summary>One poll. Returns how long to wait before the next one; zero polls again at once.</summary>
+    private TimeSpan PollOnce(TrackingState tracking)
+    {
+        if (IsBlockedByBenchmark)
+        {
+            _preempted = true;
+            Detach(tracking);
+            return PollInterval;
+        }
+
+        _preempted = false;
+
+        // Eligibility gate before any PresentMon session creation: active-game visibility
+        // alone never authorizes PresentMon. Benchmark-ineligible games (AllowBenchmark == false)
+        // and any protected Riot identity tear down an existing session and stay idle.
+        ActiveGameSnapshot? activeGame = _activeGameMonitor.CurrentSnapshot;
+        if (activeGame is not { Process.ProcessId: > 0 } || !IsLiveTelemetryEligible(activeGame))
+        {
+            Detach(tracking);
+            return PollInterval;
+        }
+
+        if (!tracking.IsTracking(activeGame))
+        {
+            Detach(tracking);
+        }
+
+        if (tracking.Session == 0 && TryAttach(tracking, activeGame) is { } retryAfter)
+        {
+            return retryAfter;
+        }
+
+        return PublishNewFrames(tracking);
+    }
+
+    private void Detach(TrackingState tracking)
+    {
+        _currentSnapshot = null;
+        tracking.Window.Clear();
+        TeardownOwnedSession(tracking);
+    }
+
+    /// <summary>Null when a session now tracks the game; otherwise how long to wait.</summary>
+    private TimeSpan? TryAttach(TrackingState tracking, ActiveGameSnapshot activeGame)
+    {
+        if (IsBlockedByBenchmark) return TimeSpan.Zero;
+        if (!TryAcquireNativeSessionOwnership()) return PollInterval;
+
+        try
+        {
+            OpenFrameQuery(tracking);
+            if (IsBlockedByBenchmark)
+            {
+                TeardownOwnedSession(tracking);
+                return TimeSpan.Zero;
+            }
+
+            StartTracking(tracking, activeGame);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"LivePerformanceTelemetryService PresentMon session init failed: {ex.Message}");
+            Detach(tracking);
+            return RetryInterval;
+        }
+    }
+
+    private void OpenFrameQuery(TrackingState tracking)
+    {
+        IPresentMonApi api = tracking.Api = _apiFactory();
+        PmStatus openStatus = api.OpenSession(out tracking.Session);
+        if (openStatus != PmStatus.Success)
+        {
+            throw new BenchmarkException("presentmon_api_status", $"OpenSession returned {openStatus}");
+        }
+
+        IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> metrics = tracking.Metrics = api.GetFrameMetricInfo(tracking.Session);
+        PmMetric[] validMetrics = RequestedMetrics.Where(metric => IsFrameMetric(metrics, metric)).ToArray();
+        if (validMetrics.Length != RequestedMetrics.Length)
+        {
+            throw new BenchmarkException("presentmon_api_metric_unavailable", "PresentMon API missing required metrics for live telemetry.");
+        }
+
+        tracking.Elements = validMetrics.Select(m => new PmQueryElement { Metric = m, Stat = PmStat.None }).ToArray();
+        PmStatus regStatus = api.RegisterFrameQuery(tracking.Session, tracking.Elements, out tracking.Query, out tracking.BlobSize);
+        if (regStatus != PmStatus.Success || tracking.BlobSize == 0)
+        {
+            throw new BenchmarkException("presentmon_api_invalid_blob", $"RegisterFrameQuery failed with {regStatus}, blobSize={tracking.BlobSize}");
+        }
+
+        tracking.Blobs = new byte[checked((int)(tracking.BlobSize * FrameCapacity))];
+    }
+
+    private static bool IsFrameMetric(IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> metrics, PmMetric metric) =>
+        metrics.TryGetValue(metric, out var info)
+        && info.MetricType is PmMetricType.FrameEvent or PmMetricType.DynamicFrame
+        && info.FrameType != PmDataType.Void;
+
+    private static void StartTracking(TrackingState tracking, ActiveGameSnapshot activeGame)
+    {
+        uint processId = (uint)activeGame.Process.ProcessId;
+        PmStatus trackStatus = tracking.Api!.StartTrackingProcess(tracking.Session, processId);
+        if (trackStatus != PmStatus.Success)
+        {
+            throw new BenchmarkException("presentmon_api_status", $"StartTrackingProcess failed with {trackStatus}");
+        }
+
+        tracking.ProcessId = processId;
+        tracking.LibraryItemId = activeGame.LibraryItem.Id;
+        tracking.ProcessStartTimeUtc = activeGame.Process.StartTimeUtc;
+    }
+
+    private TimeSpan PublishNewFrames(TrackingState tracking)
+    {
+        if (IsBlockedByBenchmark)
+        {
+            Detach(tracking);
+            return TimeSpan.Zero;
+        }
+
+        DateTime now = DateTime.UtcNow;
+        uint count = FrameCapacity;
+        PmStatus consumeStatus;
+        try
+        {
+            consumeStatus = tracking.Api!.ConsumeFrames(tracking.Query, tracking.ProcessId, tracking.Blobs, ref count);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"ConsumeFrames threw exception: {ex.Message}");
+            consumeStatus = PmStatus.Failure;
+        }
+
+        if (consumeStatus != PmStatus.Success)
+        {
+            _logger.Warn($"Live telemetry consume error: {consumeStatus}");
+            Detach(tracking);
+            return RetryInterval;
+        }
+
+        BufferFrames(tracking, count, now);
+        tracking.Window.Prune(now);
+
+        if (IsBlockedByBenchmark)
+        {
+            Detach(tracking);
+        }
+        else
+        {
+            _currentSnapshot = tracking.Window.Summarize((int)tracking.ProcessId, tracking.LibraryItemId, now);
+        }
+
+        return PollInterval;
+    }
+
+    private static void BufferFrames(TrackingState tracking, uint count, DateTime receivedAt)
+    {
+        for (uint i = 0; i < count; i++)
+        {
+            ReadOnlySpan<byte> blob = tracking.Blobs.AsSpan(checked((int)(i * tracking.BlobSize)), checked((int)tracking.BlobSize));
+            string swapChain = TryFindMetric(tracking.Elements, PmMetric.SwapChainAddress, out PmQueryElement swap)
+                ? $"0x{ReadU64(blob, swap):X}"
+                : "0x0";
+            double? betweenPresents = ReadMetricNumber(blob, tracking.Elements, tracking.Metrics, PmMetric.BetweenPresents);
+            if (betweenPresents is > 0 and var frametime && double.IsFinite(frametime))
+            {
+                tracking.Window.Add(swapChain, frametime, receivedAt);
+            }
         }
     }
 
@@ -378,106 +375,6 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
             await _delayProvider(delay, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
-    }
-
-    private static void DecodeAndBufferFrame(
-        ReadOnlySpan<byte> blob,
-        PmQueryElement[] elements,
-        IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> types,
-        DateTime receivedAt,
-        Dictionary<string, List<(double FrametimeMs, DateTime ReceivedAt)>> swapChainBuffers)
-    {
-        bool hasSwap = TryFindMetric(elements, PmMetric.SwapChainAddress, out PmQueryElement swap);
-        string swapAddress = hasSwap ? $"0x{ReadU64(blob, swap):X}" : "0x0";
-
-        double? betweenPresents = ReadMetricNumber(blob, elements, types, PmMetric.BetweenPresents);
-        if (betweenPresents is > 0 and var ft && double.IsFinite(ft))
-        {
-            if (!swapChainBuffers.TryGetValue(swapAddress, out var buffer))
-            {
-                buffer = new List<(double FrametimeMs, DateTime ReceivedAt)>();
-                swapChainBuffers[swapAddress] = buffer;
-            }
-            buffer.Add((ft, receivedAt));
-        }
-    }
-
-    private static void PruneRollingBuffers(
-        Dictionary<string, List<(double FrametimeMs, DateTime ReceivedAt)>> swapChainBuffers,
-        DateTime now)
-    {
-        var emptyChains = new List<string>();
-        foreach (var (chainAddress, buffer) in swapChainBuffers)
-        {
-            buffer.RemoveAll(sample => (now - sample.ReceivedAt).TotalSeconds > 3.0);
-            if (buffer.Count == 0)
-            {
-                emptyChains.Add(chainAddress);
-            }
-        }
-        foreach (var empty in emptyChains)
-        {
-            swapChainBuffers.Remove(empty);
-        }
-    }
-
-    private static LivePerformanceSnapshot? CalculateLiveSnapshot(
-        Dictionary<string, List<(double FrametimeMs, DateTime ReceivedAt)>> swapChainBuffers,
-        int pid,
-        string? libraryItemId,
-        DateTime now)
-    {
-        if (swapChainBuffers.Count == 0) return null;
-
-        var selectedPair = swapChainBuffers
-            .Select(kvp => new
-            {
-                Address = kvp.Key,
-                Buffer = kvp.Value,
-                Count = kvp.Value.Count,
-                TotalDurationMs = kvp.Value.Sum(s => s.FrametimeMs)
-            })
-            .OrderByDescending(x => x.Count)
-            .ThenByDescending(x => x.TotalDurationMs)
-            .ThenBy(x => x.Address, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
-
-        if (selectedPair == null || selectedPair.Count == 0) return null;
-
-        var threeSecondSamples = selectedPair.Buffer.Select(s => s.FrametimeMs).ToList();
-        var oneSecondSamples = selectedPair.Buffer
-            .Where(s => (now - s.ReceivedAt).TotalSeconds <= 1.0)
-            .Select(s => s.FrametimeMs)
-            .ToList();
-
-        BenchmarkMetricSet stats3s = BenchmarkStatistics.Calculate(threeSecondSamples, "Live");
-
-        double? currentFps = null;
-        double? currentFrametimeMs = null;
-
-        if (oneSecondSamples.Count > 0)
-        {
-            BenchmarkMetricSet stats1s = BenchmarkStatistics.Calculate(oneSecondSamples, "Live");
-            currentFps = stats1s.AverageFps > 0 ? stats1s.AverageFps : null;
-            currentFrametimeMs = oneSecondSamples.Average();
-        }
-        else if (threeSecondSamples.Count > 0)
-        {
-            currentFps = stats3s.AverageFps > 0 ? stats3s.AverageFps : null;
-            currentFrametimeMs = threeSecondSamples.Average();
-        }
-
-        return new LivePerformanceSnapshot(
-            ProcessId: pid,
-            LibraryItemId: libraryItemId,
-            SwapChainAddress: selectedPair.Address,
-            CurrentFps: currentFps,
-            CurrentFrametimeMs: currentFrametimeMs,
-            OnePercentLowFps: stats3s.OnePercentLowFps > 0 ? stats3s.OnePercentLowFps : null,
-            PointOnePercentLowFps: stats3s.PointOnePercentLowFps > 0 ? stats3s.PointOnePercentLowFps : null,
-            SampleCount: selectedPair.Count,
-            CapturedAtUtc: DateTimeOffset.UtcNow
-        );
     }
 
     private bool TryAcquireNativeSessionOwnership()
@@ -505,7 +402,7 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
         return RiotGameProcesses.IsPassivePerformanceEligible(activeGame.LibraryItem, activeGame.Process.ProcessName);
     }
 
-    private void TeardownOwnedSession(ref IPresentMonApi? api, ref nint session, ref nint query, ref uint trackingPid)
+    private void TeardownOwnedSession(TrackingState tracking)
     {
         long generation;
         lock (_preemptionLock)
@@ -513,7 +410,7 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
             generation = _activeNativeGeneration;
         }
 
-        NativeTeardownResult teardown = TeardownSession(ref api, ref session, ref query, ref trackingPid);
+        NativeTeardownResult teardown = TeardownSession(ref tracking.Api, ref tracking.Session, ref tracking.Query, ref tracking.ProcessId);
         lock (_preemptionLock)
         {
             if (!_ownsNativeSession || generation != _activeNativeGeneration)
@@ -583,6 +480,27 @@ public sealed class LivePerformanceTelemetryService : ILivePerformanceTelemetryS
         // Unloading the API DLL does not close or prove closure of a native PresentMon session.
         // Fresh ownership is safe only when the native close was confirmed and wrapper disposal succeeded.
         return new NativeTeardownResult(succeeded, closeConfirmed && disposeSucceeded);
+    }
+
+    /// <summary>Everything the loop holds for the game it currently tracks. Owned by the loop only.</summary>
+    private sealed class TrackingState
+    {
+        public IPresentMonApi? Api;
+        public nint Session;
+        public nint Query;
+        public uint ProcessId;
+        public uint BlobSize;
+        public byte[] Blobs = [];
+        public PmQueryElement[] Elements = [];
+        public IReadOnlyDictionary<PmMetric, PmFrameMetricInfo> Metrics = new Dictionary<PmMetric, PmFrameMetricInfo>();
+        public string? LibraryItemId;
+        public DateTime ProcessStartTimeUtc;
+        public LiveFrameWindow Window { get; } = new();
+
+        public bool IsTracking(ActiveGameSnapshot game) =>
+            ProcessId == (uint)game.Process.ProcessId
+            && ProcessStartTimeUtc == game.Process.StartTimeUtc
+            && string.Equals(LibraryItemId, game.LibraryItem.Id, StringComparison.OrdinalIgnoreCase);
     }
 
     private enum NativeOwnershipState
