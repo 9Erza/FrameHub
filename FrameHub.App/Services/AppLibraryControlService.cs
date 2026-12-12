@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using FrameHub.Core.Logging;
 using FrameHub.Core.Models.Library;
+using FrameHub.Core.Models;
 using FrameHub.Core.Services;
 using FrameHub.Core.Services.Library;
 
@@ -80,6 +81,13 @@ internal sealed class SystemTrustedProcessTerminator : ITrustedProcessTerminator
         "explorer", "framehub", "framehub.app", "framehub.companion"
     };
 
+    private readonly Func<ProcessInstanceKey, IDisposable?> _pinProcess;
+
+    public SystemTrustedProcessTerminator(Func<ProcessInstanceKey, IDisposable?>? pinProcess = null)
+    {
+        _pinProcess = pinProcess ?? new ProcessService().PinProcess;
+    }
+
     public async Task<bool> StopAsync(
         LibraryItem item,
         LibraryProcessIdentity expectedIdentity,
@@ -93,11 +101,9 @@ internal sealed class SystemTrustedProcessTerminator : ITrustedProcessTerminator
         try
         {
             using Process process = Process.GetProcessById(expectedIdentity.ProcessId);
-            if (!TryReadIdentity(process, out LibraryProcessIdentity? actualIdentity)
-                || !IdentityMatches(item, expectedIdentity, actualIdentity!))
-            {
-                return false;
-            }
+            // Held until the close finishes, so the PID cannot pass to another process after the checks.
+            using IDisposable? pinned = _pinProcess(new ProcessInstanceKey(expectedIdentity.ProcessId, expectedIdentity.StartTimeUtc));
+            if (pinned == null || !IsExpectedInstance(item, expectedIdentity, process)) return false;
 
             if (process.CloseMainWindow())
             {
@@ -105,10 +111,7 @@ internal sealed class SystemTrustedProcessTerminator : ITrustedProcessTerminator
             }
 
             if (process.HasExited) return true;
-            if (!TryReadIdentity(process, out actualIdentity) || !IdentityMatches(item, expectedIdentity, actualIdentity!))
-            {
-                return false;
-            }
+            if (!IsExpectedInstance(item, expectedIdentity, process)) return false;
 
             process.Kill(entireProcessTree: false);
             return await WaitForExitAsync(process, ForcedTimeout, cancellationToken).ConfigureAwait(false);
@@ -205,6 +208,9 @@ internal sealed class SystemTrustedProcessTerminator : ITrustedProcessTerminator
             && trustedPath.Equals(expectedPath, StringComparison.OrdinalIgnoreCase)
             && trustedPath.Equals(actualPath, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsExpectedInstance(LibraryItem item, LibraryProcessIdentity expected, Process process) =>
+        TryReadIdentity(process, out LibraryProcessIdentity? actual) && IdentityMatches(item, expected, actual!);
 
     private static bool TryReadIdentity(Process process, out LibraryProcessIdentity? identity)
     {
