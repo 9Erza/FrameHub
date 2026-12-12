@@ -73,10 +73,7 @@ public sealed class BenchmarkViewModelWorkflowTests
     [TestMethod]
     public async Task HistoryRefresh_AutoSelectsNewestCompletedSession()
     {
-        var storage = new BenchmarkStorageService(_root);
-        BenchmarkSession older = SaveCompleted(storage, "game", DateTime.UtcNow.AddMinutes(-5), 100);
-        BenchmarkSession newer = SaveCompleted(storage, "game", DateTime.UtcNow, 120);
-        using BenchmarkViewModel vm = Create(storage, BackendMode.Success, out _);
+        using BenchmarkViewModel vm = CreateWithTwoCompletedSessions(out BenchmarkSession older, out BenchmarkSession newer);
 
         await vm.RefreshHistoryAsync();
 
@@ -88,10 +85,7 @@ public sealed class BenchmarkViewModelWorkflowTests
     [TestMethod]
     public async Task HistoryRefresh_PreservesExistingCompletedSelection()
     {
-        var storage = new BenchmarkStorageService(_root);
-        BenchmarkSession older = SaveCompleted(storage, "game", DateTime.UtcNow.AddMinutes(-5), 100);
-        SaveCompleted(storage, "game", DateTime.UtcNow, 120);
-        using BenchmarkViewModel vm = Create(storage, BackendMode.Success, out _);
+        using BenchmarkViewModel vm = CreateWithTwoCompletedSessions(out BenchmarkSession older, out _);
         await vm.RefreshHistoryAsync();
         vm.SelectedHistory = vm.History.Single(item => item.Entry.Metadata.SessionId == older.Metadata.SessionId);
 
@@ -469,34 +463,7 @@ public sealed class BenchmarkViewModelWorkflowTests
     [TestMethod]
     public async Task ExternalStart_Failure_LeavesVmInactiveWithFriendlyError()
     {
-        var storage = new BenchmarkStorageService(_root);
-        var coordinator = new BenchmarkCaptureCoordinator(storage, () => new FakeBackend(storage, BackendMode.Failure));
-        var game = Game("g1", "Game 1", @"C:\Games\g1.exe", "g1");
-        var startTime = DateTime.UtcNow;
-        var detector = new BenchmarkGameDetectionService(new FixedProcesses([new(101, "g1", game.ExecutablePath, startTime)]));
-        using var vm = new BenchmarkViewModel(new LocalizationService(new SettingsService()), new FakeRuntime(), storage, detector, () => [game], () => new FakeBackend(storage, BackendMode.Failure), () => false, engineProbe: () => (true, "1.0", null), coordinator: coordinator);
-        _liveVms.Add(vm);
-        var failedNotification = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        coordinator.StateChanged += (_, snapshot) =>
-        {
-            if (snapshot.State == CoordinatorState.Failed) failedNotification.TrySetResult();
-        };
-
-        await vm.RefreshGamesAsync();
-
-        var request = new BenchmarkCaptureRequest
-        {
-            Target = new BenchmarkTarget { LibraryItemId = game.Id, DisplayName = game.DisplayName },
-            Process = new BenchmarkProcessIdentity { ProcessId = 101, ProcessName = "g1", ExecutablePath = game.ExecutablePath, StartTimeUtc = startTime },
-            AppVersion = "1.0",
-            DurationSeconds = 1,
-            CountdownSeconds = 0
-        };
-
-        var handle = coordinator.TryStartCapture(request);
-        Assert.IsTrue(handle.Start());
-        await handle.CompletionTask!;
-        await failedNotification.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        using BenchmarkViewModel vm = await RunExternalCaptureAsync(BackendMode.Failure, CoordinatorState.Failed);
         await vm.RefreshHistoryAsync();
 
         Assert.IsFalse(vm.IsCaptureActive);
@@ -528,33 +495,7 @@ public sealed class BenchmarkViewModelWorkflowTests
     [TestMethod]
     public async Task AfterExternalCaptureCompleted_DesktopStartIsPossible()
     {
-        var storage = new BenchmarkStorageService(_root);
-        var coordinator = new BenchmarkCaptureCoordinator(storage, () => new FakeBackend(storage, BackendMode.Success));
-        var game = Game("g1", "Game 1", @"C:\Games\g1.exe", "g1");
-        var detector = new BenchmarkGameDetectionService(new FixedProcesses([new(101, "g1", game.ExecutablePath, DateTime.UtcNow)]));
-        using var vm = new BenchmarkViewModel(new LocalizationService(new SettingsService()), new FakeRuntime(), storage, detector, () => [game], () => new FakeBackend(storage, BackendMode.Success), () => false, engineProbe: () => (true, "1.0", null), coordinator: coordinator);
-        _liveVms.Add(vm);
-        var completedNotification = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        coordinator.StateChanged += (_, snapshot) =>
-        {
-            if (snapshot.State == CoordinatorState.Completed) completedNotification.TrySetResult();
-        };
-
-        await vm.RefreshGamesAsync();
-
-        var request = new BenchmarkCaptureRequest
-        {
-            Target = new BenchmarkTarget { LibraryItemId = game.Id, DisplayName = game.DisplayName },
-            Process = new BenchmarkProcessIdentity { ProcessId = 101, ProcessName = "g1", ExecutablePath = game.ExecutablePath, StartTimeUtc = DateTime.UtcNow },
-            AppVersion = "1.0",
-            DurationSeconds = 1,
-            CountdownSeconds = 0
-        };
-
-        var handle = coordinator.TryStartCapture(request);
-        Assert.IsTrue(handle.Start());
-        await handle.CompletionTask!;
-        await completedNotification.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        using BenchmarkViewModel vm = await RunExternalCaptureAsync(BackendMode.Success, CoordinatorState.Completed);
 
         Assert.IsTrue(vm.CanStart, "Start command must be available for desktop after external capture finishes.");
 
@@ -562,6 +503,38 @@ public sealed class BenchmarkViewModelWorkflowTests
         await vm.StartAsync();
 
         Assert.AreEqual(BenchmarkUiState.Completed, vm.State);
+    }
+
+    /// <summary>Runs a capture started through the coordinator, as a remote client would.</summary>
+    private async Task<BenchmarkViewModel> RunExternalCaptureAsync(BackendMode mode, CoordinatorState terminalState)
+    {
+        var storage = new BenchmarkStorageService(_root);
+        var coordinator = new BenchmarkCaptureCoordinator(storage, () => new FakeBackend(storage, mode));
+        var game = Game("g1", "Game 1", @"C:\Games\g1.exe", "g1");
+        var startTime = DateTime.UtcNow;
+        var detector = new BenchmarkGameDetectionService(new FixedProcesses([new(101, "g1", game.ExecutablePath, startTime)]));
+        var vm = new BenchmarkViewModel(new LocalizationService(new SettingsService()), new FakeRuntime(), storage, detector, () => [game], () => new FakeBackend(storage, mode), () => false, engineProbe: () => (true, "1.0", null), coordinator: coordinator);
+        _liveVms.Add(vm);
+        var terminalNotification = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        coordinator.StateChanged += (_, snapshot) =>
+        {
+            if (snapshot.State == terminalState) terminalNotification.TrySetResult();
+        };
+
+        await vm.RefreshGamesAsync();
+
+        var handle = coordinator.TryStartCapture(new BenchmarkCaptureRequest
+        {
+            Target = new BenchmarkTarget { LibraryItemId = game.Id, DisplayName = game.DisplayName },
+            Process = new BenchmarkProcessIdentity { ProcessId = 101, ProcessName = "g1", ExecutablePath = game.ExecutablePath, StartTimeUtc = startTime },
+            AppVersion = "1.0",
+            DurationSeconds = 1,
+            CountdownSeconds = 0
+        });
+        Assert.IsTrue(handle.Start());
+        await handle.CompletionTask!;
+        await terminalNotification.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        return vm;
     }
 
     private BenchmarkViewModel Create(BackendMode mode, out FakeBackend backend)
@@ -579,6 +552,14 @@ public sealed class BenchmarkViewModelWorkflowTests
         var vm = new BenchmarkViewModel(new LocalizationService(new SettingsService()), new FakeRuntime(), storage, detector, () => [game], () => createdBackend, () => false, engineProbe: () => (true, "2.5.1", null));
         _liveVms.Add(vm);
         return vm;
+    }
+
+    private BenchmarkViewModel CreateWithTwoCompletedSessions(out BenchmarkSession older, out BenchmarkSession newer)
+    {
+        var storage = new BenchmarkStorageService(_root);
+        older = SaveCompleted(storage, "game", DateTime.UtcNow.AddMinutes(-5), 100);
+        newer = SaveCompleted(storage, "game", DateTime.UtcNow, 120);
+        return Create(storage, BackendMode.Success, out _);
     }
 
     private static BenchmarkSession SaveCompleted(BenchmarkStorageService storage, string gameId, DateTime startUtc, double averageFps)
@@ -626,14 +607,10 @@ public sealed class BenchmarkViewModelWorkflowTests
         {
             _startedTcs.TrySetResult();
             await _releaseTcs.Task;
-
-            session.Metadata.Status = BenchmarkSessionStatus.Completed; session.Metadata.CaptureDurationSeconds = 1; session.Metadata.AnalyzedDurationSeconds = 0.016;
-            var summary = new BenchmarkSummary { SessionId = session.Metadata.SessionId, CaptureDurationSeconds = 1, AnalyzedDurationSeconds = 0.016, SelectedSwapChainAddress = "0x1", PrimaryPresentedMetrics = new BenchmarkMetricSet { ValidFrameCount = 1, AverageFps = 62.5, OnePercentLowFps = 62.5, PointOnePercentLowFps = 62.5, P99FrameTimeMs = 16 }, Quality = new BenchmarkQualityResult { Level = BenchmarkQualityLevel.Valid } };
-            storage.SaveSession(session); storage.SaveSummary(session, summary);
-            File.WriteAllText(session.RawDataPath, JsonSerializer.Serialize(new[] { new BenchmarkFrameSample { ProcessId = 123, SwapChainAddress = "0x1", MsBetweenPresents = 16 } }));
-            return new BenchmarkCaptureResult { Session = session, Summary = summary };
+            return CompleteSyntheticCapture(storage, session);
         }
     }
+
     private sealed class FakeBackend(BenchmarkStorageService storage, BackendMode mode) : IBenchmarkCaptureBackend
     {
         public int CallCount { get; private set; }
@@ -642,13 +619,19 @@ public sealed class BenchmarkViewModelWorkflowTests
             CallCount++;
             if (mode == BackendMode.WaitForCancellation) { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
             if (mode == BackendMode.Failure) throw new BenchmarkException("capture_failed", "Synthetic failure");
-            session.Metadata.Status = BenchmarkSessionStatus.Completed; session.Metadata.CaptureDurationSeconds = 1; session.Metadata.AnalyzedDurationSeconds = 0.016;
-            var summary = new BenchmarkSummary { SessionId = session.Metadata.SessionId, CaptureDurationSeconds = 1, AnalyzedDurationSeconds = 0.016, SelectedSwapChainAddress = "0x1", PrimaryPresentedMetrics = new BenchmarkMetricSet { ValidFrameCount = 1, AverageFps = 62.5, OnePercentLowFps = 62.5, PointOnePercentLowFps = 62.5, P99FrameTimeMs = 16 }, Quality = new BenchmarkQualityResult { Level = BenchmarkQualityLevel.Valid } };
-            storage.SaveSession(session); storage.SaveSummary(session, summary);
-            File.WriteAllText(session.RawDataPath, JsonSerializer.Serialize(new[] { new BenchmarkFrameSample { ProcessId = 123, SwapChainAddress = "0x1", MsBetweenPresents = 16 } }));
-            return new BenchmarkCaptureResult { Session = session, Summary = summary };
+            return CompleteSyntheticCapture(storage, session);
         }
     }
+
+    private static BenchmarkCaptureResult CompleteSyntheticCapture(BenchmarkStorageService storage, BenchmarkSession session)
+    {
+        session.Metadata.Status = BenchmarkSessionStatus.Completed; session.Metadata.CaptureDurationSeconds = 1; session.Metadata.AnalyzedDurationSeconds = 0.016;
+        var summary = new BenchmarkSummary { SessionId = session.Metadata.SessionId, CaptureDurationSeconds = 1, AnalyzedDurationSeconds = 0.016, SelectedSwapChainAddress = "0x1", PrimaryPresentedMetrics = new BenchmarkMetricSet { ValidFrameCount = 1, AverageFps = 62.5, OnePercentLowFps = 62.5, PointOnePercentLowFps = 62.5, P99FrameTimeMs = 16 }, Quality = new BenchmarkQualityResult { Level = BenchmarkQualityLevel.Valid } };
+        storage.SaveSession(session); storage.SaveSummary(session, summary);
+        File.WriteAllText(session.RawDataPath, JsonSerializer.Serialize(new[] { new BenchmarkFrameSample { ProcessId = 123, SwapChainAddress = "0x1", MsBetweenPresents = 16 } }));
+        return new BenchmarkCaptureResult { Session = session, Summary = summary };
+    }
+
     private sealed class FixedProcesses(IReadOnlyList<BenchmarkProcessSnapshot> items) : IBenchmarkProcessSnapshotProvider { public IReadOnlyList<BenchmarkProcessSnapshot> GetProcesses() => items; }
     private sealed class FakeRuntime : IBenchmarkRuntimeContext
     {
