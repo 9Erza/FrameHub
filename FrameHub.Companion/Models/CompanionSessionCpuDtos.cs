@@ -45,7 +45,7 @@ public sealed record CompanionSessionCpuTopologyDto
 public sealed record CompanionSessionCpuStateDto
 {
     public bool Available { get; init; }
-    /// <summary>"", "no_game", "protected_game", or "session_cpu_unavailable".</summary>
+    /// <summary>"", "no_game", "protected_game", "benchmark_active", or "session_cpu_unavailable".</summary>
     public string UnavailableReason { get; init; } = string.Empty;
     public bool ProtectedGame { get; init; }
     public string? SessionToken { get; init; }

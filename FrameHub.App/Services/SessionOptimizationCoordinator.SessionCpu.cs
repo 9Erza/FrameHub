@@ -28,8 +28,10 @@ public sealed partial class SessionOptimizationCoordinator
         }
 
         ActiveGameSnapshot? snapshot = _activeGameMonitor.CurrentSnapshot;
-        SessionCpuOverrideState state = ReconcileSessionCpuState(snapshot);
-        return BuildSessionCpuState(state, snapshot);
+        SessionCpuOverrideState? state = ReconcileSessionCpuState(snapshot);
+        return state is null && snapshot is not null
+            ? new SessionCpuStateResult { Available = false, UnavailableReason = "benchmark_active" }
+            : BuildSessionCpuState(state, snapshot);
     }
 
     /// <summary>
@@ -163,7 +165,8 @@ public sealed partial class SessionOptimizationCoordinator
             return Refused(SessionCpuOutcome.NoGame);
         }
 
-        var target = new SessionCpuTarget(_sessionCpuBackend, snapshot, ReconcileSessionCpuState(snapshot));
+        // Every caller holds a benchmark lease, so reconciliation is never deferred here.
+        var target = new SessionCpuTarget(_sessionCpuBackend, snapshot, ReconcileSessionCpuState(snapshot)!);
         return target.State.Token == sessionToken
             ? mutation(target)
             : Refused(SessionCpuOutcome.StaleSession, target);
@@ -327,8 +330,9 @@ public sealed partial class SessionOptimizationCoordinator
     /// Observation-time reconciliation: when the authoritative active game ended or
     /// changed (different library item or process instance), any stale override state is
     /// discarded and a fresh opaque token is issued. No timer or watcher is involved.
+    /// Returns null without a game, or while a priority restore has to wait for a benchmark.
     /// </summary>
-    private SessionCpuOverrideState ReconcileSessionCpuState(ActiveGameSnapshot? snapshot)
+    private SessionCpuOverrideState? ReconcileSessionCpuState(ActiveGameSnapshot? snapshot)
     {
         lock (_sessionCpuLock)
         {
@@ -338,7 +342,7 @@ public sealed partial class SessionOptimizationCoordinator
                 return current!;
             }
 
-            if (current is not null) RestorePriorityIfStillOverridden(current);
+            if (current is not null && !TryRestoreEndedSession(current)) return null;
 
             _sessionCpuState = snapshot is null
                 ? null
@@ -350,7 +354,7 @@ public sealed partial class SessionOptimizationCoordinator
                     GameProcessName = snapshot.Process.ProcessName,
                     Identity = snapshot.Process
                 };
-            return _sessionCpuState!;
+            return _sessionCpuState;
         }
     }
 
@@ -360,6 +364,25 @@ public sealed partial class SessionOptimizationCoordinator
 
         return string.Equals(state.LibraryItemId, game.LibraryItem.Id, StringComparison.OrdinalIgnoreCase)
             && state.Identity.IsSameInstance(game.Process);
+    }
+
+    /// <summary>
+    /// Restoring is a process mutation, so it needs a benchmark lease even when an observation
+    /// triggers it. False keeps the old state for a later attempt.
+    /// </summary>
+    private bool TryRestoreEndedSession(SessionCpuOverrideState state)
+    {
+        if (state.PriorityOverride is null) return true;
+
+        IDisposable? benchmarkLease = null;
+        if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease)) return false;
+
+        using (benchmarkLease)
+        {
+            RestorePriorityIfStillOverridden(state);
+        }
+
+        return true;
     }
 
     /// <summary>Puts the priority override back when the session optimization session is stopped.</summary>
