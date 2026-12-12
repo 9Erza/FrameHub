@@ -123,3 +123,31 @@ test('a disabled hardware monitor shows the notice instead of values', async () 
     assert.equal(page.el('hw-grid-container').classList.contains('hidden'), true);
     assert.equal(page.el('hw-cpu-load').textContent, '--');
 });
+
+test('hardware readings are formatted and a missing CPU temperature suggests elevation', async () => {
+    const page = await connectedPage();
+    page.sockets[0].open();
+    const gigabyte = 1024 ** 3;
+
+    page.sockets[0].receive({ hardware: {
+        cpuUtilizationPercent: 41.6, cpuTemperatureCelsius: 0, gpuTemperatureCelsius: 55.4,
+        ramUsedBytes: 8 * gigabyte, ramTotalBytes: 32 * gigabyte, vramUsedBytes: 2 * gigabyte
+    } });
+
+    assert.equal(page.el('hw-cpu-load').textContent, '42%');
+    assert.equal(page.el('hw-cpu-temp').textContent, '--');
+    assert.equal(page.el('hw-gpu-temp').textContent, '55°C');
+    assert.equal(page.el('hw-ram-usage').textContent, '8.0 / 32.0\u00A0GB');
+    assert.equal(page.el('hw-vram-usage').textContent, '2.0\u00A0GB');
+    assert.equal(page.el('hw-cpu-elevation-hint').classList.contains('hidden'), false);
+});
+
+test('a forbidden hardware toggle explains the missing permission and unlocks the button', async () => {
+    const page = loadPage({ credential: 'valid' });
+    page.on('POST /api/v1/telemetry/hardware-monitor', reply(403, null));
+
+    await page.run('handleToggleHardwareMonitor(true)');
+
+    assert.equal(page.el('hw-permission-notice').classList.contains('hidden'), false);
+    assert.equal(page.el('hw-monitor-toggle-btn').disabled, false);
+});
