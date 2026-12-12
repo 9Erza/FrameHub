@@ -86,6 +86,47 @@ public sealed class OptimizationRetryTests
         Assert.AreEqual(applyPriority ? 1 : 0, native.PriorityCalls);
     }
 
+    [TestMethod]
+    public void ProfileWrites_HappenWhileTheProcessIsPinned()
+    {
+        using Process process = Process.GetCurrentProcess();
+        var native = new RecordingProcessService();
+        var optimization = new OptimizationService(native, () => new Dictionary<int, uint>());
+
+        Assert.IsTrue(Apply(optimization, Profile(process), Snapshot(process)).Success);
+
+        Assert.AreEqual(2, native.WritesWhilePinned);
+        Assert.AreEqual(0, native.OpenPins, "The pin must be released after the writes.");
+    }
+
+    [TestMethod]
+    public void ProfileWrites_AreSkippedWhenTheProcessCannotBePinned()
+    {
+        using Process process = Process.GetCurrentProcess();
+        var native = new RecordingProcessService { PinSucceeds = false };
+        var optimization = new OptimizationService(native, () => new Dictionary<int, uint>());
+
+        OptimizationBatchResult batch = optimization.ApplyProfilesForSnapshots(
+            [Profile(process)], [Snapshot(process)], allowRealtimePriority: false, force: true);
+
+        Assert.AreEqual(0, batch.Total);
+        Assert.AreEqual(0, native.CoreCalls + native.PriorityCalls);
+    }
+
+    [TestMethod]
+    public void PinProcess_AcceptsOnlyTheSameProcessInstance()
+    {
+        using Process process = Process.GetCurrentProcess();
+        var service = new ProcessService();
+        DateTime started = process.StartTime.ToUniversalTime();
+
+        using IDisposable? pin = service.PinProcess(new ProcessInstanceKey(process.Id, started));
+
+        Assert.IsNotNull(pin);
+        Assert.IsNull(service.PinProcess(new ProcessInstanceKey(process.Id, started.AddSeconds(-1))));
+        Assert.IsNull(service.PinProcess(new ProcessInstanceKey(process.Id, default)));
+    }
+
     private static ProcessProfile Profile(Process process) => new()
     {
         ProcessName = process.ProcessName,
@@ -113,8 +154,15 @@ public sealed class OptimizationRetryTests
         public int CoreCalls { get; private set; }
         public int PriorityCalls { get; private set; }
 
+        public bool PinSucceeds { get; set; } = true;
+        public int OpenPins { get; private set; }
+        public int WritesWhilePinned { get; private set; }
+
+        public override IDisposable? PinProcess(ProcessInstanceKey key) => PinSucceeds ? new Pin(this) : null;
+
         public override string ApplyCoreOptimization(int pid, long mask, OptimizationMode mode, Dictionary<int, uint> cpuSetMap)
         {
+            if (OpenPins > 0) WritesWhilePinned++;
             CoreCalls++;
             return CoreSucceeds ? "OK_AFFINITY" : "ERR_SYNTHETIC";
         }
@@ -123,6 +171,7 @@ public sealed class OptimizationRetryTests
 
         public override bool SetPriority(int pid, ProcessPriorityClass priority)
         {
+            if (OpenPins > 0) WritesWhilePinned++;
             PriorityCalls++;
             if (PrioritySucceeds) _priority = priority;
             return PrioritySucceeds;
@@ -131,5 +180,18 @@ public sealed class OptimizationRetryTests
         // Synthetic priority: the real test-host priority differs between machines (CI runners),
         // which the profile drift check would otherwise read as "changed since applied".
         public override ProcessPriorityClass? GetPriority(int pid) => _priority;
+
+        private sealed class Pin : IDisposable
+        {
+            private readonly RecordingProcessService _owner;
+
+            public Pin(RecordingProcessService owner)
+            {
+                _owner = owner;
+                _owner.OpenPins++;
+            }
+
+            public void Dispose() => _owner.OpenPins--;
+        }
     }
 }

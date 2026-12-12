@@ -7,6 +7,7 @@ using FrameHub.Core.Helpers;
 using FrameHub.Core.Logging;
 using FrameHub.Core.Models;
 using FrameHub.Core.Models.Benchmarking;
+using Microsoft.Win32.SafeHandles;
 
 namespace FrameHub.Core.Services
 {
@@ -108,56 +109,20 @@ namespace FrameHub.Core.Services
             {
                 if (ProcessPriorityAccessorForTesting != null)
                 {
-                    var testHandle = ProcessPriorityAccessorForTesting(pid);
-                    if (testHandle == null) return null;
-                    if (expectedIdentity != null && !testHandle.MatchesIdentity(expectedIdentity))
-                    {
-                        _logger.Debug($"Process identity mismatch or process recycled for PID {pid}.");
-                        return null;
-                    }
-                    return testHandle.Priority;
+                    return VerifiedTestAccessor(pid, expectedIdentity, _logger.Debug)?.Priority;
                 }
 
-                IntPtr hProc = NativeMethods.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-                if (hProc == IntPtr.Zero)
+                using SafeProcessHandle? process = OpenVerified(pid, PROCESS_QUERY_LIMITED_INFORMATION, expectedIdentity, _logger.Debug);
+                if (process == null) return null;
+
+                uint priorityClass = GetPriorityClass(process.DangerousGetHandle());
+                if (priorityClass == 0)
                 {
-                    _logger.Debug($"OpenProcess failed for PID {pid} during priority read: {Marshal.GetLastWin32Error()}");
+                    _logger.Debug($"GetPriorityClass failed for PID {pid}: {Marshal.GetLastWin32Error()}");
                     return null;
                 }
 
-                try
-                {
-                    if (expectedIdentity != null)
-                    {
-                        if (!TryGetProcessStartTimeUtc(hProc, out DateTime startUtc)
-                            || expectedIdentity.StartTimeUtc == default
-                            || startUtc != expectedIdentity.StartTimeUtc)
-                        {
-                            _logger.Debug($"Process identity start time mismatch or process recycled for PID {pid}.");
-                            return null;
-                        }
-
-                        using var proc = Process.GetProcessById(pid);
-                        if (!MatchesExpectedIdentity(proc, expectedIdentity))
-                        {
-                            _logger.Debug($"Process identity mismatch for PID {pid}.");
-                            return null;
-                        }
-                    }
-
-                    uint prio = GetPriorityClass(hProc);
-                    if (prio == 0)
-                    {
-                        _logger.Debug($"GetPriorityClass failed for PID {pid}: {Marshal.GetLastWin32Error()}");
-                        return null;
-                    }
-
-                    return (ProcessPriorityClass)prio;
-                }
-                finally
-                {
-                    NativeMethods.CloseHandle(hProc);
-                }
+                return (ProcessPriorityClass)priorityClass;
             }
             catch (Exception ex)
             {
@@ -180,57 +145,19 @@ namespace FrameHub.Core.Services
             {
                 if (ProcessPriorityAccessorForTesting != null)
                 {
-                    var testHandle = ProcessPriorityAccessorForTesting(pid);
-                    if (testHandle == null) return false;
-                    if (expectedIdentity != null && !testHandle.MatchesIdentity(expectedIdentity))
-                    {
-                        _logger.Warn($"Process identity mismatch or process recycled for PID {pid}; priority not set.");
-                        return false;
-                    }
-                    testHandle.Priority = priority;
+                    IProcessPriorityAccessor? accessor = VerifiedTestAccessor(pid, expectedIdentity, _logger.Warn);
+                    if (accessor == null) return false;
+                    accessor.Priority = priority;
                     return true;
                 }
 
-                IntPtr hProc = NativeMethods.OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-                if (hProc == IntPtr.Zero)
-                {
-                    _logger.Warn($"OpenProcess failed for PID {pid} during priority set: {Marshal.GetLastWin32Error()}");
-                    return false;
-                }
+                using SafeProcessHandle? process = OpenVerified(
+                    pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, expectedIdentity, _logger.Warn);
+                if (process == null) return false;
 
-                try
-                {
-                    if (expectedIdentity != null)
-                    {
-                        if (!TryGetProcessStartTimeUtc(hProc, out DateTime startUtc)
-                            || expectedIdentity.StartTimeUtc == default
-                            || startUtc != expectedIdentity.StartTimeUtc)
-                        {
-                            _logger.Warn($"Process identity start time mismatch or process recycled for PID {pid}; priority not set.");
-                            return false;
-                        }
-
-                        using var proc = Process.GetProcessById(pid);
-                        if (!MatchesExpectedIdentity(proc, expectedIdentity))
-                        {
-                            _logger.Warn($"Process identity mismatch for PID {pid}; priority not set.");
-                            return false;
-                        }
-                    }
-
-                    bool ok = SetPriorityClass(hProc, (uint)priority);
-                    if (!ok)
-                    {
-                        _logger.Warn($"SetPriorityClass failed for PID {pid}: {Marshal.GetLastWin32Error()}");
-                        return false;
-                    }
-
-                    return true;
-                }
-                finally
-                {
-                    NativeMethods.CloseHandle(hProc);
-                }
+                if (SetPriorityClass(process.DangerousGetHandle(), (uint)priority)) return true;
+                _logger.Warn($"SetPriorityClass failed for PID {pid}: {Marshal.GetLastWin32Error()}");
+                return false;
             }
             catch (Exception ex)
             {
@@ -239,6 +166,71 @@ namespace FrameHub.Core.Services
             }
         }
 
+        /// <summary>
+        /// Holds the process instance identified by <paramref name="key"/> open. Windows cannot give
+        /// its PID to another process while the result is undisposed, so identity checked while
+        /// pinned stays true for later PID-based calls. Null when that instance is gone.
+        /// </summary>
+        public virtual IDisposable? PinProcess(ProcessInstanceKey key)
+        {
+            if (key.ProcessId <= 0) return null;
+
+            SafeProcessHandle? process = OpenVerified(key.ProcessId, PROCESS_QUERY_LIMITED_INFORMATION, null, _logger.Debug);
+            if (process == null || HasStartTime(process, key.StartTimeUtc)) return process;
+
+            process.Dispose();
+            return null;
+        }
+
+        private IProcessPriorityAccessor? VerifiedTestAccessor(int pid, BenchmarkProcessIdentity? expected, Action<string> report)
+        {
+            IProcessPriorityAccessor? accessor = ProcessPriorityAccessorForTesting!(pid);
+            if (accessor == null) return null;
+            if (expected == null || accessor.MatchesIdentity(expected)) return accessor;
+
+            report($"Process identity mismatch or process recycled for PID {pid}.");
+            return null;
+        }
+
+        /// <summary>Opens the process, verifying on that same handle that it is the expected instance.</summary>
+        private static SafeProcessHandle? OpenVerified(int pid, uint access, BenchmarkProcessIdentity? expected, Action<string> report)
+        {
+            IntPtr handle = NativeMethods.OpenProcess(access, false, pid);
+            if (handle == IntPtr.Zero)
+            {
+                report($"OpenProcess failed for PID {pid}: {Marshal.GetLastWin32Error()}");
+                return null;
+            }
+
+            var process = new SafeProcessHandle(handle, ownsHandle: true);
+            if (expected == null || IsExpectedInstance(process, pid, expected)) return process;
+
+            report($"Process identity mismatch or process recycled for PID {pid}.");
+            process.Dispose();
+            return null;
+        }
+
+        private static bool IsExpectedInstance(SafeProcessHandle handle, int pid, BenchmarkProcessIdentity expected)
+        {
+            if (!HasStartTime(handle, expected.StartTimeUtc)) return false;
+
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                return MatchesExpectedIdentity(process, expected);
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug($"Could not verify PID {pid}: {ex.Message}");
+                return false;
+            }
+        }
+
+        private static bool HasStartTime(SafeProcessHandle process, DateTime expectedStartUtc) =>
+            expectedStartUtc != default
+            && TryGetProcessStartTimeUtc(process.DangerousGetHandle(), out DateTime actual)
+            && actual == expectedStartUtc;
+
         public static bool MatchesIdentityCore(
             BenchmarkProcessIdentity expected,
             int actualPid,
@@ -246,32 +238,31 @@ namespace FrameHub.Core.Services
             DateTime actualStartTimeUtc,
             string? actualExecutablePath)
         {
-            if (expected == null) return false;
-            if (expected.ProcessId != actualPid) return false;
-            if (expected.StartTimeUtc == default || actualStartTimeUtc == default) return false;
-            if (expected.StartTimeUtc != actualStartTimeUtc) return false;
+            if (expected == null || expected.ProcessId != actualPid) return false;
+            if (expected.StartTimeUtc == default || expected.StartTimeUtc != actualStartTimeUtc) return false;
 
-            if (string.IsNullOrWhiteSpace(expected.ProcessName) || string.IsNullOrWhiteSpace(actualProcessName)) return false;
-            string expectedName = ProfileService.NormalizeProcessName(expected.ProcessName);
-            string actualName = ProfileService.NormalizeProcessName(actualProcessName);
-            if (!string.Equals(expectedName, actualName, StringComparison.OrdinalIgnoreCase)) return false;
+            return SameProcessName(expected.ProcessName, actualProcessName)
+                && SatisfiesExpectedPath(expected.ExecutablePath, actualExecutablePath);
+        }
 
-            if (!string.IsNullOrWhiteSpace(expected.ExecutablePath))
-            {
-                if (string.IsNullOrWhiteSpace(actualExecutablePath))
-                {
-                    return false;
-                }
+        private static bool SameProcessName(string? expected, string? actual)
+        {
+            if (string.IsNullOrWhiteSpace(expected) || string.IsNullOrWhiteSpace(actual)) return false;
+            return string.Equals(
+                ProfileService.NormalizeProcessName(expected),
+                ProfileService.NormalizeProcessName(actual),
+                StringComparison.OrdinalIgnoreCase);
+        }
 
-                string? expectedNorm = ProfileService.NormalizeExecutablePath(expected.ExecutablePath);
-                string? actualNorm = ProfileService.NormalizeExecutablePath(actualExecutablePath);
-                if (expectedNorm == null || !string.Equals(expectedNorm, actualNorm, StringComparison.OrdinalIgnoreCase))
-                {
-                    return false;
-                }
-            }
+        /// <summary>No expected path accepts any; otherwise the actual path must be readable and equal.</summary>
+        private static bool SatisfiesExpectedPath(string? expected, string? actual)
+        {
+            if (string.IsNullOrWhiteSpace(expected)) return true;
+            if (string.IsNullOrWhiteSpace(actual)) return false;
 
-            return true;
+            string? expectedPath = ProfileService.NormalizeExecutablePath(expected);
+            return expectedPath != null
+                && string.Equals(expectedPath, ProfileService.NormalizeExecutablePath(actual), StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool MatchesExpectedIdentity(Process proc, BenchmarkProcessIdentity expected)
@@ -364,39 +355,10 @@ namespace FrameHub.Core.Services
 
             try
             {
-                bool initialRead = NativeMethods.GetProcessDefaultCpuSets(hProc, null, 0, out uint requiredCount);
-                if (!initialRead && requiredCount == 0)
-                {
-                    int error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                    message = $"GetProcessDefaultCpuSets failed: {error}.";
-                    return false;
-                }
+                uint[]? cpuSetIds = ReadDefaultCpuSetIds(hProc, ref message);
+                if (cpuSetIds == null) return false;
 
-                if (requiredCount == 0)
-                {
-                    return false;
-                }
-
-                var cpuSetIds = new uint[(int)requiredCount];
-                if (!NativeMethods.GetProcessDefaultCpuSets(hProc, cpuSetIds, requiredCount, out requiredCount))
-                {
-                    int error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                    message = $"GetProcessDefaultCpuSets buffer read failed: {error}.";
-                    return false;
-                }
-
-                var logicalByCpuSetId = cpuSetMap
-                    .GroupBy(x => x.Value)
-                    .ToDictionary(g => g.Key, g => g.First().Key);
-
-                foreach (uint cpuSetId in cpuSetIds.Distinct())
-                {
-                    if (logicalByCpuSetId.TryGetValue(cpuSetId, out int logicalIndex) && logicalIndex >= 0 && logicalIndex < 64)
-                    {
-                        mask |= 1L << logicalIndex;
-                    }
-                }
-
+                mask = LogicalProcessorMask(cpuSetIds, cpuSetMap);
                 message = mask == 0
                     ? "Process CPU Sets are assigned, but they do not map to visible logical processors."
                     : "Read current process CPU Sets.";
@@ -413,6 +375,41 @@ namespace FrameHub.Core.Services
             {
                 NativeMethods.CloseHandle(hProc);
             }
+        }
+
+        /// <summary>Null when the process has no default CPU Sets or they cannot be read.</summary>
+        private static uint[]? ReadDefaultCpuSetIds(IntPtr process, ref string message)
+        {
+            bool initialRead = NativeMethods.GetProcessDefaultCpuSets(process, null, 0, out uint requiredCount);
+            if (requiredCount == 0)
+            {
+                if (!initialRead) message = $"GetProcessDefaultCpuSets failed: {Marshal.GetLastWin32Error()}.";
+                return null;
+            }
+
+            var cpuSetIds = new uint[(int)requiredCount];
+            if (NativeMethods.GetProcessDefaultCpuSets(process, cpuSetIds, requiredCount, out _)) return cpuSetIds;
+
+            message = $"GetProcessDefaultCpuSets buffer read failed: {Marshal.GetLastWin32Error()}.";
+            return null;
+        }
+
+        private static long LogicalProcessorMask(uint[] cpuSetIds, Dictionary<int, uint> cpuSetMap)
+        {
+            var logicalByCpuSetId = cpuSetMap
+                .GroupBy(x => x.Value)
+                .ToDictionary(g => g.Key, g => g.First().Key);
+
+            long mask = 0;
+            foreach (uint cpuSetId in cpuSetIds)
+            {
+                if (logicalByCpuSetId.TryGetValue(cpuSetId, out int logicalIndex) && logicalIndex is >= 0 and < 64)
+                {
+                    mask |= 1L << logicalIndex;
+                }
+            }
+
+            return mask;
         }
 
 
