@@ -8,7 +8,7 @@ namespace FrameHub.Core.Services
     /// <summary>
     /// Safe text file writer using tmp + bak replacement to avoid corrupt JSON files.
     /// </summary>
-    public static class AtomicFileService
+    public static partial class AtomicFileService
     {
         private static readonly ILogger Logger = LoggerService.Instance;
         private static readonly object[] PathLocks = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
@@ -63,35 +63,6 @@ namespace FrameHub.Core.Services
                     {
                         try { File.Delete(tempPath); } catch { }
                     }
-                }
-            }
-        }
-
-        public static string? ReadAllTextWithBackup(string filePath)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            string fullPath = Path.GetFullPath(filePath);
-            string backupPath = fullPath + ".bak";
-
-            lock (GetPathLock(fullPath))
-            {
-                try
-                {
-                    return File.Exists(fullPath) ? File.ReadAllText(fullPath, Encoding.UTF8) : null;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warn($"Failed to read '{fullPath}'. Trying backup. {ex.Message}");
-                }
-
-                try
-                {
-                    return File.Exists(backupPath) ? File.ReadAllText(backupPath, Encoding.UTF8) : null;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error($"Failed to read backup '{backupPath}'", ex);
-                    return null;
                 }
             }
         }

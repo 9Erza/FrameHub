@@ -43,10 +43,8 @@ namespace FrameHub.Core.Services
 
             try
             {
-                string? jsonContent = AtomicFileService.ReadAllTextWithBackup(_filePath);
-                if (string.IsNullOrWhiteSpace(jsonContent)) return new List<ProcessProfile>();
-
-                var loadedProfiles = JsonSerializer.Deserialize<List<ProcessProfile>>(jsonContent, JsonOptions) ?? new List<ProcessProfile>();
+                var loadedProfiles = AtomicFileService.ReadWithBackup(_filePath, json => JsonSerializer.Deserialize<List<ProcessProfile>>(json, JsonOptions))
+                    ?? new List<ProcessProfile>();
                 var sanitized = SanitizeProfiles(loadedProfiles).ToList();
 
                 if (sanitized.Count != loadedProfiles.Count || !ProfilesEquivalent(sanitized, loadedProfiles))
