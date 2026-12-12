@@ -20,26 +20,7 @@ LAN Companion server, CS2 configuration and hardware monitoring in one desktop a
 </div>
 
 > [!NOTE]
-> **Version: v1.1.1.** Get the official Windows installer from [GitHub Releases](https://github.com/9Erza/FrameHub/releases) when the release asset is available. Read the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md), [Changelog](CHANGELOG.md) and [Roadmap](docs/ROADMAP.md).
-
-### What's new in 1.1.0
-
-- **Reliable CPU control:** startup no longer runs FrameHub and your games at below-normal priority, CPU Sets are no longer narrowed by an old affinity mask, and profiles re-apply when a game resets its own CPU settings.
-- **Better game detection:** GOG and Ubisoft Connect discovery, Unreal Engine games recognised by their real process, moved games repaired on rescan, cleaner Steam and Epic results, background scanning.
-- **Cleaner interface:** one name per page, no repeated or contradictory states, game CPU settings in the Library, native Windows 11 window frame, much faster page switching.
-
-See the [1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md) for details and known limitations and the [1.1.1 release notes](docs/RELEASE_NOTES_1.1.1.md) for the follow-up fixes; [1.0.1 release notes](docs/RELEASE_NOTES_1.0.1.md) cover the previous release.
-
-### What's new in 1.0.0
-
-- **Settings and network tools:** new read-only DNS diagnostics with adapter/resolver details and IPv4/IPv6/DoH latency comparison; no DNS settings are modified.
-- **Benchmark workflows:** export same-game comparisons to CSV/Markdown and receive clearer capture-readiness and save-error feedback.
-- **Process and profile management:** improved search/sort/rule views, conflict warnings, enable/disable persistence and safety checks for protected or benchmark-active processes.
-- **More reliable sessions and restarts:** safer resume/recovery, bounded shutdown, cooperative restart with status/permission feedback and fixes for concurrent operations.
-- **Monitoring and diagnostics:** optional storage sensors, read-only timer-resolution display, searchable/filterable logs and more explicit unavailable/error states.
-- **Desktop and LAN Companion polish:** refreshed workflows, consistent Polish/English localization, mobile/wide-screen usability and Frame Core visual identity.
-
-These changes build on existing Game Library, CPU Sets/Affinity, Session Optimization, PresentMon benchmarks and Companion functionality. See the [full bilingual release notes](docs/RELEASE_NOTES_1.0.0.md) for the distinction between new work and earlier features.
+> **Version: v1.1.1.** Get the official Windows installer from [GitHub Releases](https://github.com/9Erza/FrameHub/releases) when the release asset is available. See the [changelog](CHANGELOG.md) for what changed.
 
 ---
 
@@ -50,8 +31,6 @@ These changes build on existing Game Library, CPU Sets/Affinity, Session Optimiz
 3. **Upgrading from an earlier Inno Setup installation:** run the new installer normally; do not uninstall first. FrameHub retains the installation identity (`AppId`) used since 0.4.0 and recovered from 0.3.1, and Inno Setup reuses the previous installation directory. Your settings and library are stored separately under `%APPDATA%\FrameHub`; benchmarks are stored under `%LOCALAPPDATA%\FrameHub\Benchmarks`.
 
 Close the running FrameHub application before upgrading; the installer may ask to close it. For a major upgrade, backing up your user settings first is recommended. The release page provides the canonical installer; there is no in-app automatic installer execution.
-
-For a summary of features, compatibility and limitations, see the [bilingual v1.1.0 release notes](docs/RELEASE_NOTES_1.1.0.md).
 
 ---
 
@@ -92,99 +71,12 @@ The project currently focuses on:
 | **Hardware Monitor** | Opt-in local CPU, GPU and RAM telemetry with lease-controlled sensor lifecycle. |
 | **Logs & Settings** | Diagnostics, language, tray behavior, logging, Companion pairing, and Windows startup configuration. |
 
-### Benchmarking in 1.0.0
+### Benchmarks
 
-Start a game from Game Library, open **Benchmarks** (or use the game's **Benchmark** action), choose a duration, and reproduce the same scene each time. FrameHub shows Average FPS, median, 1% Low, 0.1% Low, P95/P99 frame time, environment metadata context (OS, CPU, GPU driver, RAM, display), quality diagnostics, a spike-preserving frame-time graph, local history, and same-game comparisons. Raw frames and summaries remain on this machine under `%LOCALAPPDATA%\FrameHub\Benchmarks`; FrameHub adds no upload, analytics, account, or cloud service.
-
-Benchmark capture uses Intel PresentMon Shared Service/API. The official pinned PresentMon v2.5.1 MSI is embedded in the single FrameHub Setup, so users do not download a second installer. PresentMon is a shared MIT-licensed prerequisite and may remain installed after FrameHub is removed; see [Third-party notices](docs/THIRD-PARTY-NOTICES.md).
-
-FrameHub itself does not inject DLLs into games, read or modify game memory, install a FrameHub kernel driver, or bypass anti-cheat. It uses PresentMon's documented service/API/ETW path. Game and anti-cheat compatibility can vary, so compatibility with every title is not guaranteed.
-
----
-
-## Features
-
-### Game Library & Quick Actions
-
-- Steam library scanning.
-- Epic Games library scanning.
-- Custom library folders.
-- Manual executable entries.
-- Per-game configuration.
-- Running-game detection.
-- CPU profile assignment for individual games.
-- Gaming Quick Actions: one-click launch combining game startup and Session Optimization.
-- Conservative Riot Games management (League of Legends, VALORANT) with passive shortcut discovery and launch.
-- Missing executable safeguards and status indicators.
-- Filtering of known non-game Steam support packages.
-
-### Session Optimization & Game CPU Assignment
-
-- Automatic game detection.
-- Manual optimization sessions.
-- Temporary suspension of selected background applications.
-- Active-game CPU Sets and Affinity temporary overrides.
-- Core topology presets (All Cores, Physical Only, Clear).
-- Safe restoration after a session.
-- Recovery state for interrupted sessions.
-- Process validation designed to reduce incorrect resume operations.
-
-### LAN Companion Server & Web UI
-
-- Lightweight ASP.NET Core Kestrel LAN web server.
-- Cryptographically secure pairing with opaque device records and QR code connection.
-- Granular permission scopes for read/write access.
-- Real-time WebSocket hardware telemetry streaming.
-- Desktop web composition with side navigation on wide screens; mobile app shell with bottom navigation and safe-area support.
-- Mobile game library browsing and remote launching.
-- Mobile benchmark status and capture controls.
-- Mobile Session Optimization and Game CPU Assignment cards.
-- Settings/About shows the running product version with project and support links.
-- Client-side game icon caching via IndexedDB.
-
-### CPU and process control
-
-- CPU Sets support.
-- Processor Affinity fallback.
-- Process priority management.
-- Per-game CPU profiles.
-- Saved process profiles.
-- Background profile watcher.
-- Path-bound profile identities when an executable path is available.
-- Protection against accidentally matching unrelated same-name executables.
-- Legacy name-only profiles remain supported.
-
-### Counter-Strike 2
-
-- CS2 graphics/config workflow.
-- `autoexec.cfg` editing helper.
-- Backup-before-write safety flow.
-- Collision-safe backup names.
-- Steam Cloud warnings.
-- CS2-running safety checks.
-- Multiple Steam `userdata` profiles handled safely.
-- One valid userdata profile is selected automatically.
-- Multiple valid candidates require explicit selection before write operations are enabled.
-
-### Hardware monitoring
-
-- Local CPU telemetry.
-- Local GPU telemetry.
-- RAM monitoring.
-- Monitoring is completely opt-in.
-- Sensor polling runs only while an active consumer lease exists and monitoring is enabled.
-- Automatic sensor shutdown on consumer release.
-
-### Windows integration
-
-- Polish and English UI.
-- Application logs and activity history.
-- Tray support.
-- Minimize-to-tray and close-to-tray behavior.
-- Windows startup configuration.
-- Normal startup through the current user context.
-- Optional elevated startup configuration when required.
-- Administrator privileges are not required for normal application use.
+Frame-time capture uses the Intel PresentMon Shared Service/API. The pinned PresentMon 2.5.1 MSI is
+part of the FrameHub installer; it is a shared MIT-licensed prerequisite and may stay installed after
+FrameHub is removed ([third-party notices](docs/THIRD-PARTY-NOTICES.md)). Raw data stays on this
+machine under `%LOCALAPPDATA%\FrameHub\Benchmarks`.
 
 ---
 
@@ -252,52 +144,16 @@ For detailed usage instructions, see the [User Guide](docs/USER_GUIDE.md).
 
 ## Build from source
 
-### Requirements
-
-- Windows 10 or Windows 11
-- .NET 10 SDK
-- Git
-
-Clone the repository:
-
-```powershell
-git clone https://github.com/9Erza/FrameHub.git
-cd FrameHub
-```
-
-Restore dependencies:
-
-```powershell
-dotnet restore .\FrameHub.slnx
-```
-
-Build:
+Requires Windows 10/11, the .NET 10 SDK and Git.
 
 ```powershell
 dotnet build .\FrameHub.slnx
-```
-
-Run tests:
-
-```powershell
 dotnet test .\FrameHub.slnx
-```
-
-Run FrameHub:
-
-```powershell
 dotnet run --project .\FrameHub.App\FrameHub.App.csproj
 ```
 
-### Build the installer
-
-Install Inno Setup 6, then run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\installer\Build-Installer.ps1
-```
-
-The build prepares the official Intel PresentMon v2.5.1 MSI automatically, verifies its pinned SHA-256, embeds it in the generated FrameHub Setup, and keeps the prerequisite cache under the gitignored `artifacts\prerequisites\PresentMon` directory.
+The installer (needs Inno Setup 6) is built with `installer\Build-Installer.ps1`. See
+[development](docs/DEVELOPMENT.md).
 
 ---
 

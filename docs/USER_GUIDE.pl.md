@@ -10,7 +10,7 @@ Instalator oferuje **Intel PresentMon 2.5.1** jako domyślnie zaznaczony kompone
 
 Jeśli FrameHub był już zainstalowany przez Inno Setup (także 1.0.0), **zamknij program i uruchom nowy instalator bez odinstalowywania poprzedniego**. Historyczny identyfikator instalacji `AppId` jest zachowany, podobnie jak poprzednia lokalizacja. Ustawienia, profile i biblioteka znajdują się osobno w `%APPDATA%\FrameHub`, a historia benchmarków w `%LOCALAPPDATA%\FrameHub\Benchmarks`. Kreator pierwszego uruchomienia nie pojawia się ponownie w istniejących instalacjach. Przy aktualizacji z 1.0.0 krok PresentMon jest domyślnie zaznaczony (1.0.0 nie miało takiego wyboru); przy kolejnych aktualizacjach wybór jest wstępnie zaznaczany z poprzedniej instalacji. Przed większą aktualizacją warto wykonać kopię ustawień.
 
-Zobacz [opis wydania v1.1.1 (PL/EN)](RELEASE_NOTES_1.1.1.md). Program jedynie sprawdza dostępność nowej wersji i kieruje na GitHub — nie pobiera ani nie uruchamia instalatora automatycznie.
+Program jedynie sprawdza dostępność nowej wersji i kieruje na GitHub — nie pobiera ani nie uruchamia instalatora automatycznie.
 
 ---
 
@@ -34,52 +34,26 @@ Gdy istnieje jeden prawidłowy folder Steam userdata CS2, FrameHub wybiera go au
 
 ---
 
-## Przeprojektowany interfejs (październik 2026, Ember Signal)
+## Ekrany
 
-Powłoka desktopowa zachowuje wszystkie moduły, ale je przebudowuje: pasek tytułu 42 px, szyna
-nawigacji 224 px z grupami, dwupigułkowy pasek stanu Monitor/Sesja oraz stopka ze stanem sesji,
-monitora i PresentMon plus `MIT · wersja`. Stopka szyny linkuje autora (`9Erza`), `DobryPC.pl`,
-wsparcie projektu i O programie/licencje.
+- **Panel główny:** główna akcja, karty stanu (monitor, sesja, benchmarki, Biblioteka), najbardziej
+  obciążające procesy i ostatnia aktywność.
+- **Biblioteka:** skanowanie, filtrowanie, ustawienia CPU gry i konfiguracja CS2.
+- **Sesja:** konfiguracja → podgląd → start → przywrócenie; „Przywróć” jest zawsze dostępne.
+- **Benchmarki:** ekran podaje konkretną przyczynę, gdy pomiar jest niemożliwy; historia i porównanie
+  z eksportem CSV/Markdown.
+- **Procesy / Profile:** jednorazowe zmiany i trwałe reguły; procesy Riot oraz objęte benchmarkiem są
+  pomijane.
+- **Monitor sprzętu:** wyłączony, włączony albo niedostępny; czujniki działają tylko po włączeniu i
+  gdy są potrzebne.
+- **Dziennik:** filtr ważności i wyszukiwanie.
+- **Ustawienia → Companion i sieć:** także diagnostyka DNS tylko do odczytu — niczego nie zmienia.
+- **Ustawienia → Dane aplikacji i reset:** przywrócenie ustawień domyślnych (biblioteka, profile,
+  benchmarki i sparowane urządzenia zostają) albo pełne usunięcie danych po wpisaniu `RESET`.
+  Usuwanie jest zablokowane podczas benchmarku, sesji lub przywracania.
 
-- **Panel główny** (EN: Dashboard): hero z główną akcją, 4 klikalne karty metryk (Monitor,
-  Sesja, Benchmarki z uczciwym stanem PresentMon, Biblioteka), podgląd procesów Top-CPU
-  i 3 ostatnie wpisy dziennika. Akcje kart nawigują; Szybki start jest niedostępny, gdy
-  benchmark jest aktywny lub zarezerwowany.
-- **Biblioteka**: jeden główny przycisk skanowania z podziałem (wszystkie/źródła launcherów),
-  segment źródeł, pasek gotowości X/Y, wyszukiwarka/filtr i wirtualizowana lista; pusty stan
-  oferuje Skanuj / Dodaj folder / Dodaj exe.
-- **Sesja**: 4-krokowy kreator (konfiguracja → podgląd → start → przywróć) z przyklejonym
-  przyciskiem Przywróć.
-- **Benchmarki**: maszyna stanów gra → przyczyna silnika (mówi *która* przyczyna blokuje pomiar:
-  brak gry, brak serwisu PresentMon, brak uprawnień, nieustawiony skrót) → konfiguracja →
-  start; Historia/Porównanie z eksportem CSV/Markdown przez okno zapisu zgłaszające błędy zapisu.
-- **Procesy**: 7 kolumn plus kolumna reguły (`brak` / nazwa profilu), sortowanie/filtr, detale
-  wiersza z CPU Sets/Affinity/priorytetem i presetami topologii; wirtualizacja zachowana;
-  wiersze Riot i aktywnego benchmarku są pomijane z podanym powodem. Mutacje najpierw
-  ponownie potwierdzają tożsamość procesu.
-- **Profile**: tworzenie jako pierwsze, 0–50 wierszy z wyszukiwaniem, przełącznik wł./wył.
-  na wiersz, ostrzeżenia o konfliktach, walidacja i jawna zgoda na Auto Apply.
-- **Sprzęt**: stany WYŁ. / WŁ. (lease) / NIEDOSTĘPNE, opcjonalne czujniki magazynu
-  (`EnableStorageSensors`) i karta timer resolution tylko do odczytu.
-- **Dziennik**: filtr severity + wyszukiwarka, widoczny limit 200 z N oraz akcja Wyczyść
-  wymagająca potwierdzenia.
-- **Ustawienia**: 7 kategorii (Ogólne, Język, Start i okno, Companion i sieć, Benchmarki,
-  Zaawansowane i diagnostyka, Dane aplikacji i reset). **Companion i sieć** zawiera panel diagnostyki sieci tylko
-  do odczytu: karty, bieżące resolvery (automatyczne/DHCP lub statyczne), popularni
-  dostawcy (Cloudflare, Google Public DNS, Quad9, OpenDNS) z porównaniem opóźnień
-  IPv4/IPv6/DoH. Panel wprost mówi, że niczego nie stosuje — kodu mutacji nie ma z projektu.
-  Restart oferuje zwykły restart kooperacyjny (najpierw następca, ustawienia zachowane)
-  i restart jako administrator, oba z informacją o wyniku/odmowie.
-- **Dane aplikacji i reset**: przywracanie ustawień domyślnych (biblioteka, profile, historia
-  benchmarków i sparowane urządzenia zostają zachowane) albo pełne usunięcie danych FrameHub
-  po wpisaniu `RESET`. Czyszczenie jest blokowane podczas benchmarku/sesji/odzyskiwania,
-  ostrzega o pozostałym wpisie autostartu Windows bez psucia czyszczenia, a na końcu restartuje
-  do kreatora pierwszego uruchomienia.
-
-Język: **Ustawienia > Język** (lub przełącznik w zasobniku/Ustawieniach) zapisuje
-`Language: pl|en` w `settings.json` (domyślnie `en`). Pełny słownik desktopowy to 1108 kluczy
-na język bez luk; Companion ma własny, testowany parytetowo słownik. Pliki eksportu zawsze
-używają formatu invariant i znaczników czasu UTC niezależnie od języka UI.
+Język (PL/EN) zmienisz w **Ustawieniach**. Pliki eksportu zawsze używają formatu niezależnego od
+języka i czasu UTC.
 
 ---
 

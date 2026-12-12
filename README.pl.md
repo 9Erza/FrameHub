@@ -20,26 +20,7 @@ serwer LAN Companion, konfiguracja CS2 oraz monitoring sprzętu w jednej aplikac
 </div>
 
 > [!NOTE]
-> **Wersja: v1.1.1.** Oficjalny instalator Windows znajdziesz w [GitHub Releases](https://github.com/9Erza/FrameHub/releases), gdy plik wydania będzie dostępny. Zobacz [opis wydania 1.1.0](docs/RELEASE_NOTES_1.1.0.md), [listę zmian PL](CHANGELOG.pl.md), [Changelog EN](CHANGELOG.md) i [Roadmapę](docs/ROADMAP.md).
-
-### Co nowego w 1.1.0
-
-- **Niezawodne sterowanie CPU:** autostart nie uruchamia już FrameHub i gier z obniżonym priorytetem, CPU Sets nie są zawężane przez starą maskę koligacji, a profile są nakładane ponownie, gdy gra sama zmieni ustawienia CPU.
-- **Lepsze wykrywanie gier:** GOG i Ubisoft Connect, gry Unreal Engine rozpoznawane po prawdziwym procesie, naprawa przeniesionych gier przy skanie, czystsze wyniki Steam i Epic, skanowanie w tle.
-- **Czytelniejszy interfejs:** jedna nazwa na stronę, bez powtórzeń i sprzecznych statusów, ustawienia CPU gry w Bibliotece, natywna ramka okna w Windows 11, szybsze przełączanie stron.
-
-Szczegóły i znane ograniczenia: [opis wydania 1.1.0](docs/RELEASE_NOTES_1.1.0.md), poprawki: [opis wydania 1.1.1](docs/RELEASE_NOTES_1.1.1.md); poprzednie wydanie: [opis wydania 1.0.1](docs/RELEASE_NOTES_1.0.1.md).
-
-### Co nowego w 1.0.0
-
-- **Ustawienia i sieć:** diagnostyka DNS tylko do odczytu, lista kart i resolverów oraz porównanie opóźnień IPv4/IPv6/DoH — bez automatycznej zmiany DNS.
-- **Benchmarki:** eksport porównań sesji do CSV/Markdown, czytelniejsze przyczyny blokady pomiaru i obsługa błędów zapisu.
-- **Procesy i profile:** wyszukiwanie, sortowanie i reguły, ostrzeżenia o konfliktach, naprawiony zapis przełączania profili i ochrona procesów podczas aktywnego benchmarku.
-- **Stabilność sesji i restartu:** bezpieczniejsze przywracanie procesów, kontrolowane zamykanie, restart z informacją o wyniku oraz poprawki operacji równoległych.
-- **Monitoring i diagnostyka:** opcjonalne czujniki dysków, podgląd timera Windows bez modyfikacji systemu, filtry/wyszukiwanie w Dzienniku i lepsze komunikaty błędów.
-- **Desktop i Companion:** dopracowane ścieżki obsługi, lokalizacja PL/EN, wersja mobilna i desktopowa Companion oraz spójny wygląd Frame Core.
-
-To usprawnienia istniejącego produktu, którego fundamentami pozostają Biblioteka gier, kontrola CPU Sets/Affinity, Optymalizacja sesji, benchmarki PresentMon i Companion. [Pełny opis wydania PL/EN](docs/RELEASE_NOTES_1.0.0.md) rozdziela nowości od starszych funkcji.
+> **Wersja: v1.1.1.** Oficjalny instalator Windows znajdziesz w [GitHub Releases](https://github.com/9Erza/FrameHub/releases), gdy plik wydania będzie dostępny. Lista zmian: [PL](CHANGELOG.pl.md) · [EN](CHANGELOG.md).
 
 ---
 
@@ -50,8 +31,6 @@ To usprawnienia istniejącego produktu, którego fundamentami pozostają Bibliot
 3. **Aktualizacja starszej instalacji Inno Setup:** uruchom nowy instalator bez wcześniejszego odinstalowywania. FrameHub zachowuje identyfikator instalacji (`AppId`) używany od 0.4.0, odzyskany wcześniej z 0.3.1. Inno Setup wykorzystuje poprzedni katalog instalacji. Ustawienia i biblioteka znajdują się osobno w `%APPDATA%\FrameHub`, a benchmarki w `%LOCALAPPDATA%\FrameHub\Benchmarks`.
 
 Przed aktualizacją zamknij FrameHub — instalator może poprosić o jego zamknięcie. Przy większej aktualizacji warto wcześniej zrobić kopię swoich ustawień. Instalator pobieraj z oficjalnego wydania; aplikacja nie pobiera ani nie uruchamia go automatycznie.
-
-Szczegóły zmian, wymagania i ograniczenia znajdziesz w [dwujęzycznym opisie wydania v1.1.0](docs/RELEASE_NOTES_1.1.0.md).
 
 ---
 
@@ -94,99 +73,12 @@ Projekt skupia się obecnie na:
 
 ---
 
-### Benchmarki w 1.0.0
+### Benchmarki
 
-Uruchom grę z Biblioteki gier, otwórz **Benchmarki** (albo użyj akcji **Benchmark** przy grze), wybierz czas i za każdym razem odtwórz tę samą scenę. FrameHub pokazuje średnie FPS, medianę, 1% Low, 0,1% Low, P95/P99 czasu klatki, metadane środowiska testowego (system, CPU, sterownik GPU, RAM, ekran), diagnostykę jakości, wykres zachowujący skoki, lokalną historię oraz porównania tej samej gry. Surowe klatki i podsumowania pozostają na komputerze w `%LOCALAPPDATA%\FrameHub\Benchmarks`; FrameHub nie wysyła ich do chmury i nie dodaje analityki ani kont.
-
-Pomiar wykorzystuje Intel PresentMon Shared Service/API. Oficjalny instalator PresentMon v2.5.1 MSI jest osadzony w jednym FrameHub Setup, więc użytkownik nie pobiera drugiego instalatora. PresentMon jest współdzielonym składnikiem na licencji MIT i może pozostać po usunięciu FrameHub; zobacz [informacje o składnikach zewnętrznych](docs/THIRD-PARTY-NOTICES.md).
-
-Sam FrameHub nie wstrzykuje bibliotek DLL do gier, nie odczytuje ani nie zmienia pamięci gry, nie instaluje sterownika jądra FrameHub i nie omija anti-cheat. Korzysta z udokumentowanej ścieżki usługi/API/ETW PresentMon. Zgodność zależy od gry i anti-cheat i nie jest gwarantowana dla każdego tytułu.
-
----
-
-## Funkcje
-
-### Biblioteka gier i Szybki start
-
-- Skanowanie biblioteki Steam.
-- Skanowanie Epic Games.
-- Obsługa własnych folderów z grami.
-- Ręczne dodawanie plików `.exe`.
-- Konfiguracja ustawień dla konkretnej gry.
-- Wykrywanie, czy gra jest aktualnie uruchomiona.
-- Przypisywanie profilu CPU do wybranej gry.
-- Szybki start: jednoczesne uruchamianie gry i Optymalizacji sesji jednym kliknięciem.
-- Bezpieczna obsługa gier Riot (League of Legends, VALORANT) przez oficjalne skróty.
-- Zabezpieczenia przed brakującymi plikami wykonywalnymi.
-- Filtrowanie znanych elementów pomocniczych Steam, które nie są grami.
-
-### Optymalizacja sesji i Przydział CPU
-
-- Automatyczne wykrywanie uruchomienia gry.
-- Ręczne uruchamianie sesji optymalizacji.
-- Tymczasowe wstrzymywanie wybranych aplikacji działających w tle.
-- Tymczasowy przydział rdzeni CPU dla aktywnej gry (CPU Sets i Affinity).
-- Presety topologii procesora (Wszystkie rdzenie, Tylko fizyczne, Wyczyść).
-- Bezpieczne przywracanie procesów po zakończeniu sesji.
-- Stan odzyskiwania po nieprawidłowo zakończonej sesji.
-- Walidacja procesów ograniczająca ryzyko przywrócenia niewłaściwego procesu.
-
-### Serwer LAN Companion i interfejs webowy
-
-- Lekki serwer WWW ASP.NET Core Kestrel w sieci lokalnej.
-- Bezpieczne parowanie kryptograficzne z kodami QR i tokenami sesyjnymi.
-- Szczegółowe uprawnienia odczytu i zapisu (uprawnienia scoped).
-- Strumieniowanie telemetrii sprzętowej w czasie rzeczywistym (WebSocket).
-- Kompozycja desktopowa z boczną nawigacją na szerokich ekranach; mobilna powłoka aplikacji z dolną nawigacją i obsługą safe-area.
-- Zdalny podgląd biblioteki i uruchamianie gier.
-- Zdalne sterowanie pomiarami i podgląd stanu benchmarków.
-- Karty Optymalizacji sesji i Przydziału CPU w telefonie.
-- Widok Informacje w Ustawieniach pokazuje działającą wersję produktu wraz z linkami do projektu i wsparcia.
-- Buforowanie ikon gier po stronie klienta (IndexedDB).
-
-### CPU i procesy
-
-- Obsługa CPU Sets.
-- Fallback do klasycznego Processor Affinity.
-- Zarządzanie priorytetem procesu.
-- Profile CPU dla konkretnych gier.
-- Zapisywane profile procesów.
-- Monitor profili działający w tle.
-- Przypisywanie profili do konkretnej ścieżki pliku wykonywalnego.
-- Zabezpieczenie przed przypadkowym dopasowaniem procesów o tej samej nazwie.
-- Obsługa tradycyjnych profili opartych o samą nazwę procesu.
-
-### Counter-Strike 2
-
-- Konfiguracja ustawień graficznych CS2.
-- Pomocnik edycji pliku `autoexec.cfg`.
-- Bezpieczny mechanizm tworzenia kopii zapasowych przed zapisem.
-- Unikalne, bezkolizyjne nazwy kopii zapasowych.
-- Ostrzeżenia o synchronizacji ze Steam Cloud.
-- Sprawdzanie, czy CS2 jest aktualnie uruchomiony.
-- Bezpieczna obsługa wielu profili Steam `userdata`.
-- Automatyczny wybór jedynego poprawnego profilu userdata.
-- Wymóg ręcznego wskazania profilu w przypadku wykrycia wielu kont.
-
-### Monitoring sprzętu
-
-- Lokalna telemetria CPU.
-- Lokalna telemetria GPU.
-- Monitoring wykorzystania RAM.
-- Monitoring jest w pełni opcjonalny.
-- Odczyt czujników działa tylko przy aktywnym zapotrzebowaniu (lease-controlled).
-- Automatyczne zamykanie czujników po zwolnieniu zasobu.
-
-### Integracja z systemem Windows
-
-- Interfejs w języku polskim i angielskim.
-- Logi aplikacji i historia aktywności.
-- Obsługa zasobnika systemowego (tray).
-- Minimalizowanie i zamykanie do zasobnika.
-- Konfiguracja autostartu wraz z systemem Windows.
-- Standardowy autostart w kontekście bieżącego użytkownika.
-- Opcjonalny autostart z uprawnieniami administratora.
-- Uprawnienia administratora nie są wymagane do standardowego działania.
+Pomiar czasu klatek korzysta z Intel PresentMon Shared Service/API. Przypięty MSI PresentMon 2.5.1
+jest częścią instalatora FrameHub; to współdzielony składnik (licencja MIT), który może pozostać po
+odinstalowaniu programu ([informacje o komponentach](docs/THIRD-PARTY-NOTICES.md)). Surowe dane
+zostają na tym komputerze w `%LOCALAPPDATA%\FrameHub\Benchmarks`.
 
 ---
 
@@ -254,52 +146,16 @@ Szczegółowe informacje znajdziesz w [Instrukcji użytkownika](docs/USER_GUIDE.
 
 ## Budowanie ze źródeł
 
-### Wymagania
-
-- Windows 10 lub Windows 11
-- .NET 10 SDK
-- Git
-
-Sklonuj repozytorium:
-
-```powershell
-git clone https://github.com/9Erza/FrameHub.git
-cd FrameHub
-```
-
-Przywróć zależności:
-
-```powershell
-dotnet restore .\FrameHub.slnx
-```
-
-Skompiluj projekt:
+Wymagane: Windows 10/11, .NET 10 SDK, Git.
 
 ```powershell
 dotnet build .\FrameHub.slnx
-```
-
-Uruchom testy:
-
-```powershell
 dotnet test .\FrameHub.slnx
-```
-
-Uruchom FrameHub:
-
-```powershell
 dotnet run --project .\FrameHub.App\FrameHub.App.csproj
 ```
 
-### Budowanie instalatora
-
-Zainstaluj Inno Setup 6, a następnie uruchom:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\installer\Build-Installer.ps1
-```
-
-Skrypt automatycznie przygotuje oficjalny instalator Intel PresentMon v2.5.1 MSI, zweryfikuje jego sumę kontrolną SHA-256 i osadzi go w wygenerowanym pakiecie instalacyjnym FrameHub.
+Instalator (wymaga Inno Setup 6): `installer\Build-Installer.ps1`. Szczegóły:
+[dokumentacja deweloperska](docs/DEVELOPMENT.md).
 
 ---
 

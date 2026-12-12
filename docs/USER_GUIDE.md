@@ -10,7 +10,7 @@ The installer offers **Intel PresentMon 2.5.1** as a checked-by-default optional
 
 For an existing FrameHub Inno Setup installation (including 1.0.0), **close FrameHub and run the new installer without uninstalling the old version**. The historical Inno Setup `AppId` and previous directory are reused. The user's configuration, profiles and library are kept separately under `%APPDATA%\FrameHub`; benchmark history is under `%LOCALAPPDATA%\FrameHub\Benchmarks`. The first-run wizard does not reappear for existing installations. On upgrade from 1.0.0 the PresentMon step defaults to selected (1.0.0 had no such choice); on later upgrades the previous selection is pre-selected. A backup of personal settings is recommended before a major version upgrade.
 
-See the [v1.1.1 release notes (EN/PL)](RELEASE_NOTES_1.1.1.md). The application only checks for updates and directs you to GitHub; it does not download or execute the installer automatically.
+The application only checks for updates and directs you to GitHub; it does not download or execute the installer automatically.
 
 ---
 
@@ -28,56 +28,30 @@ Use **Session Optimization** to choose what background processes may be suspende
 
 **Processes & CPU** provides direct control over running processes, allowing immediate assignment of CPU Sets, Processor Affinity, or process priority. **Profiles** manages persistent rules applied automatically by the profile watcher.
 
-For CS2, close the game before scanning, editing, or restoring config. FrameHub creates backups and will not silently choose among ambiguous Steam userdata accounts. Hardware Monitor is session-only and lease-controlled. Settings includes tray, language, logs, startup, Companion pairing, and optional elevation. Data and logs are stored under `%APPDATA%\FrameHub`.
+For CS2, close the game before scanning, editing, or restoring config. FrameHub creates backups and will not silently choose among ambiguous Steam userdata accounts. Hardware Monitor is opt-in; sensors run only while needed. Settings includes tray, language, logs, startup, Companion pairing, and optional elevation. Data and logs are stored under `%APPDATA%\FrameHub`.
 
 When CS2 config is detected in exactly one Steam userdata folder, FrameHub uses it automatically. If several valid folders exist, choose the numeric Steam userdata ID in the CS2 detail view. Until then, FrameHub blocks editable config reads and all CS2 write actions. New backups are kept separate for each resolved userdata path.
 
 ---
 
-## Redesigned interface (October 2026, Ember Signal)
+## Screens
 
-The Desktop shell keeps every module but rearranges it: a 42 px titlebar, a 224 px rail with
-grouped navigation, a two-pill Monitor/Session status strip, and a footer with session, monitor
-and PresentMon state plus `MIT · version`. The rail footer links the author (`9Erza`),
-`DobryPC.pl`, project support and About/licenses.
+- **Dashboard:** the primary action, state cards (monitor, session, benchmarks, Library), the top CPU
+  processes and recent activity.
+- **Library:** scanning, filtering, per-game CPU settings and CS2 configuration.
+- **Session:** configure → preview → start → restore; Restore stays reachable.
+- **Benchmarks:** names the specific cause when capture is blocked; history and comparison with
+  CSV/Markdown export.
+- **Processes / Profiles:** one-off changes and persistent rules; Riot and benchmark-active processes
+  are skipped.
+- **Hardware Monitor:** off, on or unavailable; sensors run only while enabled and needed.
+- **Logs:** severity filter and search.
+- **Settings → Companion & Network:** also a read-only DNS diagnostics panel that changes nothing.
+- **Settings → Application data & reset:** restore default settings (library, profiles, benchmark
+  history and paired devices are kept) or erase FrameHub data after typing `RESET`. Erase is blocked
+  during a benchmark, session or recovery.
 
-- **Dashboard** ("Panel główny" in Polish): a hero with the primary action, 4 clickable metric
-  cards (Monitor, Session, Benchmarks with an honest PresentMon state, Library), a Top-CPU
-  process preview and the last 3 activity entries. Card actions navigate (`NavigateMetricCommand`);
-  Quick Start stays unavailable while a benchmark is active or reserved.
-- **Library**: one primary split-scan button (all/launcher sources), a sources segment, an
-  X/Y ready bar, search/filter and a virtualized list; empty state offers Scan / Add folder /
-  Add executable.
-- **Session**: a 4-step wizard (configure → preview → start → restore) with sticky Restore.
-- **Benchmarks**: game → engine-cause state machine (it tells you *which* cause blocks capture:
-  no game, missing PresentMon service, no permission, hotkey unset) → configure → start;
-  History/Compare with CSV/Markdown export through a save dialog that reports write errors.
-- **Processes**: 7 columns plus a rule column (`none` / profile name), sort/filter, per-row
-  detail with CPU Sets/Affinity/Priority and topology presets; virtualization kept; Riot and
-  benchmark-active rows are skipped with a stated reason. Mutations revalidate identity first.
-- **Profiles**: creator-first flow, 0–50 rows with search, per-row enable toggle, conflict
-  warnings, validation and explicit Auto Apply consent.
-- **Hardware**: OFF / ON (lease) / UNAVAILABLE states, optional storage sensors
-  (`EnableStorageSensors`) and a read-only timer-resolution card.
-- **Logs**: severity filter + search, a visible 200-of-N cap and a Clear action that asks
-  for confirmation.
-- **Settings**: 7 categories (General, Language, Startup & Window, Companion & Network,
-  Benchmarks, Advanced & Diagnostics, Application data & reset). **Companion & Network** hosts the read-only network
-  diagnostics panel: adapters, current resolvers (automatic/DHCP or static), popular providers
-  (Cloudflare, Google Public DNS, Quad9, OpenDNS) with IPv4/IPv6/DoH latency comparison.
-  The panel states explicitly that nothing is applied — there is no mutation code by design.
-  Restart offers normal cooperative restart (successor-first, settings preserved) and
-  restart-as-administrator, both with success/timeout/refusal feedback.
-- **Application data & reset**: restore default settings (library, profiles, benchmark
-  history and paired devices are kept) or fully erase FrameHub-owned data after typing
-  `RESET`. Erase is blocked while a benchmark capture or session/recovery is active, warns
-  on a leftover Windows startup entry without failing the wipe, then restarts into the
-  first-run wizard.
-
-Language: **Settings > Language** (or the tray/Settings switch) persists `Language: pl|en`
-to `settings.json` (default `en`). The full Desktop dictionary holds 1108 keys per language
-with no gaps; Companion has its own parity-tested dictionary. Export files always use
-invariant formatting and UTC timestamps regardless of UI language.
+Change the language (EN/PL) in **Settings**. Export files always use invariant formatting and UTC.
 
 ---
 

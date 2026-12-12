@@ -6,10 +6,13 @@ file values from a local MCP review. Never average local scores into a project s
 
 ## Cloud metrics
 
-| Metric | Original baseline (job `8843212`) | Last known |
+| Metric | Original baseline (job `8843212`) | 2026-12-12 13:45 |
 |---|---:|---:|
-| Project Code Health | 8.08 | 8.34 (reported by the owner) |
-| Hotspot Code Health | 7.19 | not re-read |
+| Project Code Health | 8.08 | 8.61 (8.34 before the cleanup) |
+| Hotspot Code Health | 7.19 | not read |
+| Lines of code | | 61,260 |
+
+The 2026-12-12 values were confirmed by the owner on the CodeScene dashboard.
 
 ## Files
 

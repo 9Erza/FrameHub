@@ -24,12 +24,10 @@ on system resources. Product scope: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Start with this file, the current repository state and the task itself. Read further only as needed:
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, owners, invariants, "where do I change X".
-- [docs/architecture/SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md): per-service detail.
-- [docs/architecture/BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md): all timers and loops.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, flows, background work, "where do I change X".
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): environment, testing safety, review, handoff.
 - [docs/BENCHMARKING.md](docs/BENCHMARKING.md): capture, PresentMon, statistics, storage.
-- [docs/BACKLOG.md](docs/BACKLOG.md) and [docs/CODEHEALTH.md](docs/CODEHEALTH.md): open work.
+- [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/CODEHEALTH.md](docs/CODEHEALTH.md): open work.
 
 Always inspect the existing implementation and its tests before writing code.
 
@@ -81,7 +79,7 @@ native mutation: find the existing owner and extend it.**
 - **Hardware:** one backend; sensors open only while `HardwareMonitorEnabled` is true and a consumer
   holds a lease. **PresentMon:** one live owner, preempted by benchmark capture.
 - **CS2 config:** validate paths and reparse points, back up before writing, roll back on failure.
-- **Background work:** no uncatalogued timer or loop; update `BACKGROUND-WORK.md` with the code.
+- **Background work:** no uncatalogued timer or loop; update the table in `ARCHITECTURE.md` with the code.
 
 ## 5. The owner's computer
 
@@ -156,7 +154,7 @@ options or mark `TBD`. When documents conflict, verify against code and fix the 
 - One fact has one canonical place. Update an existing document before adding one.
 - No per-session reports, transcripts, logs or terminal dumps in the repository. Finished work lives
   in git history and pull requests.
-- Open work goes to `docs/BACKLOG.md`; plans go to `docs/ROADMAP.md` and nowhere else.
+- Open work and plans go to `docs/ROADMAP.md` and nowhere else.
 - Update documentation in the same change as the code. Keep this file short and free of dates,
   scores and PR status.
 - Public, user and release documentation stays in EN and PL; code and agent rules in English.
