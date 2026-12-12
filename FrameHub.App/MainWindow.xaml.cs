@@ -608,6 +608,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Restored before the successor starts: it must not load a journal this instance is about to clear.
+        if (ViewModel?.Runtime.SessionOptimizationCoordinator is { OwnsActiveSession: true } sessions)
+        {
+            sessions.StopSessionAsync().GetAwaiter().GetResult();
+        }
+
         string[] forwarded = SettingsService.BuildRestartForwardedArgs(
             Environment.GetCommandLineArgs().Skip(1));
         SettingsService.RestartResult result = settingsService.TryStartSuccessorProcess(forwarded);

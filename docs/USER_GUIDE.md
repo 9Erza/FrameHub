@@ -24,7 +24,7 @@ Upgrades never show the wizard. You can reopen it any time from **Settings → A
 
 On first launch, scan the **Library**. Add custom folders or a manual executable if a launcher scan misses a game. Select an item to save its CPU profile; **Save** persists a rule, while **Optimize/Apply** attempts to change currently running matching processes. You can also use **Quick Start** on the Dashboard to launch a game and apply Session Optimization in one action.
 
-Use **Session Optimization** to choose what background processes may be suspended while gaming, preview the candidate list, and run an automatic or manual session. FrameHub records suspended processes and restores them safely upon session completion or recovery; it does not terminate them.
+Use **Session Optimization** to choose what background processes may be suspended while gaming, preview the candidate list, and run an automatic or manual session. FrameHub records suspended processes and restores them safely upon session completion or recovery; it does not terminate them. Exiting or restarting FrameHub restores an active session first. If FrameHub was closed abnormally, it cannot tell whether a process is still suspended and asks you to close the listed processes yourself.
 
 **Processes & CPU** provides direct control over running processes, allowing immediate assignment of CPU Sets, Processor Affinity, or process priority. **Profiles** manages persistent rules applied automatically by the profile watcher.
 

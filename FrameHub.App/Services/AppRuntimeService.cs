@@ -1271,6 +1271,21 @@ public sealed class AppRuntimeService : IDisposable, IBenchmarkRuntimeContext
         return await ShutdownCoreAsync(budget, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Drains the session coordinator, which restores what this run changed.</summary>
+    private async Task<bool> ShutdownSessionCoordinatorAsync(TimeSpan remaining)
+    {
+        TimeSpan coordinatorBudget = remaining < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : remaining;
+        bool stopped = await SessionOptimizationCoordinator
+            .ShutdownAsync(coordinatorBudget, restoreOwnedChanges: true)
+            .ConfigureAwait(false);
+        if (!stopped)
+        {
+            LoggerService.Instance.Warn("Session Optimization shutdown timed out; synchronization resources will be released when the active operation exits.");
+        }
+
+        return stopped;
+    }
+
     private async Task<bool> ShutdownCoreAsync(TimeSpan budget, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -1300,21 +1315,12 @@ public sealed class AppRuntimeService : IDisposable, IBenchmarkRuntimeContext
                 TelemetryProvider.Dispose();
                 LiveTelemetryService.Dispose();
                 ActiveGameMonitor.Dispose();
+                // Stopped here and disposed after the session coordinator, which needs a lease from it
+                // to restore its changes.
+                await BenchmarkCoordinator.StopAsync(cancellationToken).ConfigureAwait(false);
+
+                bool sessionCoordinatorStopped = await ShutdownSessionCoordinatorAsync(Remaining()).ConfigureAwait(false);
                 BenchmarkCoordinator.Dispose();
-
-                TimeSpan coordinatorBudget = Remaining();
-                if (coordinatorBudget < TimeSpan.FromSeconds(1))
-                {
-                    coordinatorBudget = TimeSpan.FromSeconds(1);
-                }
-
-                bool sessionCoordinatorStopped = await SessionOptimizationCoordinator
-                    .ShutdownAsync(coordinatorBudget)
-                    .ConfigureAwait(false);
-                if (!sessionCoordinatorStopped)
-                {
-                    LoggerService.Instance.Warn("Session Optimization shutdown timed out; synchronization resources will be released when the active operation exits.");
-                }
 
                 using var stopCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 TimeSpan stopRemaining = Remaining();

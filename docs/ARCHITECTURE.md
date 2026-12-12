@@ -26,6 +26,10 @@ Shutdown has one end-to-end budget (`MainWindow` → `ShellViewModel.ShutdownAsy
 restart starts a verified successor process (whitelisted `--tray` / `--minimized` only), then runs
 the same graceful shutdown.
 
+Exit and restart first restore the session this run started and any temporary active-game CPU or
+priority override; the next run could not prove it owns those changes. A journal loaded from an
+earlier run (crash) is never restored without the user.
+
 ## Process observation and mutation
 
 - Non-destructive consumers call `ProcessObservationSnapshotProvider.GetSnapshotAsync`. A snapshot is

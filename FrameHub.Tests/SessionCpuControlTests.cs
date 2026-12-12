@@ -588,6 +588,21 @@ public sealed class SessionCpuCoordinatorTests
     }
 
     [TestMethod]
+    public async Task Exit_RestoresTheTemporaryCpuSelectionAndPriority()
+    {
+        _monitor.Snapshot = Snapshot(pid: 4242);
+        SessionOptimizationCoordinator coordinator = CreateCoordinator();
+        Guid token = coordinator.GetSessionCpuState().SessionToken!.Value;
+        Assert.IsTrue(coordinator.ApplySessionCpuOverride(token, OptimizationMode.CpuSets, 0x03).Success);
+        Assert.IsTrue(coordinator.ApplySessionPriorityOverride(token, ProcessPriorityClass.AboveNormal).Success);
+
+        Assert.IsTrue(await coordinator.ShutdownAsync(restoreOwnedChanges: true));
+
+        Assert.AreEqual(0xFF, _backend.AppliedCalls[^1].Selection.Mask);
+        Assert.AreEqual(ProcessPriorityClass.Normal, _backend.CurrentPriority);
+    }
+
+    [TestMethod]
     public void ApplySessionPriorityOverride_UsesIdentityAwareBackendMethods()
     {
         _monitor.Snapshot = Snapshot(pid: 4242);

@@ -24,7 +24,7 @@ Aktualizacje nigdy nie pokazują kreatora. Możesz go otworzyć w każdej chwili
 
 Po pierwszym uruchomieniu przeskanuj **Bibliotekę**. Dodaj folder lub plik EXE ręcznie, jeśli launcher nie wykrył gry. Zapis profilu utrwala regułę; **Optymalizuj/Zastosuj** próbuje zmienić pasujące, uruchomione procesy. Możesz także użyć funkcji **Szybki start** na Panelu głównym, aby uruchomić grę i zastosować Optymalizację sesji jednym kliknięciem.
 
-W **Optymalizacji sesji** wybierasz procesy w tle do wstrzymania, sprawdzasz podgląd i uruchamiasz sesję ręcznie albo automatycznie. FrameHub zapisuje wstrzymane procesy i wznawia je bezpiecznie przy zakończeniu lub odzyskiwaniu — nie kończy ich działania.
+W **Optymalizacji sesji** wybierasz procesy w tle do wstrzymania, sprawdzasz podgląd i uruchamiasz sesję ręcznie albo automatycznie. FrameHub zapisuje wstrzymane procesy i wznawia je bezpiecznie przy zakończeniu lub odzyskiwaniu — nie kończy ich działania. Zamknięcie lub ponowne uruchomienie FrameHub najpierw przywraca aktywną sesję. Jeśli FrameHub został zamknięty nieprawidłowo, nie wie, czy proces jest nadal wstrzymany, i prosi o ręczne zamknięcie wskazanych procesów.
 
 Moduł **Procesy i CPU** służy do bezpośredniego sterowania działającymi procesami (CPU Sets, Processor Affinity, priorytet). **Profile** zarządzają trwałymi ustawieniami stosowanymi automatycznie przez monitor profili.
 

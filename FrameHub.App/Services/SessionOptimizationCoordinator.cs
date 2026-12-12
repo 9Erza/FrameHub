@@ -705,63 +705,69 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
 
         try
         {
-            // Non-queuing gate: reject concurrent start/restore immediately
-            if (!_mutationGate.Wait(0))
-            {
-                return new SessionOptimizationRestoreResult
-                {
-                    Success = false,
-                    ErrorCode = "operation_in_progress",
-                    Message = "Another session optimization operation is in progress."
-                };
-            }
-
-            IDisposable? benchmarkLease = null;
-            try
-            {
-                if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease))
-                {
-                    return BenchmarkActiveRestoreResult();
-                }
-
-                EndSessionPriorityOverride();
-
-                var currentSession = ActiveSession;
-                if (currentSession?.IsActive != true)
-                {
-                    return new SessionOptimizationRestoreResult
-                    {
-                        Success = false,
-                        ErrorCode = "not_active",
-                        Message = "No active session optimization session to restore."
-                    };
-                }
-
-                return RestoreStateCore(currentSession, SessionRecoveryPhase.Restoring);
-            }
-            catch (OperationCanceledException) when (_shutdownCts.IsCancellationRequested)
-            {
-                return CoordinatorStoppingRestoreResult();
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Failed to restore session optimization: {ex.Message}", ex);
-                return new SessionOptimizationRestoreResult
-                {
-                    Success = false,
-                    ErrorCode = "restore_failed",
-                    Message = "Session optimization could not be restored."
-                };
-            }
-            finally
-            {
-                benchmarkLease?.Dispose();
-                _mutationGate.Release();
-            }
+            return RestoreActiveSession();
         }
         finally
         {
             ExitOperation();
+        }
+    }
+
+    /// <summary>The restore envelope: non-queuing mutation gate, then benchmark arbitration.</summary>
+    private SessionOptimizationRestoreResult RestoreActiveSession()
+    {
+        // Non-queuing gate: reject concurrent start/restore immediately
+        if (!_mutationGate.Wait(0))
+        {
+            return new SessionOptimizationRestoreResult
+            {
+                Success = false,
+                ErrorCode = "operation_in_progress",
+                Message = "Another session optimization operation is in progress."
+            };
+        }
+
+        IDisposable? benchmarkLease = null;
+        try
+        {
+            if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease))
+            {
+                return BenchmarkActiveRestoreResult();
+            }
+
+            EndSessionPriorityOverride();
+
+            var currentSession = ActiveSession;
+            if (currentSession?.IsActive != true)
+            {
+                return new SessionOptimizationRestoreResult
+                {
+                    Success = false,
+                    ErrorCode = "not_active",
+                    Message = "No active session optimization session to restore."
+                };
+            }
+
+            return RestoreStateCore(currentSession, SessionRecoveryPhase.Restoring);
+        }
+        catch (OperationCanceledException) when (_shutdownCts.IsCancellationRequested)
+        {
+            return CoordinatorStoppingRestoreResult();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Failed to restore session optimization: {ex.Message}", ex);
+            return new SessionOptimizationRestoreResult
+            {
+                Success = false,
+                ErrorCode = "restore_failed",
+                Message = "Session optimization could not be restored."
+            };
+        }
+        finally
+        {
+            benchmarkLease?.Dispose();
+            _mutationGate.Release();
         }
     }
 
@@ -1372,7 +1378,8 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
         }
     }
 
-    public async Task<bool> ShutdownAsync(TimeSpan? timeout = null)
+    /// <param name="restoreOwnedChanges">True when the application is going away for good.</param>
+    public async Task<bool> ShutdownAsync(TimeSpan? timeout = null, bool restoreOwnedChanges = false)
     {
         Task drainTask;
         lock (_lifecycleLock)
@@ -1405,6 +1412,7 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
             return false;
         }
 
+        if (restoreOwnedChanges) RestoreOwnedChanges();
         DisposeSynchronizationPrimitives();
         return true;
     }

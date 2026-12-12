@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Exiting or restarting FrameHub restores an active optimization session and temporary CPU overrides.
+  Before, the suspended processes stayed frozen and the next run could not resume them.
+- A Stop arriving just as a benchmark finished no longer leaves FrameHub refusing every optimization.
+
 ### Changed
 
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,

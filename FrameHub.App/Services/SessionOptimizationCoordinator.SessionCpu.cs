@@ -397,6 +397,21 @@ public sealed partial class SessionOptimizationCoordinator
         }
     }
 
+    /// <summary>Puts the captured CPU selection back while the same game instance is still running.</summary>
+    private void EndSessionSelectionOverride()
+    {
+        lock (_sessionCpuLock)
+        {
+            if (_sessionCpuState is not { Override: not null, Baseline: { } baseline } state) return;
+            if (_sessionCpuBackend?.ResolveFreshIdentity(state.Identity) is null) return;
+
+            if (_sessionCpuBackend.ApplySelection(state.Identity, baseline).StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+            {
+                state.Override = null;
+            }
+        }
+    }
+
     /// <summary>
     /// Restores the baseline only while the process still carries the overriding priority. The
     /// backend revalidates identity. Returns false when there was no override to consider.
