@@ -59,6 +59,25 @@ test('icons are fetched once and the oldest URL is revoked when the cache is ful
     assert.equal(page.revokedUrls.length, 1);
 });
 
+test('two renders racing for one icon keep a single object URL', async () => {
+    const page = loadPage({ credential: 'valid' });
+    page.on('GET /api/v1/library/g1/icon', reply(200, {}));
+
+    await page.run("Promise.all([1, 2].map(() => loadCardIcon('g1', document.createElement('div'))))");
+
+    assert.equal(page.revokedUrls.length, 1);
+    assert.equal(page.run('iconUrlCache.size'), 1);
+});
+
+test('background app names are rendered as text', async () => {
+    const page = loadPage({ credential: 'valid' });
+    page.on('GET /api/v1/background-apps', reply(200, [{ id: 'app', displayName: '<b>Chat</b>' }]));
+
+    await page.run('fetchBackgroundApps()');
+
+    assert.equal(page.el('background-apps-list').find('library-card-title')[0].textContent, '<b>Chat</b>');
+});
+
 test('a background app operation cannot be started twice', async () => {
     const page = loadPage({ credential: 'valid' });
     page.on('GET /api/v1/background-apps', reply(200, [{ id: 'app', displayName: 'Chat', isRunning: true, canStop: true }]));

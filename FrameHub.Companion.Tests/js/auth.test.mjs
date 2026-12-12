@@ -50,7 +50,9 @@ const calls = {
     'fetchSessionCpuState()': 'GET /api/v1/session-optimization/cpu',
     'fetchTelemetryOnce()': 'GET /api/v1/telemetry',
     'initTelemetryConnection()': 'POST /api/v1/telemetry/ws-ticket',
-    'handleToggleHardwareMonitor(true)': 'POST /api/v1/telemetry/hardware-monitor'
+    'handleToggleHardwareMonitor(true)': 'POST /api/v1/telemetry/hardware-monitor',
+    "controlBackgroundApp({ id: 'a' }, 'stop', document.createElement('button'), document.createElement('div'))":
+        'POST /api/v1/background-apps/a/stop'
 };
 
 for (const [call, route] of Object.entries(calls)) {
@@ -66,6 +68,15 @@ for (const [call, route] of Object.entries(calls)) {
         });
     }
 }
+
+test('an expired credential found by the library asks to pair again, also in Polish', async () => {
+    const page = loadPage({ credential: 'valid', local: { companion_language: 'pl' } });
+    page.on('GET /api/v1/library', reply(401, null));
+
+    await page.run('fetchLibraryItems()');
+
+    assert.equal(page.el('auth-status-text').textContent, page.t('auth.required'));
+});
 
 test('pairing stores the credential, sends it afterwards and unlocks the app', async () => {
     const page = loadPage();
