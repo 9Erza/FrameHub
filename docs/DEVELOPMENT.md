@@ -27,6 +27,29 @@ history because a test resolves the pinned public SHA.
 - A hanging run: find the test with `dotnet test --blame-hang`, and stop only your own `testhost`.
 - The opt-in `DevCapture` UI test (`CaptureLiveShell`) opens real windows and is skipped by default.
 
+## UI guidelines
+
+FrameHub is an operating tool: the current task, real system state and recovery actions lead. Copy no
+other product's branding, and show an unavailable measurement as a state, never as a made-up value.
+
+- `FrameHub.App/Themes/Colors.xaml` and `Typography.xaml` are authoritative for values; shared styles
+  are in `Themes/Controls.xaml`, high contrast in `HighContrast.xaml`. Segoe UI for text, Consolas for
+  data and logs, existing spacing tokens.
+- Tables keep a finite scrolling viewport and column minimums; lists stay virtualized.
+- Keep focus distinct from selection, pair color with text for state, no decorative motion or blur.
+- Put the primary action first; inspectors open beside a list on wide windows and below on compact
+  ones.
+- A change to visuals needs rendered-screen and accessibility checks, not only token edits.
+- Processes (one-off changes), Profiles (persistent rules), Session (temporary background suspension)
+  and Game CPU Assignment (temporary active-game scheduling) stay distinct concepts.
+
+Terms shared by `LocalizationService.cs` and `wwwroot/js/i18n.js`: Dashboard = Panel główny,
+Library = Biblioteka, Session Optimization = Optymalizacja sesji, Processes & CPU = Procesy i CPU,
+Profiles = Profile, Hardware Monitor = Monitor sprzętu, Logs = Dziennik, Settings = Ustawienia,
+Quick Start = Szybki start, Apply now = Zastosuj, Restore = Przywróć. `Supporter` is a proper name.
+UI numbers and times follow the active culture; CSV/Markdown export is always `InvariantCulture` with
+UTC `yyyy-MM-ddTHH:mm:ssZ`.
+
 ## Review
 
 | Severity | Meaning | Action |
