@@ -78,12 +78,7 @@ public sealed class BenchmarkEnvironmentProvider : IBenchmarkEnvironmentProvider
                 return null;
             }),
             TotalMemoryBytes = TryField(nameof(BenchmarkEnvironmentSnapshot.TotalMemoryBytes), () =>
-            {
-                var status = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
-                return NativeMethods.GlobalMemoryStatusEx(ref status) && status.ullTotalPhys > 0
-                    ? status.ullTotalPhys
-                    : (ulong?)null;
-            }),
+                Helpers.NativeMethods.TryGetPhysicalMemory(out ulong total, out _) ? total : (ulong?)null),
             DisplayWidth = displayMode?.Width,
             DisplayHeight = displayMode?.Height,
             DisplayRefreshRateHz = displayMode?.RefreshRateHz
@@ -121,19 +116,6 @@ public sealed class BenchmarkEnvironmentProvider : IBenchmarkEnvironmentProvider
     {
         public const int ENUM_CURRENT_SETTINGS = -1;
 
-        [StructLayout(LayoutKind.Sequential)]
-        public struct MEMORYSTATUSEX
-        {
-            public uint dwLength;
-            public uint dwMemoryLoad;
-            public ulong ullTotalPhys;
-            public ulong ullAvailPhys;
-            public ulong ullTotalPageFile;
-            public ulong ullAvailPageFile;
-            public ulong ullTotalVirtual;
-            public ulong ullAvailVirtual;
-            public ulong ullAvailExtendedVirtual;
-        }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         public struct DEVMODE
@@ -171,10 +153,6 @@ public sealed class BenchmarkEnvironmentProvider : IBenchmarkEnvironmentProvider
             public int dmPanningWidth;
             public int dmPanningHeight;
         }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         [return: MarshalAs(UnmanagedType.Bool)]

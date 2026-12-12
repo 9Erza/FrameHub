@@ -8,7 +8,6 @@
 
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
-    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.5" />
     <PackageReference Include="System.Management" Version="10.0.5" />
   </ItemGroup>
 

@@ -1,7 +1,7 @@
+using FrameHub.Core.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Management;
 using LibreHardwareMonitor.Hardware;
 using FrameHub.Core.Logging;
 
@@ -158,30 +158,13 @@ namespace FrameHub.Core.Services
         {
             if (metrics.RamUsagePct != 0 && metrics.RamUsedGB != 0) return;
 
-            try
-            {
-                using var availableCounter = new System.Diagnostics.PerformanceCounter("Memory", "Available MBytes");
-                double availableMB = availableCounter.NextValue();
+            if (!NativeMethods.TryGetPhysicalMemory(out ulong totalBytes, out ulong availableBytes)) return;
 
-                using var searcher = new ManagementObjectSearcher("SELECT TotalVisibleMemorySize FROM Win32_OperatingSystem");
-                double totalMB = 0;
-                foreach (var item in searcher.Get())
-                {
-                    totalMB = Convert.ToDouble(item["TotalVisibleMemorySize"]) / 1024;
-                }
-
-                if (totalMB > 0)
-                {
-                    double usedMB = totalMB - availableMB;
-                    metrics.RamAvailableGB = Math.Round(availableMB / 1024.0, 1);
-                    metrics.RamUsedGB = Math.Round(usedMB / 1024.0, 1);
-                    metrics.RamUsagePct = Math.Round((usedMB / totalMB) * 100, 1);
-                }
-            }
-            catch
-            {
-                // Ignore fallback errors to prevent application crashes.
-            }
+            const double BytesPerGigabyte = 1024d * 1024d * 1024d;
+            double usedBytes = totalBytes - availableBytes;
+            metrics.RamAvailableGB = Math.Round(availableBytes / BytesPerGigabyte, 1);
+            metrics.RamUsedGB = Math.Round(usedBytes / BytesPerGigabyte, 1);
+            metrics.RamUsagePct = Math.Round(usedBytes / totalBytes * 100, 1);
         }
 
         private void DisposeComputer()
