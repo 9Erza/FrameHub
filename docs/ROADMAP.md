@@ -37,7 +37,7 @@ Common jobs the interface must make clear:
 | Library and Session workflows | Not started | Shorter Session flow: choose, review affected processes, confirm; Restore always reachable |
 | Advanced tools and Companion clarity | Not started | State target, effect, persistence and reversal next to each action |
 | Presentation maintainability | In progress | See [CODEHEALTH.md](CODEHEALTH.md) |
-| Measured optimization | Not started | Needs the baseline |
+| Measured optimization | In progress | Synthetic timings on a development machine: Library running-state projection 1.2 ms for 2,000 items against 350 processes (no index needed); raw capture files are streamed. History listing takes about 0.26 s at 1,000 sessions and is read on every Companion history request |
 | Release readiness | Not started | Clean-machine install, upgrade, data preservation, uninstall |
 
 ### Open owner decisions
@@ -65,7 +65,6 @@ Verify an item against the code before acting on it.
 | Priority | Item | Note |
 |---|---|---|
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
-| P2 | Library running-state projection is O(processes × targets) | Index by name/path only if measured |
 | P3 | Benchmark test temp cleanup can hit a transient `raw-frames.json` lock | Shared bounded-retry temp scope if it recurs |
 
 ## Known limitations
