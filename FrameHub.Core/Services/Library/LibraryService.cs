@@ -24,9 +24,8 @@ public sealed class LibraryService
     {
         try
         {
-            string? json = AtomicFileService.ReadAllTextWithBackup(_filePath);
-            if (string.IsNullOrWhiteSpace(json)) return new List<LibraryItem>();
-            var items = JsonSerializer.Deserialize<List<LibraryItem>>(json) ?? new List<LibraryItem>();
+            var items = AtomicFileService.ReadWithBackup(_filePath, json => JsonSerializer.Deserialize<List<LibraryItem>>(json))
+                ?? new List<LibraryItem>();
             return Sanitize(items);
         }
         catch (Exception ex)
