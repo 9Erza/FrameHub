@@ -62,9 +62,9 @@ Common jobs the interface must make clear:
 
 Check in this order; each PR states the steps.
 
-1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. Owner decision first: a session
-   then no longer survives either. Until it merges, exiting with an active session leaves processes
-   suspended.
+1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. The owner accepted that a session
+   survives neither; the real-system check remains. Until it merges, exiting with an active session
+   leaves processes suspended.
 2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
 3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
 4. [#102](https://github.com/9Erza/FrameHub/pull/102): Esc closes the dialogs and About has a close button.
