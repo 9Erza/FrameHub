@@ -455,6 +455,22 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         };
     }
 
+    private static readonly Dictionary<string, string> GamingErrorTextKeys = new(StringComparer.Ordinal)
+    {
+        ["no_candidates"] = "Dashboard.Gaming.Result.NoCandidates",
+        ["not_launchable"] = "Dashboard.Gaming.Error.NotLaunchable",
+        ["executable_missing"] = "Library.ExecutableMissing",
+        ["launch_failed"] = "Library.LaunchFailed",
+        ["benchmark_active"] = "Dashboard.Gaming.Error.BenchmarkActive",
+        ["launch_in_progress"] = "Dashboard.Gaming.Error.LaunchInProgress",
+        ["operation_in_progress"] = "Dashboard.Gaming.Error.Busy",
+        ["already_active"] = "Dashboard.Gaming.Error.AlreadyActive",
+        ["state_persist_failed"] = "Dashboard.Gaming.Error.SessionFailed",
+        ["apply_failed"] = "Dashboard.Gaming.Error.SessionFailed",
+        ["coordinator_stopping"] = "Dashboard.Gaming.Error.SessionFailed",
+        ["no_game"] = "Dashboard.Gaming.Error.SessionFailed",
+    };
+
     private string BuildGamingStatusMessage(GamingQuickActionResult result, LibraryItem game)
     {
         string gameName = string.IsNullOrWhiteSpace(game.DisplayName)
@@ -472,56 +488,68 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
             ? string.Format(_localization.T("Dashboard.Gaming.Result.LaunchedOnly"), gameName) + " "
             : string.Empty;
 
-        string sessionPart = result.ErrorCode switch
-        {
-            "no_candidates" => _localization.T("Dashboard.Gaming.Result.NoCandidates"),
-            "not_launchable" => _localization.T("Dashboard.Gaming.Error.NotLaunchable"),
-            "executable_missing" => _localization.T("Library.ExecutableMissing"),
-            "launch_failed" => _localization.T("Library.LaunchFailed"),
-            "benchmark_active" => _localization.T("Dashboard.Gaming.Error.BenchmarkActive"),
-            "launch_in_progress" => _localization.T("Dashboard.Gaming.Error.LaunchInProgress"),
-            "operation_in_progress" => _localization.T("Dashboard.Gaming.Error.Busy"),
-            "already_active" => _localization.T("Dashboard.Gaming.Error.AlreadyActive"),
-            "state_persist_failed" or "apply_failed" or "coordinator_stopping" or "no_game" => _localization.T("Dashboard.Gaming.Error.SessionFailed"),
-            _ => _localization.T("Dashboard.Gaming.Error.Generic")
-        };
+        string sessionPart = _localization.T(result.ErrorCode is { } code && GamingErrorTextKeys.TryGetValue(code, out string? key)
+            ? key
+            : "Dashboard.Gaming.Error.Generic");
 
         return launchPart + sessionPart;
     }
 
     public void RefreshTexts()
     {
+        var snapshot = CaptureDashboardSnapshot();
+        RefreshLatestBenchmark();
+        RefreshStatusTexts(snapshot);
+        RebuildMetrics(snapshot);
+
+        foreach (string property in LocalizedProperties)
+        {
+            OnPropertyChanged(property);
+        }
+    }
+
+    private DashboardSnapshot CaptureDashboardSnapshot()
+    {
         SessionOptimizationSettings sessionSettings = _sessionSettingsService.Load();
         ActiveSessionState? activeSession = _sessionStateService.Load();
-        bool isSessionActive = activeSession?.IsActive == true;
-        int enabledProfiles = _runtime.Profiles.Count(p => p.IsEnabled);
-        int totalProfiles = _runtime.Profiles.Count;
-        int autoGames = sessionSettings.AutoEnabledGameIds.Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        int libraryGames = _libraryService.LoadItems().Count;
+        return new DashboardSnapshot(
+            activeSession,
+            sessionSettings.AutoModeEnabled,
+            sessionSettings.AutoEnabledGameIds.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            _runtime.Profiles.Count(p => p.IsEnabled),
+            _runtime.Profiles.Count,
+            _libraryService.LoadItems().Count);
+    }
+
+    private void RefreshLatestBenchmark()
+    {
         BenchmarkHistoryEntry? latestBenchmark = _benchmarkStorage.EnumerateSessions().Sessions
             .FirstOrDefault(entry => entry.Metadata.Status == BenchmarkSessionStatus.Completed && entry.Summary?.PrimaryPresentedMetrics is not null);
         LatestBenchmarkGame = latestBenchmark?.Metadata.Game.DisplayName ?? _localization.T("Dashboard.Benchmark.Empty");
         LatestBenchmarkResult = latestBenchmark?.Summary?.PrimaryPresentedMetrics is { } metrics
             ? string.Format(_localization.UiCulture, _localization.T("Dashboard.Benchmark.Result"), metrics.AverageFps, metrics.OnePercentLowFps, latestBenchmark.Metadata.StartUtc.ToLocalTime())
             : _localization.T("Dashboard.Benchmark.EmptyDetail");
+    }
 
-        SessionStateValue = isSessionActive
+    private void RefreshStatusTexts(DashboardSnapshot snapshot)
+    {
+        SessionStateValue = snapshot.IsSessionActive
             ? _localization.T("Dashboard.SessionState.ValueActive")
             : _localization.T("Dashboard.SessionState.ValueInactive");
 
-        SessionStateDetail = isSessionActive
+        SessionStateDetail = snapshot.IsSessionActive
             ? string.Format(
                 _localization.T("Dashboard.SessionState.DetailActive"),
-                string.IsNullOrWhiteSpace(activeSession?.GameName) ? _localization.T("Dashboard.UnknownGame") : activeSession!.GameName,
-                activeSession?.SuspendedProcesses.Count ?? 0)
+                string.IsNullOrWhiteSpace(snapshot.ActiveSession?.GameName) ? _localization.T("Dashboard.UnknownGame") : snapshot.ActiveSession!.GameName,
+                snapshot.ActiveSession?.SuspendedProcesses.Count ?? 0)
             : _localization.T("Dashboard.SessionState.DetailInactive");
 
-        SessionAutomationText = sessionSettings.AutoModeEnabled
-            ? string.Format(_localization.T("Dashboard.SessionAutomation.Enabled"), autoGames)
+        SessionAutomationText = snapshot.AutoModeEnabled
+            ? string.Format(_localization.T("Dashboard.SessionAutomation.Enabled"), snapshot.AutoGames)
             : _localization.T("Dashboard.SessionAutomation.Disabled");
 
         ProfileMonitorText = _runtime.IsProfileWatcherActive
-            ? string.Format(_localization.T("Dashboard.ProfileMonitor.Active"), enabledProfiles)
+            ? string.Format(_localization.T("Dashboard.ProfileMonitor.Active"), snapshot.EnabledProfiles)
             : _localization.T("Dashboard.ProfileMonitor.Disabled");
 
         LastProfileText = string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile)
@@ -531,97 +559,122 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         LoggingText = _runtime.Settings.LogEnabled
             ? _localization.T("Dashboard.Logging.Enabled")
             : _localization.T("Dashboard.Logging.Disabled");
+    }
 
+    private void RebuildMetrics(DashboardSnapshot snapshot)
+    {
         Metrics.Clear();
-        Metrics.Add(new MetricCardViewModel
-        {
-            Title = _localization.T("Metric.BackgroundWatcher.Title"),
-            Value = !_runtime.IsProfileWatcherActive ? _localization.T("Metric.BackgroundWatcher.ValueOff")
-                : enabledProfiles > 0 ? _localization.T("Metric.BackgroundWatcher.ValueActive") : _localization.T("Metric.BackgroundWatcher.ValueIdle"),
-            Detail = string.Format(_localization.T("Metric.BackgroundWatcher.Detail"), enabledProfiles, totalProfiles),
-            Accent = _runtime.IsProfileWatcherActive && enabledProfiles > 0 ? "#48C998" : MutedAccent,
-            TargetKey = "Profiles"
-        });
-        Metrics.Add(new MetricCardViewModel
-        {
-            Title = _localization.T("Metric.SessionOptimization.Title"),
-            Value = isSessionActive ? _localization.T("Metric.SessionOptimization.ValueActive") : _localization.T("Metric.SessionOptimization.ValueReady"),
-            Detail = sessionSettings.AutoModeEnabled
-                ? string.Format(_localization.T("Metric.SessionOptimization.DetailAuto"), autoGames)
-                : _localization.T("Metric.SessionOptimization.DetailManual"),
-            // Amber is the action colour; an inactive session is a neutral state, not a warning.
-            Accent = isSessionActive ? "#48C998" : MutedAccent,
-            TargetKey = "Session"
-        });
-        Metrics.Add(new MetricCardViewModel
-        {
-            Title = _localization.T("Metric.Profiles.Title"),
-            Value = totalProfiles.ToString(_localization.UiCulture),
-            Detail = string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile) ? _localization.T("Metric.Profiles.Detail") : _runtime.LastAppliedProfile,
-            Accent = totalProfiles > 0 ? "#7FA8D9" : MutedAccent,
-            TargetKey = "Profiles"
-        });
-        Metrics.Add(new MetricCardViewModel
-        {
-            Title = _localization.T("Dashboard.LibraryMetric.Title"),
-            Value = libraryGames.ToString(_localization.UiCulture),
-            Detail = _localization.T("Dashboard.LibraryMetric.Detail"),
-            Accent = libraryGames > 0 ? "#7FA8D9" : MutedAccent,
-            TargetKey = "Library"
-        });
+        Metrics.Add(CreateWatcherMetric(snapshot));
+        Metrics.Add(CreateSessionMetric(snapshot));
+        Metrics.Add(CreateProfilesMetric(snapshot));
+        Metrics.Add(CreateLibraryMetric(snapshot));
+    }
 
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Subtitle));
-        OnPropertyChanged(nameof(FoundationPlanTitle));
-        OnPropertyChanged(nameof(FoundationPlanDescription));
-        OnPropertyChanged(nameof(RecentActivityTitle));
-        OnPropertyChanged(nameof(RecentActivityLiveText));
-        OnPropertyChanged(nameof(MainStatusTitle));
-        OnPropertyChanged(nameof(MainStatusDescription));
-        OnPropertyChanged(nameof(ActiveModulesTitle));
-        OnPropertyChanged(nameof(SystemOverviewTitle));
-        OnPropertyChanged(nameof(ActiveModulesDescription));
-        OnPropertyChanged(nameof(SessionStateTitle));
-        OnPropertyChanged(nameof(SessionStateValue));
-        OnPropertyChanged(nameof(SessionStateDetail));
-        OnPropertyChanged(nameof(SessionAutomationText));
-        OnPropertyChanged(nameof(ProfileMonitorText));
-        OnPropertyChanged(nameof(LastProfileText));
-        OnPropertyChanged(nameof(LoggingText));
-        OnPropertyChanged(nameof(ProfileMonitorTitle));
-        OnPropertyChanged(nameof(SessionOptimizationTitle));
-        OnPropertyChanged(nameof(LastProfileTitle));
-        OnPropertyChanged(nameof(LoggingTitle));
-        OnPropertyChanged(nameof(LatestBenchmarkTitle));
-        OnPropertyChanged(nameof(LatestBenchmarkGame));
-        OnPropertyChanged(nameof(LatestBenchmarkResult));
-        OnPropertyChanged(nameof(OpenBenchmarksText));
-        OnPropertyChanged(nameof(BenchmarkEngineBadgeText));
-        OnPropertyChanged(nameof(HeroScanLibraryText));
-        OnPropertyChanged(nameof(HeroHowItWorksText));
-        OnPropertyChanged(nameof(HeroNoGamesDetail));
-        OnPropertyChanged(nameof(OpenLibraryText));
-        OnPropertyChanged(nameof(ConfigureSessionText));
-        OnPropertyChanged(nameof(TopProcessesTitle));
-        OnPropertyChanged(nameof(TopProcessesHint));
-        OnPropertyChanged(nameof(TopProcessesEmpty));
-        OnPropertyChanged(nameof(TopProcessesOpenText));
-        OnPropertyChanged(nameof(OpenLogsText));
-        OnPropertyChanged(nameof(OpenEngineLogText));
-        OnPropertyChanged(nameof(OpenActivityLogText));
-        OnPropertyChanged(nameof(RecentActivityCountText));
-        OnPropertyChanged(nameof(IsLiveActive));
-        OnPropertyChanged(nameof(ActivityLiveBadgeText));
-        OnPropertyChanged(nameof(GamingTitle));
-        OnPropertyChanged(nameof(GamingDescription));
-        OnPropertyChanged(nameof(GamingGameSelectorLabel));
-        OnPropertyChanged(nameof(GamingEmptyText));
-        OnPropertyChanged(nameof(StartGamingModeText));
-        OnPropertyChanged(nameof(GamingRunningText));
-        OnPropertyChanged(nameof(GamingActiveText));
-        OnPropertyChanged(nameof(GamingRestoreText));
-        OnPropertyChanged(nameof(GamingModeDetail));
-        OnPropertyChanged(nameof(ShowGamingSelector));
+    private MetricCardViewModel CreateWatcherMetric(DashboardSnapshot snapshot) => new()
+    {
+        Title = _localization.T("Metric.BackgroundWatcher.Title"),
+        Value = !_runtime.IsProfileWatcherActive ? _localization.T("Metric.BackgroundWatcher.ValueOff")
+            : snapshot.EnabledProfiles > 0 ? _localization.T("Metric.BackgroundWatcher.ValueActive") : _localization.T("Metric.BackgroundWatcher.ValueIdle"),
+        Detail = string.Format(_localization.T("Metric.BackgroundWatcher.Detail"), snapshot.EnabledProfiles, snapshot.TotalProfiles),
+        Accent = _runtime.IsProfileWatcherActive && snapshot.EnabledProfiles > 0 ? "#48C998" : MutedAccent,
+        TargetKey = "Profiles"
+    };
+
+    private MetricCardViewModel CreateSessionMetric(DashboardSnapshot snapshot) => new()
+    {
+        Title = _localization.T("Metric.SessionOptimization.Title"),
+        Value = snapshot.IsSessionActive ? _localization.T("Metric.SessionOptimization.ValueActive") : _localization.T("Metric.SessionOptimization.ValueReady"),
+        Detail = snapshot.AutoModeEnabled
+            ? string.Format(_localization.T("Metric.SessionOptimization.DetailAuto"), snapshot.AutoGames)
+            : _localization.T("Metric.SessionOptimization.DetailManual"),
+        // Amber is the action colour; an inactive session is a neutral state, not a warning.
+        Accent = snapshot.IsSessionActive ? "#48C998" : MutedAccent,
+        TargetKey = "Session"
+    };
+
+    private MetricCardViewModel CreateProfilesMetric(DashboardSnapshot snapshot) => new()
+    {
+        Title = _localization.T("Metric.Profiles.Title"),
+        Value = snapshot.TotalProfiles.ToString(_localization.UiCulture),
+        Detail = string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile) ? _localization.T("Metric.Profiles.Detail") : _runtime.LastAppliedProfile,
+        Accent = snapshot.TotalProfiles > 0 ? "#7FA8D9" : MutedAccent,
+        TargetKey = "Profiles"
+    };
+
+    private MetricCardViewModel CreateLibraryMetric(DashboardSnapshot snapshot) => new()
+    {
+        Title = _localization.T("Dashboard.LibraryMetric.Title"),
+        Value = snapshot.LibraryGames.ToString(_localization.UiCulture),
+        Detail = _localization.T("Dashboard.LibraryMetric.Detail"),
+        Accent = snapshot.LibraryGames > 0 ? "#7FA8D9" : MutedAccent,
+        TargetKey = "Library"
+    };
+
+    private static readonly string[] LocalizedProperties =
+    {
+        nameof(Title),
+        nameof(Subtitle),
+        nameof(FoundationPlanTitle),
+        nameof(FoundationPlanDescription),
+        nameof(RecentActivityTitle),
+        nameof(RecentActivityLiveText),
+        nameof(MainStatusTitle),
+        nameof(MainStatusDescription),
+        nameof(ActiveModulesTitle),
+        nameof(SystemOverviewTitle),
+        nameof(ActiveModulesDescription),
+        nameof(SessionStateTitle),
+        nameof(SessionStateValue),
+        nameof(SessionStateDetail),
+        nameof(SessionAutomationText),
+        nameof(ProfileMonitorText),
+        nameof(LastProfileText),
+        nameof(LoggingText),
+        nameof(ProfileMonitorTitle),
+        nameof(SessionOptimizationTitle),
+        nameof(LastProfileTitle),
+        nameof(LoggingTitle),
+        nameof(LatestBenchmarkTitle),
+        nameof(LatestBenchmarkGame),
+        nameof(LatestBenchmarkResult),
+        nameof(OpenBenchmarksText),
+        nameof(BenchmarkEngineBadgeText),
+        nameof(HeroScanLibraryText),
+        nameof(HeroHowItWorksText),
+        nameof(HeroNoGamesDetail),
+        nameof(OpenLibraryText),
+        nameof(ConfigureSessionText),
+        nameof(TopProcessesTitle),
+        nameof(TopProcessesHint),
+        nameof(TopProcessesEmpty),
+        nameof(TopProcessesOpenText),
+        nameof(OpenLogsText),
+        nameof(OpenEngineLogText),
+        nameof(OpenActivityLogText),
+        nameof(RecentActivityCountText),
+        nameof(IsLiveActive),
+        nameof(ActivityLiveBadgeText),
+        nameof(GamingTitle),
+        nameof(GamingDescription),
+        nameof(GamingGameSelectorLabel),
+        nameof(GamingEmptyText),
+        nameof(StartGamingModeText),
+        nameof(GamingRunningText),
+        nameof(GamingActiveText),
+        nameof(GamingRestoreText),
+        nameof(GamingModeDetail),
+        nameof(ShowGamingSelector),
+    };
+
+    private sealed record DashboardSnapshot(
+        ActiveSessionState? ActiveSession,
+        bool AutoModeEnabled,
+        int AutoGames,
+        int EnabledProfiles,
+        int TotalProfiles,
+        int LibraryGames)
+    {
+        public bool IsSessionActive => ActiveSession?.IsActive == true;
     }
 
     public void Dispose()
