@@ -508,39 +508,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     /// and unusable in tests. When no live dispatcher exists the update is applied inline
     /// (documented graceful degradation, same as <c>BenchmarkViewModel</c>).
     /// </summary>
-    private void DispatchIfRequired(Action action)
-    {
-        Dispatcher? target = null;
-        if (_uiDispatcher.Thread.IsAlive && !_uiDispatcher.HasShutdownStarted && !_uiDispatcher.HasShutdownFinished)
-        {
-            target = _uiDispatcher;
-        }
-        else if (System.Windows.Application.Current?.Dispatcher is { } appDispatcher)
-        {
-            target = appDispatcher;
-        }
-
-        if (target is null || target.CheckAccess())
-        {
-            action();
-            return;
-        }
-
-        if (target.Thread.IsAlive && !target.HasShutdownStarted && !target.HasShutdownFinished)
-        {
-            try
-            {
-                target.BeginInvoke(action);
-                return;
-            }
-            catch (InvalidOperationException)
-            {
-                // Dispatcher was shut down or unavailable during invoke.
-            }
-        }
-
-        action();
-    }
+    private void DispatchIfRequired(Action action) => UiThreadDispatch.Post(action, _uiDispatcher);
 
     private void MigrateSessionSettingsForSafeSuspend()
     {
