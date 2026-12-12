@@ -80,7 +80,7 @@ public class StartupApplyCoordinatorTests
 
     private sealed class TestLogger : ILogger
     {
-        public ILogLevel LogLevel { get; set; } = FrameHub.Core.Logging.LogLevel.Info;
+        public LogLevel LogLevel { get; set; } = FrameHub.Core.Logging.LogLevel.Info;
         public void Debug(string message) { }
         public void Info(string message) { }
         public void Warn(string message) { }
