@@ -223,16 +223,16 @@ public sealed partial class Cs2OptimizationService
         if (change.Key.Equals("cs2.resolution", StringComparison.OrdinalIgnoreCase))
         {
             ValidateResolutionValue(value);
-            ApplyResolutionValue(value, replacements);
+            Cs2VideoSettings.WriteResolution(value, replacements);
         }
         else if (change.Key.Equals("cs2.display_mode", StringComparison.OrdinalIgnoreCase))
         {
             ValidateDisplayModeValue(value);
-            ApplyDisplayModeValue(value, replacements);
+            Cs2VideoSettings.WriteDisplayMode(value, replacements);
         }
         else if (change.Key.Equals("cs2.msaa_mode", StringComparison.OrdinalIgnoreCase))
         {
-            ApplyMsaaModeValue(value, replacements);
+            Cs2VideoSettings.WriteMsaaMode(value, replacements);
         }
         else if (!change.Key.StartsWith("cs2.", StringComparison.OrdinalIgnoreCase))
         {
