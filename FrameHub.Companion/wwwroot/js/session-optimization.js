@@ -75,7 +75,8 @@
 
         try {
             const resp = await fetch(action.url, { method: 'POST', headers: getAuthHeaders() });
-            showSessionOutcome(resp, await readJsonOrNull(resp), action.codes);
+            const outcome = commandOutcome(resp, await readJsonOrNull(resp), action.codes.done, action.codes.failed);
+            showOptFeedback(uiText('optimization.' + outcome.code, outcome.code), outcome.success);
             setTimeout(fetchOptimizationState, 1000);
         } catch (_) {
             showOptFeedback(uiText(...action.failed), false);
@@ -83,12 +84,6 @@
             button.disabled = false;
             button.textContent = origText;
         }
-    }
-
-    function showSessionOutcome(resp, data, codes) {
-        const code = data && data.errorCode ? data.errorCode : (!resp.ok ? codes.failed : codes.done);
-        const isSuccess = data && typeof data.success === 'boolean' ? data.success : resp.ok;
-        showOptFeedback(uiText('optimization.' + code, code), isSuccess);
     }
 
     function showOptFeedback(msg, isSuccess) {

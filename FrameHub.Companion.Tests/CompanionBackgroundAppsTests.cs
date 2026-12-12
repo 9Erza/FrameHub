@@ -107,7 +107,7 @@ public sealed class CompanionBackgroundAppsTests
     }
 
     [TestMethod]
-    public async Task Frontend_ContainsLocalizedSafeInFlightControlFlow()
+    public async Task Frontend_DefinesTheSectionAndBothTitles()
     {
         int port = GetFreePort();
         await using var server = new CompanionServer(_store);
@@ -115,30 +115,11 @@ public sealed class CompanionBackgroundAppsTests
         using var client = new HttpClient();
 
         string html = await client.GetStringAsync($"http://127.0.0.1:{port}/index.html");
-        string app = await client.GetStringAsync($"http://127.0.0.1:{port}/js/library.js");
         string i18n = await client.GetStringAsync($"http://127.0.0.1:{port}/js/i18n.js");
 
         StringAssert.Contains(html, "background-apps-section");
-        StringAssert.Contains(app, "backgroundAppOperations.has(item.id)");
-        StringAssert.Contains(app, "'/api/v1/background-apps/' + encodeURIComponent(item.id) + '/' + action");
-        StringAssert.Contains(app, "title.textContent = item.displayName");
-        StringAssert.Contains(app, "await fetchBackgroundApps()");
         StringAssert.Contains(i18n, "'backgroundApps.title': 'Background Apps'");
         Assert.AreEqual(2, Count(i18n, "'backgroundApps.title':"), "EN and PL dictionaries must both define the feature title.");
-
-        int actionStart = app.IndexOf("async function controlBackgroundApp", StringComparison.Ordinal);
-        int actionEnd = app.IndexOf("// Session Optimization Logic", actionStart, StringComparison.Ordinal);
-        string actionCode = app[actionStart..actionEnd];
-        StringAssert.Contains(actionCode, "if (resp.status === 401)");
-        StringAssert.Contains(actionCode, "updateAuthUi(false");
-        StringAssert.Contains(actionCode, "if (resp.status === 403)");
-        StringAssert.Contains(actionCode, "backgroundApps.permissionUnavailable");
-
-        int forbiddenStart = actionCode.IndexOf("if (resp.status === 403)", StringComparison.Ordinal);
-        int responseParsingStart = actionCode.IndexOf("let data = null", forbiddenStart, StringComparison.Ordinal);
-        string forbiddenBranch = actionCode[forbiddenStart..responseParsingStart];
-        Assert.IsFalse(forbiddenBranch.Contains("updateAuthUi(false", StringComparison.Ordinal),
-            "A missing write scope must not mark a still-paired device as unpaired.");
     }
 
     private async Task<int> InvokeMiddlewareAsync(

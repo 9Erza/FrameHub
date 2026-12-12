@@ -82,6 +82,13 @@
         }
     }
 
+    /** The server's verdict on a command, falling back to the HTTP status. */
+    function commandOutcome(resp, data, doneCode, failedCode) {
+        const code = data && data.errorCode ? data.errorCode : (resp.ok ? doneCode : failedCode);
+        const success = data && typeof data.success === 'boolean' ? data.success : resp.ok;
+        return { code: code, success: success };
+    }
+
     // Helper: Safe Error Message
     function getFriendlyErrorMessage(err, defaultMsg) {
         if (err && err.message) {
