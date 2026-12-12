@@ -715,6 +715,40 @@ public sealed class BenchmarkCaptureCoordinatorTests
     }
 
     [TestMethod]
+    public async Task Stop_WhenCancellationCompletesTheCaptureSynchronously_StaysCancelled()
+    {
+        var storage = new BenchmarkStorageService(_tempDir);
+        var backend = new InlineCancellationBackend();
+        var coordinator = new BenchmarkCaptureCoordinator(storage, () => backend, new TestFakeIdentityProvider());
+
+        BenchmarkCaptureStartHandle handle = coordinator.TryStartCapture(CreateSampleRequest());
+        Assert.IsTrue(handle.Start());
+        await backend.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(200); // let the pipeline attach its continuation, so Cancel() runs it inline
+
+        await coordinator.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.AreEqual(CoordinatorStatus.Cancelled, (await handle.CompletionTask!).Status);
+        Assert.AreEqual(CoordinatorState.Cancelled, coordinator.CurrentState.State);
+        Assert.IsTrue(coordinator.TryAcquireExternalMutation(out IDisposable? lease), "A stopped capture must release arbitration.");
+        lease!.Dispose();
+    }
+
+    /// <summary>Completes on the thread that cancels, as timers and native waits may.</summary>
+    private sealed class InlineCancellationBackend : IBenchmarkCaptureBackend
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<BenchmarkCaptureResult> CaptureAsync(BenchmarkSession session, CancellationToken cancellationToken = default)
+        {
+            var completion = new TaskCompletionSource<BenchmarkCaptureResult>();
+            cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+            Started.TrySetResult();
+            return completion.Task;
+        }
+    }
+
+    [TestMethod]
     public async Task ThrowingWaitingSubscriber_DoesNotBlockWorkerOrLaterSubscribers()
     {
         var storage = new BenchmarkStorageService(_tempDir);
