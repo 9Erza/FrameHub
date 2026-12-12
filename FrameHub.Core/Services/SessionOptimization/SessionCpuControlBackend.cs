@@ -42,8 +42,11 @@ public interface ISessionCpuControlBackend
 
     SessionCpuSelection? GetCurrentSelection(int processId);
 
-    /// <summary>Returns the existing ProcessService result string ("OK…" on success).</summary>
-    string ApplySelection(int processId, SessionCpuSelection selection);
+    /// <summary>
+    /// Returns the existing ProcessService result string ("OK…" on success). The write happens
+    /// only while the expected instance is held open, so it cannot reach a recycled PID.
+    /// </summary>
+    string ApplySelection(BenchmarkProcessIdentity expectedIdentity, SessionCpuSelection selection);
 
     ProcessPriorityClass? GetCurrentPriority(int processId);
 
@@ -163,8 +166,14 @@ public sealed class SessionCpuControlBackend : ISessionCpuControlBackend
         return success && mask != 0 ? new SessionCpuSelection(mode, mask) : null;
     }
 
-    public string ApplySelection(int processId, SessionCpuSelection selection) =>
-        _processService.ApplyCoreOptimization(processId, selection.Mask, selection.Mode, _cpuSetMapProvider());
+    public string ApplySelection(BenchmarkProcessIdentity expectedIdentity, SessionCpuSelection selection)
+    {
+        using IDisposable? pin = _processService.PinProcess(
+            new ProcessInstanceKey(expectedIdentity.ProcessId, expectedIdentity.StartTimeUtc));
+        return pin is null
+            ? "ERR_TARGET_CHANGED"
+            : _processService.ApplyCoreOptimization(expectedIdentity.ProcessId, selection.Mask, selection.Mode, _cpuSetMapProvider());
+    }
 
     public ProcessPriorityClass? GetCurrentPriority(int processId) =>
         _processService.GetPriority(processId);

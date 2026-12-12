@@ -752,9 +752,9 @@ public sealed class SessionCpuCoordinatorTests
 
         public SessionCpuSelection? GetCurrentSelection(int processId) => CurrentSelection;
 
-        public string ApplySelection(int processId, SessionCpuSelection selection)
+        public string ApplySelection(BenchmarkProcessIdentity expectedIdentity, SessionCpuSelection selection)
         {
-            AppliedCalls.Add((processId, selection));
+            AppliedCalls.Add((expectedIdentity.ProcessId, selection));
             OperationOrder.Add("apply");
             return "OK_AFFINITY";
         }
@@ -1048,7 +1048,7 @@ public sealed class SessionCpuPermissionAndPresentationTests
 
         public SessionCpuSelection? GetCurrentSelection(int processId) => CurrentSelection;
 
-        public string ApplySelection(int processId, SessionCpuSelection selection) => "OK_AFFINITY";
+        public string ApplySelection(BenchmarkProcessIdentity expectedIdentity, SessionCpuSelection selection) => "OK_AFFINITY";
 
         public ProcessPriorityClass? GetCurrentPriority(int processId) => CurrentPriority;
 

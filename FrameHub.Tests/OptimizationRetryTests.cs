@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using FrameHub.Core.Models;
+using FrameHub.Core.Models.Benchmarking;
 using FrameHub.Core.Services;
+using FrameHub.Core.Services.SessionOptimization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace FrameHub.Tests;
@@ -111,6 +113,36 @@ public sealed class OptimizationRetryTests
 
         Assert.AreEqual(0, batch.Total);
         Assert.AreEqual(0, native.CoreCalls + native.PriorityCalls);
+    }
+
+    [TestMethod]
+    public void SessionCpuSelection_IsWrittenWhileTheExpectedInstanceIsPinned()
+    {
+        var native = new RecordingProcessService();
+
+        string applied = ApplySessionSelection(native);
+
+        Assert.AreEqual("OK_AFFINITY", applied);
+        Assert.AreEqual(1, native.WritesWhilePinned);
+        Assert.AreEqual(0, native.OpenPins, "The pin is released after the write.");
+    }
+
+    [TestMethod]
+    public void SessionCpuSelection_IsRefusedWhenTheInstanceCannotBePinned()
+    {
+        var native = new RecordingProcessService { PinSucceeds = false };
+
+        string applied = ApplySessionSelection(native);
+
+        Assert.AreEqual("ERR_TARGET_CHANGED", applied);
+        Assert.AreEqual(0, native.CoreCalls);
+    }
+
+    private static string ApplySessionSelection(ProcessService native)
+    {
+        var backend = new SessionCpuControlBackend(() => [], () => new Dictionary<int, uint>(), native);
+        var identity = new BenchmarkProcessIdentity { ProcessId = 4321, ProcessName = "game", StartTimeUtc = DateTime.UtcNow };
+        return backend.ApplySelection(identity, new SessionCpuSelection(OptimizationMode.Affinity, 1));
     }
 
     [TestMethod]

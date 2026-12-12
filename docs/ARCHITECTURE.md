@@ -61,7 +61,7 @@ The only remote scheduling mutation, and deliberately narrow:
   `ActiveGameMonitor`, only through the coordinator, only for the current session, through the
   `ISessionCpuControlBackend` boundary;
 - requests carry an opaque session token and a mode/processor selection, never a PID, path, name or
-  priority; identity is revalidated before every mutation;
+  priority; identity is revalidated before every mutation and the process stays pinned for the write;
 - overrides live in memory, never modify profiles or Library items, are dropped when the session ends
   or changes, and restore re-applies the captured baseline;
 - require `read:optimization-cpu` / `write:optimization-cpu`; writes are authenticated on loopback;

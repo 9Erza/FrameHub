@@ -202,7 +202,7 @@ public sealed partial class SessionOptimizationCoordinator
             }
         }
 
-        string applied = backend.ApplySelection(snapshot.Process.ProcessId, selection);
+        string applied = backend.ApplySelection(snapshot.Process, selection);
         if (!applied.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
         {
             _logger.Warn($"Session CPU override failed for '{snapshot.LibraryItem.DisplayName}': {applied}");
@@ -238,7 +238,7 @@ public sealed partial class SessionOptimizationCoordinator
 
             if (backend.ResolveFreshIdentity(snapshot.Process) is null) return Refused(SessionCpuOutcome.TargetLost);
 
-            string applied = backend.ApplySelection(snapshot.Process.ProcessId, baseline);
+            string applied = backend.ApplySelection(snapshot.Process, baseline);
             if (!applied.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
             {
                 _logger.Warn($"Session CPU restore failed for '{snapshot.LibraryItem.DisplayName}': {applied}");
