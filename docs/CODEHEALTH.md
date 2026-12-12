@@ -39,13 +39,15 @@ Local values. Each needs behavior tests first; the JavaScript files have only a 
 | `wwwroot/js/benchmarks.js` | 5.95 |
 | `SessionOptimizationCoordinator.cs` | 6.07 |
 | `wwwroot/js/library.js` | 6.82 |
-| `CompanionAuthMiddleware.cs` | 6.93 |
 | `ProcessService.cs` | 6.96 |
 | `LivePerformanceTelemetryService.cs` | 7.25 |
 | `BenchmarkCaptureCoordinator.cs` | 7.70 |
 | `ProcessSuspendService.cs` | 7.97 |
 
 `Cs2OptimizationService.cs` (6.32 when last measured) stays on the list.
+
+`CompanionAuthMiddleware.cs` left the queue: 6.93 to 9.38 locally. Its route policy is one rule table,
+pinned by `CompanionAuthMiddlewareTests`.
 
 ## Rules learned
 
@@ -54,6 +56,4 @@ Local values. Each needs behavior tests first; the JavaScript files have only a 
 
 ## Resume point
 
-`CompanionAuthMiddleware`: the repeated authenticate-and-check-scope blocks can become one table of
-endpoint rules. Keep default-deny, loopback-only anonymous reads and authenticated writes, and cover
-every route with a test before changing it.
+Take the next file from the queue and cover its behavior with tests before changing it.
