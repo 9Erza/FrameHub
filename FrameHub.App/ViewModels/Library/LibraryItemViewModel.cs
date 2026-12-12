@@ -49,7 +49,6 @@ public sealed class LibraryItemViewModel : ViewModelBase
                 : _localization.T("Library.Status.NotRunning");
     public string SetupText => IsReady ? _localization.T("Library.Status.Ready") : _localization.T("Library.Status.NeedsSetup");
     public bool IsExecutableMissing => !string.IsNullOrWhiteSpace(Item.ExecutablePath) && !File.Exists(Item.LaunchPath ?? Item.ExecutablePath);
-    public string ExeMissingText => _localization.T("Library.ExeMissingBadge");
 
     // An entry whose game file is gone is not ready: it used to count towards "N/N ready" while
     // the same row said "Game file not found".

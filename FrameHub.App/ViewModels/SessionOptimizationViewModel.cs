@@ -375,8 +375,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     public string RestoreFooterHint => IsSessionActive || IsRecoveryPending
         ? _localization.T("Session.Footer.RestoreReady")
         : _localization.T("Session.Footer.RestoreIdle");
-    public string StepsTitle => _localization.T("Session.Steps.Title");
-    public string StepStartText => _localization.T("Session.Steps.Start");
     public string StartNeedsGameText => _localization.T("Session.Start.NeedsGame");
     public bool StartNeedsGameVisible => !HasSelectedGame && IsIdle;
     public string SessionStateDisplay => IsRecoveryPending

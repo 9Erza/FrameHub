@@ -214,7 +214,7 @@ public sealed class OverhaulCScreenshots
             runtime.Activity.Add(new ActivityItemViewModel { Time = "10:00", Message = string.Format(localization.T("Library.ProfileApplied"), "cs2"), Level = "Info" });
             runtime.Activity.Add(new ActivityItemViewModel { Time = "10:01", Message = string.Format(localization.T("Activity.ProfileNoProcess"), "cs2"), Level = "Warn" });
             runtime.Activity.Add(new ActivityItemViewModel { Time = "10:02", Message = string.Format(localization.T("Activity.MonitorError"), "device lost"), Level = "Error" });
-            runtime.Activity.Add(new ActivityItemViewModel { Time = "10:03", Message = localization.T("Library.Ready"), Level = "Info" });
+            runtime.Activity.Add(new ActivityItemViewModel { Time = "10:03", Message = localization.T("Library.Title"), Level = "Info" });
             vm.RefreshTexts();
             Shoot(language, "08-logs", new LogsView { DataContext = vm });
         }

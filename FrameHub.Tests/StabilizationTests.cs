@@ -186,20 +186,6 @@ public sealed class ProcessScannerIsolationTests
 [TestClass]
 public sealed class Cs2BackupTests
 {
-    [TestMethod]
-    public void EqualTimestamps_ProduceDifferentBackupDirectories()
-    {
-        string root = Path.Combine(Path.GetTempPath(), "FrameHubTests", Guid.NewGuid().ToString("N"));
-        try
-        {
-            var now = new DateTime(2026, 1, 1, 1, 2, 3, 4);
-            string first = Cs2OptimizationService.CreateUniqueBackupDirectory(root, now);
-            string second = Cs2OptimizationService.CreateUniqueBackupDirectory(root, now);
-            Assert.AreNotEqual(first, second);
-            Assert.IsTrue(Directory.Exists(first)); Assert.IsTrue(Directory.Exists(second));
-        }
-        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
-    }
 }
 
 [TestClass]

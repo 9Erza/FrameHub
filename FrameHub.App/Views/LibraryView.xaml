@@ -32,22 +32,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- FH-100-002: scoped separator for the scan menu; same dark card, no system gutter. -->
-        <Style x:Key="LibraryScanSeparator" TargetType="Separator">
-            <Setter Property="Background" Value="{StaticResource BrushBorderSubtle}" />
-            <Setter Property="Margin" Value="12,6" />
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Separator">
-                        <Border Background="{TemplateBinding Background}"
-                                Height="{TemplateBinding Height}"
-                                Margin="{TemplateBinding Margin}"
-                                SnapsToDevicePixels="True" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="LibraryScanMenuItem" TargetType="MenuItem">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />

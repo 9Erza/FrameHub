@@ -43,7 +43,6 @@ public sealed class BenchmarkHistoryItemViewModel
     public string StatusText => _localization.T($"Benchmark.Status.{Entry.Metadata.Status}");
     public string AverageFpsText => Format(Entry.Summary?.PrimaryPresentedMetrics?.AverageFps, "0.0");
     public string OnePercentLowText => Format(Entry.Summary?.PrimaryPresentedMetrics?.OnePercentLowFps, "0.0");
-    public string DurationText => Format(Entry.Summary?.AnalyzedDurationSeconds ?? Entry.Metadata.CaptureDurationSeconds, "0.0") + " s";
     public string QualityText => Entry.Summary is null ? "—" : _localization.T($"Benchmark.Quality.{Entry.Summary.Quality.Level}");
     public string SummaryText => $"{_localization.T("Benchmark.Metric.average_fps")} {AverageFpsText} · 1% {OnePercentLowText} · {QualityText}";
     public BenchmarkQualityLevel? QualityLevel => Entry.Summary?.Quality.Level;
@@ -51,7 +50,6 @@ public sealed class BenchmarkHistoryItemViewModel
     public string OneLowLabel => _localization.T("Benchmark.Metric.one_percent_low");
     public string ComparisonDisplayText => $"{GameName} — {DateText} — {AverageLabel} {AverageFpsText} FPS";
     public string CpuProfileText => string.IsNullOrWhiteSpace(Entry.Metadata.ActiveCpuProfileName) ? _localization.T("Benchmark.Context.NoProfile") : Entry.Metadata.ActiveCpuProfileName!;
-    public string SessionOptimizationText => Entry.Metadata.SessionOptimizationActive == true ? _localization.T("Benchmark.Context.Active") : Entry.Metadata.SessionOptimizationActive == false ? _localization.T("Benchmark.Context.Inactive") : _localization.T("Benchmark.Unavailable");
     public bool IsCompleted => Entry.Metadata.Status == BenchmarkSessionStatus.Completed && Entry.Summary is not null;
     private CultureInfo Culture => CultureInfo.GetCultureInfo(_localization.CurrentLanguage == "pl" ? "pl-PL" : "en-US");
     private string Format(double? value, string format) => value is double number && double.IsFinite(number) ? number.ToString(format, Culture) : "—";

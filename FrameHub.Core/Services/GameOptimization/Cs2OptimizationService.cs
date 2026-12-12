@@ -275,17 +275,6 @@ public sealed partial class Cs2OptimizationService
         return normalized.Replace("\n", Environment.NewLine).TrimEnd() + Environment.NewLine;
     }
 
-    public static string CreateUniqueBackupDirectory(string root, DateTime timestamp, string suffix = "")
-    {
-        Directory.CreateDirectory(root);
-        string stem = timestamp.ToString("yyyyMMdd_HHmmss_fff") + suffix;
-        string candidate = Path.Combine(root, stem);
-        int counter = 1;
-        while (Directory.Exists(candidate)) candidate = Path.Combine(root, $"{stem}_{counter++}");
-        Directory.CreateDirectory(candidate);
-        return candidate;
-    }
-
 
     private Cs2ConfigPaths DetectConfigPaths(LibraryItem item, SteamUserdataAccountCandidate? account)
     {
