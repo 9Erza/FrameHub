@@ -17,7 +17,7 @@ on system resources. Product scope: [docs/ROADMAP.md](docs/ROADMAP.md).
 | `FrameHub.Companion` | HTTP/WebSocket host, auth, DTOs, `wwwroot` frontend |
 | `FrameHub.Tests`, `FrameHub.Companion.Tests` | Regression suites |
 | `installer/` | Inno Setup installer and PresentMon prerequisite scripts |
-| `supporter/` | Supporter edition manifest ([rules](docs/supporter/EDITION-INTEGRATION.md)) |
+| `supporter/` | Supporter edition manifest ([rules](docs/ROADMAP.md#supporter-edition)) |
 
 ## 2. What to read
 

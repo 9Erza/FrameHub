@@ -126,10 +126,7 @@ public sealed class SupporterEditionTests
         Assert.IsTrue(File.Exists(license) && new FileInfo(license).Length > 0, "MIT LICENSE must ship.");
         string notices = Path.Combine(RepoRoot, "docs", "THIRD-PARTY-NOTICES.md");
         Assert.IsTrue(File.Exists(notices) && new FileInfo(notices).Length > 0,
-            "Third-party notices must ship.");
-        string about = File.ReadAllText(Path.Combine(RepoRoot, "docs", "supporter", "EDITION-INTEGRATION.md"));
-        Assert.IsTrue(about.Contains("single source of truth", StringComparison.OrdinalIgnoreCase));
-    }
+            "Third-party notices must ship.");    }
 
     private static string PinnedSha()
     {
