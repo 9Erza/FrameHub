@@ -148,7 +148,7 @@ public sealed class AppRuntimeService : IDisposable, IBenchmarkRuntimeContext
     public SessionOptimizationCoordinator SessionOptimizationCoordinator { get; }
     public AppSessionOptimizationProvider SessionOptimizationProvider { get; }
     public AppCompanionHardwareMonitoringProvider HardwareMonitoringProvider { get; }
-    public IGamingQuickActionService GamingQuickActions { get; }
+    public GamingQuickActionService GamingQuickActions { get; }
 
     /// <summary>
     /// True while the first-run setup wizard must be shown: fresh installations

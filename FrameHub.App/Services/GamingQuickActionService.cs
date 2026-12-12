@@ -17,12 +17,6 @@ public sealed record GamingQuickActionResult
     public string Message { get; init; } = string.Empty;
 }
 
-public interface IGamingQuickActionService
-{
-    Task<GamingQuickActionResult> StartGamingModeAsync(LibraryItem? item, CancellationToken cancellationToken = default);
-    Task<SessionOptimizationRestoreResult> StopGamingModeAsync(CancellationToken cancellationToken = default);
-}
-
 /// <summary>
 /// Stateless Desktop orchestration boundary for the Dashboard Gaming Mode quick action.
 /// Composes existing authorities only: trusted launch via <see cref="IAppLibraryLaunchService"/>,
@@ -30,7 +24,7 @@ public interface IGamingQuickActionService
 /// <see cref="SessionOptimizationCoordinator"/> (which owns benchmark arbitration), and
 /// non-destructive already-running discovery via <see cref="ProcessScannerService"/>.
 /// </summary>
-public sealed class GamingQuickActionService : IGamingQuickActionService
+public sealed class GamingQuickActionService
 {
     private readonly ProcessScannerService _processScanner;
     private readonly IBenchmarkCaptureCoordinator _benchmarkCoordinator;

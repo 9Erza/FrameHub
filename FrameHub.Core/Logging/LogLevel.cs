@@ -3,15 +3,15 @@ namespace FrameHub.Core.Logging
     /// <summary>
     /// Log levels ordered from most verbose to most severe.
     /// </summary>
-    public class LogLevel : ILogLevel
+    public sealed class LogLevel
     {
         private static readonly string[] EnglishNames = { "Debug", "Info", "Warn", "Error", "Fatal" };
 
-        public static readonly ILogLevel Debug = new LogLevel(0, EnglishNames[0]);
-        public static readonly ILogLevel Info = new LogLevel(1, EnglishNames[1]);
-        public static readonly ILogLevel Warn = new LogLevel(2, EnglishNames[2]);
-        public static readonly ILogLevel Error = new LogLevel(3, EnglishNames[3]);
-        public static readonly ILogLevel Fatal = new LogLevel(4, EnglishNames[4]);
+        public static readonly LogLevel Debug = new LogLevel(0, EnglishNames[0]);
+        public static readonly LogLevel Info = new LogLevel(1, EnglishNames[1]);
+        public static readonly LogLevel Warn = new LogLevel(2, EnglishNames[2]);
+        public static readonly LogLevel Error = new LogLevel(3, EnglishNames[3]);
+        public static readonly LogLevel Fatal = new LogLevel(4, EnglishNames[4]);
 
         private LogLevel(int level, string name)
         {
@@ -26,9 +26,9 @@ namespace FrameHub.Core.Logging
         /// Returns true when an incoming log message should be written for the current minimum level.
         /// Example: current Info allows Info/Warn/Error/Fatal but blocks Debug.
         /// </summary>
-        public bool IsEnabled(ILogLevel other) => other.Level >= Level;
+        public bool IsEnabled(LogLevel other) => other.Level >= Level;
 
-        public static ILogLevel FromValue(int value)
+        public static LogLevel FromValue(int value)
         {
             return value switch
             {

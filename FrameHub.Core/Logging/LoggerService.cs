@@ -8,7 +8,7 @@ namespace FrameHub.Core.Logging
     public class LoggerConfiguration
     {
         public bool IsEnabled { get; set; } = true;
-        public ILogLevel LogLevel { get; set; } = FrameHub.Core.Logging.LogLevel.Info;
+        public LogLevel LogLevel { get; set; } = FrameHub.Core.Logging.LogLevel.Info;
         public string LogFilePath { get; set; } = AppPaths.GetUserDataFilePath("FrameHub.log");
         public bool EnableConsoleOutput { get; set; } = false;
         public string DateFormat { get; set; } = "yyyy-MM-dd HH:mm:ss";
@@ -22,7 +22,7 @@ namespace FrameHub.Core.Logging
 
         public ConsoleWriter(LoggerConfiguration config) => _config = config;
 
-        public void Write(ILogLevel level, string message, Exception? ex = null)
+        public void Write(LogLevel level, string message, Exception? ex = null)
         {
             if (_disposed || !_config.EnableConsoleOutput) return;
 
@@ -112,7 +112,7 @@ namespace FrameHub.Core.Logging
             }
         }
 
-        public void Write(ILogLevel level, string message, Exception? ex = null)
+        public void Write(LogLevel level, string message, Exception? ex = null)
         {
             if (_disposed || _streamWriter == null) return;
 
@@ -150,7 +150,7 @@ namespace FrameHub.Core.Logging
         private readonly ConsoleWriter _consoleWriter;
         private FileWriter _fileWriter;
         private readonly LoggerConfiguration _config;
-        private ILogLevel _currentLogLevel;
+        private LogLevel _currentLogLevel;
         private bool _disposed;
 
         public static LoggerService Shared => _instance.Value;
@@ -158,7 +158,7 @@ namespace FrameHub.Core.Logging
 
         public LoggerConfiguration Configuration => _config;
 
-        public ILogLevel LogLevel
+        public LogLevel LogLevel
         {
             get => _currentLogLevel;
             set
@@ -176,7 +176,7 @@ namespace FrameHub.Core.Logging
             _fileWriter = new FileWriter(_config);
         }
 
-        public void Configure(bool enabled, ILogLevel logLevel, string logFilePath, bool enableConsoleOutput, string sourceName)
+        public void Configure(bool enabled, LogLevel logLevel, string logFilePath, bool enableConsoleOutput, string sourceName)
         {
             lock (_sync)
             {
@@ -202,7 +202,9 @@ namespace FrameHub.Core.Logging
         public void Error(string message, Exception? ex = null) => Log(FrameHub.Core.Logging.LogLevel.Error, message, ex);
         public void Fatal(string message, Exception? ex = null) => Log(FrameHub.Core.Logging.LogLevel.Fatal, message, ex);
 
-        public void Log(ILogLevel level, string message, Exception? ex = null)
+        public void LogException(Exception ex) => Error($"Uncaught exception: {ex.Message}", ex);
+
+        public void Log(LogLevel level, string message, Exception? ex = null)
         {
             if (_disposed || !_config.IsEnabled || !_currentLogLevel.IsEnabled(level)) return;
 
@@ -212,8 +214,6 @@ namespace FrameHub.Core.Logging
                 _fileWriter.Write(level, message, ex);
             }
         }
-
-        public void LogException(Exception ex) => Error($"Uncaught exception: {ex.Message}", ex);
 
         public void Dispose()
         {
