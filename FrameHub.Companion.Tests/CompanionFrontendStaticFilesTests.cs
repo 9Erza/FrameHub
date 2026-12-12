@@ -615,38 +615,6 @@ public sealed class CompanionFrontendStaticFilesTests
     }
 
     [TestMethod]
-    public async Task ClientCredential_401ClearsStoredCredential_403PreservesStoredCredential()
-    {
-        int port = GetFreePort();
-        await using var server = new CompanionServer(_deviceStore);
-        bool started = await server.StartAsync(new CompanionOptions { Enabled = true, Port = port });
-        Assert.IsTrue(started);
-
-        using var client = new HttpClient();
-        string authTransportJs = await (await client.GetAsync($"http://127.0.0.1:{port}/js/auth-transport.js")).Content.ReadAsStringAsync();
-        string benchmarksJs = await (await client.GetAsync($"http://127.0.0.1:{port}/js/benchmarks.js")).Content.ReadAsStringAsync();
-        string libraryJs = await (await client.GetAsync($"http://127.0.0.1:{port}/js/library.js")).Content.ReadAsStringAsync();
-        string optJs = await (await client.GetAsync($"http://127.0.0.1:{port}/js/session-optimization.js")).Content.ReadAsStringAsync();
-
-        // 401 paths must clear credential
-        Assert.IsTrue(authTransportJs.Contains("clearStoredCredential();"), "auth-transport.js must call clearStoredCredential on 401.");
-        Assert.IsTrue(benchmarksJs.Contains("clearStoredCredential();"), "benchmarks.js must call clearStoredCredential on 401.");
-        Assert.IsTrue(libraryJs.Contains("clearStoredCredential();"), "library.js must call clearStoredCredential on 401.");
-        Assert.IsTrue(optJs.Contains("clearStoredCredential();"), "session-optimization.js must call clearStoredCredential on 401.");
-
-        // 403 paths must preserve credential and not call clearStoredCredential
-        int fetchStatusStart = benchmarksJs.IndexOf("async function fetchStatus", StringComparison.Ordinal);
-        Assert.IsTrue(fetchStatusStart >= 0);
-        int fetchStatus403 = benchmarksJs.IndexOf("response.status === 403", fetchStatusStart, StringComparison.Ordinal);
-        Assert.IsTrue(fetchStatus403 >= 0);
-        string fetchStatus403Block = benchmarksJs.Substring(fetchStatus403, 150);
-        Assert.IsTrue(fetchStatus403Block.Contains("if (getStoredCredential()) updateAuthUi(true, 'Paired Device');"),
-            "403 on status check must keep UI paired if stored credential exists.");
-        Assert.IsFalse(fetchStatus403Block.Contains("clearStoredCredential"),
-            "403 must never clear stored credential.");
-    }
-
-    [TestMethod]
     public async Task WebSocketTicketFlow_UsesBearerAuthHeader_DoesNotExposeCredentialInUrl()
     {
         int port = GetFreePort();

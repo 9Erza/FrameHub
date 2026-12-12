@@ -4,34 +4,6 @@
     let cachedOptState = null;
     let optPollIntervalId = null;
 
-    function sessionText(key, fallback) {
-        const i18n = window.FrameHubI18n;
-        return i18n ? i18n.t(key, fallback) : (fallback || key);
-    }
-
-    function setHidden(element, hidden) {
-        if (element) element.classList.toggle('hidden', Boolean(hidden));
-    }
-
-    function setText(element, text) {
-        if (element) element.textContent = text;
-    }
-
-    function rejectExpiredCredential(resp) {
-        if (resp.status !== 401) return false;
-        clearStoredCredential();
-        updateAuthUi(false, 'Pairing Required');
-        return true;
-    }
-
-    async function readJsonOrNull(resp) {
-        try {
-            return await resp.json();
-        } catch (_) {
-            return null;
-        }
-    }
-
     async function fetchOptimizationState() {
         if (isOptFetching) return;
         isOptFetching = true;
@@ -64,8 +36,8 @@
     function renderSessionSummary(state) {
         if (elements.optStateBadge) {
             elements.optStateBadge.textContent = state.isSessionActive
-                ? sessionText('optimization.active', 'Active')
-                : sessionText('optimization.inactive', 'Inactive');
+                ? uiText('optimization.active', 'Active')
+                : uiText('optimization.inactive', 'Inactive');
             elements.optStateBadge.className = 'badge ' + (state.isSessionActive ? 'badge-success' : 'badge-secondary');
         }
         setText(elements.optGameName, state.gameDisplayName || '--');
@@ -98,7 +70,7 @@
         if (!button) return;
         button.disabled = true;
         const origText = button.textContent;
-        button.textContent = sessionText(...action.busy);
+        button.textContent = uiText(...action.busy);
         showOptFeedback('', false);
 
         try {
@@ -106,7 +78,7 @@
             showSessionOutcome(resp, await readJsonOrNull(resp), action.codes);
             setTimeout(fetchOptimizationState, 1000);
         } catch (_) {
-            showOptFeedback(sessionText(...action.failed), false);
+            showOptFeedback(uiText(...action.failed), false);
         } finally {
             button.disabled = false;
             button.textContent = origText;
@@ -116,7 +88,7 @@
     function showSessionOutcome(resp, data, codes) {
         const code = data && data.errorCode ? data.errorCode : (!resp.ok ? codes.failed : codes.done);
         const isSuccess = data && typeof data.success === 'boolean' ? data.success : resp.ok;
-        showOptFeedback(sessionText('optimization.' + code, code), isSuccess);
+        showOptFeedback(uiText('optimization.' + code, code), isSuccess);
     }
 
     function showOptFeedback(msg, isSuccess) {
@@ -179,15 +151,15 @@
 
     function cpuSourceText(state) {
         if (!state) return '--';
-        if (state.temporaryOverrideActive) return sessionText('optimization.cpu.sourceOverride', 'Temporary override');
-        if (state.source !== 'profile') return sessionText('optimization.cpu.sourceSystem', 'System');
-        const profile = sessionText('optimization.cpu.sourceProfile', 'Game profile');
+        if (state.temporaryOverrideActive) return uiText('optimization.cpu.sourceOverride', 'Temporary override');
+        if (state.source !== 'profile') return uiText('optimization.cpu.sourceSystem', 'System');
+        const profile = uiText('optimization.cpu.sourceProfile', 'Game profile');
         return state.profileName ? profile + ' · ' + state.profileName : profile;
     }
 
     function cpuSelectionSummary(selection, totalCount) {
         const indices = selectedIndicesOf(selection);
-        if (indices.length === 0) return sessionText('optimization.cpu.none', 'None');
+        if (indices.length === 0) return uiText('optimization.cpu.none', 'None');
         if (indices.length <= 8) return indices.join(', ');
         return indices.length + ' / ' + (totalCount || '?');
     }
@@ -211,7 +183,7 @@
     }
 
     function cpuPermissionText() {
-        return sessionText('optimization.cpu.permission', 'This device does not have permission for Game CPU Assignment.');
+        return uiText('optimization.cpu.permission', 'This device does not have permission for Game CPU Assignment.');
     }
 
     const cpuUnavailableReasons = {
@@ -224,13 +196,13 @@
         if (cpuPermissionDenied) return cpuPermissionText();
         if (state && state.available) return '';
         const reason = state ? state.unavailableReason : '';
-        return sessionText(...(cpuUnavailableReasons[reason] || ['optimization.cpu.unavailable', 'CPU control unavailable.']));
+        return uiText(...(cpuUnavailableReasons[reason] || ['optimization.cpu.unavailable', 'CPU control unavailable.']));
     }
 
     function describeCpuMode(state) {
         const selection = state && state.currentSelection;
         if (!selection || !state.available) {
-            return { label: sessionText('optimization.cpu.modeLabel', 'CPU mode'), summary: '--' };
+            return { label: uiText('optimization.cpu.modeLabel', 'CPU mode'), summary: '--' };
         }
 
         const total = cpuProcessors(state).length;
@@ -239,18 +211,18 @@
         if (!isExplicit && isFullSelection) {
             // Default system state: all processors, no FrameHub profile or temporary override.
             return {
-                label: sessionText('optimization.cpu.modeLabel', 'CPU mode'),
-                summary: sessionText('optimization.cpu.defaultSetting', 'Default system setting') + ' (' + total + ' / ' + total + ')'
+                label: uiText('optimization.cpu.modeLabel', 'CPU mode'),
+                summary: uiText('optimization.cpu.defaultSetting', 'Default system setting') + ' (' + total + ' / ' + total + ')'
             };
         }
         return { label: cpuModeName(selection, isExplicit), summary: cpuSelectionSummary(selection, total) };
     }
 
     function cpuModeName(selection, isExplicit) {
-        if (selection.mode === 'cpu-sets') return sessionText('optimization.cpu.cpuSets', 'CPU Sets');
-        if (isExplicit && selection.mode === 'affinity') return sessionText('optimization.cpu.affinity', 'Affinity');
+        if (selection.mode === 'cpu-sets') return uiText('optimization.cpu.cpuSets', 'CPU Sets');
+        if (isExplicit && selection.mode === 'affinity') return uiText('optimization.cpu.affinity', 'Affinity');
         // External or system setting with a reduced processor mask.
-        return sessionText('optimization.cpu.systemSetting', 'System setting');
+        return uiText('optimization.cpu.systemSetting', 'System setting');
     }
 
     function renderCpuState(state) {
@@ -287,8 +259,8 @@
     function renderCpuRestoreButton(state) {
         showCpuRestoreWhileOverriding(state);
         setText(elements.btnRestoreCpu, state && state.profileName
-            ? sessionText('optimization.cpu.restore', 'Restore profile settings')
-            : sessionText('optimization.cpu.restoreOriginal', 'Restore initial settings'));
+            ? uiText('optimization.cpu.restore', 'Restore profile settings')
+            : uiText('optimization.cpu.restoreOriginal', 'Restore initial settings'));
     }
 
     function showCpuRestoreWhileOverriding(state) {
@@ -389,7 +361,7 @@
         if (!sessionToken || !elements.btnApplyCpu) return;
 
         if (selectedCpuIndices.size === 0) {
-            showCpuFeedback(sessionText('optimization.cpu.invalid', 'Select at least one processor.'), false);
+            showCpuFeedback(uiText('optimization.cpu.invalid', 'Select at least one processor.'), false);
             return;
         }
 
@@ -441,7 +413,7 @@
             if (succeeded) command.onSuccess();
             setTimeout(fetchSessionCpuState, 500);
         } catch (_) {
-            showCpuFeedback(sessionText(...command.failed), false);
+            showCpuFeedback(uiText(...command.failed), false);
         } finally {
             button.disabled = command.keepDisabled();
         }
@@ -456,11 +428,11 @@
         const [doneCode, doneText] = command.done;
         const code = cpuOutcomeCode(resp, data, doneCode);
         if (code === 'stale_session' || code === 'target_lost') {
-            showCpuFeedback(sessionText('optimization.cpu.stale', 'Session changed; refresh and try again.'), false);
+            showCpuFeedback(uiText('optimization.cpu.stale', 'Session changed; refresh and try again.'), false);
         } else if (data && data.success) {
-            showCpuFeedback(sessionText('optimization.cpu.' + doneCode, doneText), true);
+            showCpuFeedback(uiText('optimization.cpu.' + doneCode, doneText), true);
         } else {
-            showCpuFeedback(sessionText('optimization.cpu.' + code, (data && data.message) || command.rejected), false);
+            showCpuFeedback(uiText('optimization.cpu.' + code, (data && data.message) || command.rejected), false);
         }
     }
 

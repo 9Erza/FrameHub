@@ -98,11 +98,7 @@
                 body: JSON.stringify({ enabled: targetEnabled })
             });
 
-            if (resp.status === 401) {
-                clearStoredCredential();
-                updateAuthUi(false, 'Pairing Required');
-                return;
-            }
+            if (rejectExpiredCredential(resp)) return;
 
             if (resp.status === 403) {
                 showHardwarePermissionNotice();

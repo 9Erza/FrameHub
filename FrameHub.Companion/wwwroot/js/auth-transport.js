@@ -48,6 +48,40 @@
         return headers;
     }
 
+    function uiText(key, fallback) {
+        const i18n = window.FrameHubI18n;
+        return i18n ? i18n.t(key, fallback) : (fallback || key);
+    }
+
+    function isEnglishUi() {
+        const i18n = window.FrameHubI18n;
+        return !i18n || i18n.getCurrentLanguage() === 'en';
+    }
+
+    function setHidden(element, hidden) {
+        if (element) element.classList.toggle('hidden', Boolean(hidden));
+    }
+
+    function setText(element, text) {
+        if (element) element.textContent = text;
+    }
+
+    /** True when the server no longer accepts the stored credential; the UI returns to pairing. */
+    function rejectExpiredCredential(resp) {
+        if (resp.status !== 401) return false;
+        clearStoredCredential();
+        updateAuthUi(false, 'Pairing Required');
+        return true;
+    }
+
+    async function readJsonOrNull(resp) {
+        try {
+            return await resp.json();
+        } catch (_) {
+            return null;
+        }
+    }
+
     // Helper: Safe Error Message
     function getFriendlyErrorMessage(err, defaultMsg) {
         if (err && err.message) {
@@ -86,18 +120,7 @@
 
     // Auth & Connection UI Update
     function updateAuthUi(isPaired, statusMsg) {
-        const dot = elements.authBadge.querySelector('.status-dot');
-        dot.className = 'status-dot ' + (isPaired ? 'connected' : 'disconnected');
-
-        const i18n = window.FrameHubI18n;
-        let text = statusMsg;
-        if (i18n) {
-            if (isPaired) text = i18n.t('auth.connected');
-            else if (statusMsg === 'Pairing Required') text = i18n.t('auth.required');
-            else text = i18n.t('auth.disconnected');
-        }
-        elements.authText.textContent = text;
-        elements.authBadge.title = text;
+        renderAuthBadge(isPaired, statusMsg);
 
         const authStateChanged = lastAuthUiPaired !== isPaired;
         lastAuthUiPaired = isPaired;
@@ -106,22 +129,32 @@
             teardownTelemetryConnection(true);
         }
 
-        if (isPaired) {
-            elements.pairingSection.classList.add('hidden');
-            if (elements.appNav) elements.appNav.classList.remove('hidden');
-            const sideNav = document.getElementById('side-nav');
-            if (sideNav) sideNav.classList.remove('hidden');
-            if (authStateChanged) switchTab(activeTab);
-        } else {
-            elements.pairingSection.classList.remove('hidden');
-            if (elements.appNav) elements.appNav.classList.add('hidden');
-            const sideNavHidden = document.getElementById('side-nav');
-            if (sideNavHidden) sideNavHidden.classList.add('hidden');
-            if (elements.homeView) elements.homeView.classList.add('hidden');
-            if (elements.libraryView) elements.libraryView.classList.add('hidden');
-            if (elements.benchmarksView) elements.benchmarksView.classList.add('hidden');
-            if (elements.settingsView) elements.settingsView.classList.add('hidden');
+        setHidden(elements.pairingSection, isPaired);
+        setHidden(elements.appNav, !isPaired);
+        setHidden(document.getElementById('side-nav'), !isPaired);
+
+        if (!isPaired) {
+            [elements.homeView, elements.libraryView, elements.benchmarksView, elements.settingsView]
+                .forEach(function (view) { setHidden(view, true); });
+        } else if (authStateChanged) {
+            switchTab(activeTab);
         }
+    }
+
+    function renderAuthBadge(isPaired, statusMsg) {
+        const dot = elements.authBadge.querySelector('.status-dot');
+        dot.className = 'status-dot ' + (isPaired ? 'connected' : 'disconnected');
+
+        const text = authStatusText(isPaired, statusMsg);
+        elements.authText.textContent = text;
+        elements.authBadge.title = text;
+    }
+
+    function authStatusText(isPaired, statusMsg) {
+        const i18n = window.FrameHubI18n;
+        if (!i18n) return statusMsg;
+        if (isPaired) return i18n.t('auth.connected');
+        return i18n.t(statusMsg === 'Pairing Required' ? 'auth.required' : 'auth.disconnected');
     }
 
     // Single post-auth language sync with Desktop
@@ -131,38 +164,46 @@
 
         try {
             const resp = await fetch('/api/v1/status', { headers: getAuthHeaders() });
-            if (resp.ok) {
-                const statusData = await resp.json();
-                if (statusData && statusData.appVersion) {
-                    document.querySelectorAll('[data-app-version]').forEach(function (el) {
-                        el.textContent = statusData.appVersion;
-                    });
-                }
-                if (statusData && statusData.desktopLanguage) {
-                    let hasExplicit = false;
-                    try {
-                        hasExplicit = !!localStorage.getItem('companion_language');
-                    } catch (_) { }
+            if (!resp.ok) return;
 
-                    if (!hasExplicit && window.FrameHubI18n) {
-                        window.FrameHubI18n.setLanguage(statusData.desktopLanguage, false);
-                        if (elements.languageSelect) {
-                            elements.languageSelect.value = window.FrameHubI18n.getCurrentLanguage();
-                        }
-                        // The language arrived after first render: re-render dynamic regions so no
-                        // stale-locale strings (e.g. history empty-state) survive the switch.
-                        try {
-                            if (typeof switchTab === 'function' && typeof activeTab !== 'undefined') switchTab(activeTab);
-                            if (typeof fetchStatus === 'function') fetchStatus();
-                            if (typeof fetchHistory === 'function') fetchHistory();
-                        } catch (_) { }
-                    }
-                }
-            }
+            const statusData = await resp.json();
+            if (!statusData) return;
+            showAppVersion(statusData.appVersion);
+            adoptDesktopLanguage(statusData.desktopLanguage);
         } catch (_) { }
     }
 
-    // Canvas Frametime Chart Drawer
+    function showAppVersion(version) {
+        if (!version) return;
+        document.querySelectorAll('[data-app-version]').forEach(function (el) {
+            el.textContent = version;
+        });
+    }
+
+    function hasChosenLanguage() {
+        try {
+            return !!localStorage.getItem('companion_language');
+        } catch (_) {
+            return false;
+        }
+    }
+
+    /** Follows the Desktop language unless one was chosen on this device. */
+    function adoptDesktopLanguage(language) {
+        if (!language || !window.FrameHubI18n || hasChosenLanguage()) return;
+
+        window.FrameHubI18n.setLanguage(language, false);
+        if (elements.languageSelect) {
+            elements.languageSelect.value = window.FrameHubI18n.getCurrentLanguage();
+        }
+        // The language arrived after first render: re-render dynamic regions so no
+        // stale-locale strings (e.g. history empty-state) survive the switch.
+        try {
+            switchTab(activeTab);
+            fetchStatus();
+            fetchHistory();
+        } catch (_) { }
+    }
 
     async function handlePairingSubmit(e) {
         e.preventDefault();
@@ -171,8 +212,7 @@
 
         if (!token) return;
 
-        elements.btnPair.disabled = true;
-        elements.pairingPending.classList.remove('hidden');
+        setPairingBusy(true);
         elements.pairingError.classList.add('hidden');
 
         try {
@@ -183,55 +223,60 @@
             });
 
             if (response.ok) {
-                const data = await response.json();
-                if (data.credential) {
-                    setStoredCredential(data.credential);
-                    updateAuthUi(true, 'Paired Device');
-                    syncDesktopLanguageOnce();
-                    elements.pairingPending.classList.add('hidden');
-                    loadTargets();
-                    fetchHistory();
-                    fetchStatus();
-                    resetTelemetryTransportForNewCredential();
-                    initTelemetryConnection();
-                } else {
-                    throw new Error(window.FrameHubI18n
-                        ? window.FrameHubI18n.t('pairing.missingCredential')
-                        : 'The server did not return a pairing credential.');
-                }
+                completePairing(await response.json());
             } else {
-                let errorData = null;
-                try { errorData = await response.json(); } catch (_) { }
-                const i18n = window.FrameHubI18n;
-                const fallback = i18n
-                    ? i18n.t('pairing.failedStatus', 'Pairing failed (HTTP {status}).')
-                    : 'Pairing failed (HTTP {status}).';
-                // Backend descriptions are not guaranteed to be localized. Preserve
-                // their detail in English, but never leak English-only text into PL.
-                const serverMessage = errorData && typeof errorData.message === 'string'
-                    ? errorData.message.trim() : '';
-                const msg = serverMessage && (!i18n || i18n.getCurrentLanguage() === 'en')
-                    ? serverMessage : fallback.replace('{status}', String(response.status));
-                elements.pairingError.textContent = msg;
-                elements.pairingError.classList.remove('hidden');
+                showPairingError(await rejectedPairingMessage(response));
             }
         } catch (err) {
-            const i18n = window.FrameHubI18n;
-            const fallback = i18n
-                ? i18n.t('pairing.networkError', 'Network error during pairing request.')
-                : 'Network error during pairing request.';
-            elements.pairingError.textContent = i18n && i18n.getCurrentLanguage() === 'pl'
-                ? (err && err.message && err.message === i18n.t('pairing.missingCredential')
-                    ? err.message : fallback)
-                : getFriendlyErrorMessage(err, fallback);
-            elements.pairingError.classList.remove('hidden');
+            showPairingError(failedPairingMessage(err));
         } finally {
-            elements.btnPair.disabled = false;
-            elements.pairingPending.classList.add('hidden');
+            setPairingBusy(false);
         }
     }
 
-    // Fetch Eligible Targets
+    function setPairingBusy(busy) {
+        elements.btnPair.disabled = busy;
+        setHidden(elements.pairingPending, !busy);
+    }
+
+    function showPairingError(message) {
+        elements.pairingError.textContent = message;
+        elements.pairingError.classList.remove('hidden');
+    }
+
+    function missingCredentialText() {
+        return uiText('pairing.missingCredential', 'The server did not return a pairing credential.');
+    }
+
+    function completePairing(data) {
+        if (!data.credential) throw new Error(missingCredentialText());
+
+        setStoredCredential(data.credential);
+        updateAuthUi(true, 'Paired Device');
+        syncDesktopLanguageOnce();
+        loadTargets();
+        fetchHistory();
+        fetchStatus();
+        resetTelemetryTransportForNewCredential();
+        initTelemetryConnection();
+    }
+
+    async function rejectedPairingMessage(response) {
+        const errorData = await readJsonOrNull(response);
+        // Backend descriptions are not guaranteed to be localized. Preserve
+        // their detail in English, but never leak English-only text into PL.
+        const serverMessage = errorData && typeof errorData.message === 'string'
+            ? errorData.message.trim() : '';
+        if (serverMessage && isEnglishUi()) return serverMessage;
+        return uiText('pairing.failedStatus', 'Pairing failed (HTTP {status}).')
+            .replace('{status}', String(response.status));
+    }
+
+    function failedPairingMessage(err) {
+        const fallback = uiText('pairing.networkError', 'Network error during pairing request.');
+        if (isEnglishUi()) return getFriendlyErrorMessage(err, fallback);
+        return err && err.message === missingCredentialText() ? err.message : fallback;
+    }
 
     let wsInstance = null;
     let telemetryPollInterval = null;
@@ -243,42 +288,29 @@
     let isUnloading = false;
     let telemetryTicketRetryAfter = 0;
 
+    function isTelemetryBlocked() {
+        return isUnloading || lastAuthUiPaired === false;
+    }
+
+    /** True once the transport that started an operation has been replaced or shut down. */
+    function isStaleTelemetry(generation) {
+        return generation !== telemetryConnectionGeneration || isTelemetryBlocked();
+    }
+
+    function isSocketOpen() {
+        return Boolean(wsInstance) && wsInstance.readyState === WebSocket.OPEN;
+    }
+
+    function isSocketLive() {
+        return isSocketOpen() || (Boolean(wsInstance) && wsInstance.readyState === WebSocket.CONNECTING);
+    }
+
     async function initTelemetryConnection() {
         const generation = telemetryConnectionGeneration;
-        if (isUnloading || lastAuthUiPaired === false || telemetryConnectingGeneration === generation) return;
-        if (telemetryReconnectTimeout) return;
-        if (Date.now() < telemetryTicketRetryAfter) {
-            scheduleTelemetryReconnect(Math.max(1, telemetryTicketRetryAfter - Date.now()), generation);
-            return;
-        }
-        if (wsInstance && (wsInstance.readyState === WebSocket.OPEN || wsInstance.readyState === WebSocket.CONNECTING)) return;
+        if (!canRequestTicket(generation)) return;
         telemetryConnectingGeneration = generation;
         try {
-            const ticketResp = await fetch('/api/v1/telemetry/ws-ticket', {
-                method: 'POST',
-                headers: getAuthHeaders()
-            });
-
-            if (generation !== telemetryConnectionGeneration || isUnloading || lastAuthUiPaired === false) return;
-
-            if (ticketResp.ok) {
-                const ticketData = await ticketResp.json();
-                if (ticketData && ticketData.ticket) {
-                    telemetryTicketRetryAfter = 0;
-                    connectWebSocket(ticketData.ticket, generation);
-                    return;
-                }
-            } else if (ticketResp.status === 401) {
-                clearStoredCredential();
-                updateAuthUi(false, 'Pairing Required');
-                return;
-            } else if (ticketResp.status === 403) {
-                telemetryTicketRetryAfter = Date.now() + 30000;
-                scheduleTelemetryReconnect(30000, generation);
-            } else {
-                telemetryTicketRetryAfter = Date.now() + 3000;
-                scheduleTelemetryReconnect(3000, generation);
-            }
+            if (await requestTicketAndConnect(generation)) return;
         } catch (_) {
             telemetryTicketRetryAfter = Date.now() + 3000;
             scheduleTelemetryReconnect(3000, generation);
@@ -287,15 +319,48 @@
             if (telemetryConnectingGeneration === generation) telemetryConnectingGeneration = null;
         }
 
-        if (generation === telemetryConnectionGeneration && lastAuthUiPaired !== false) startTelemetryPolling();
+        if (!isStaleTelemetry(generation)) startTelemetryPolling();
+    }
+
+    function canRequestTicket(generation) {
+        if (isTelemetryBlocked() || telemetryConnectingGeneration === generation) return false;
+        if (telemetryReconnectTimeout) return false;
+        if (Date.now() < telemetryTicketRetryAfter) {
+            scheduleTelemetryReconnect(Math.max(1, telemetryTicketRetryAfter - Date.now()), generation);
+            return false;
+        }
+        return !isSocketLive();
+    }
+
+    /** True when polling is not needed: a socket is connecting, or this transport is over. */
+    async function requestTicketAndConnect(generation) {
+        const ticketResp = await fetch('/api/v1/telemetry/ws-ticket', {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+
+        if (isStaleTelemetry(generation) || rejectExpiredCredential(ticketResp)) return true;
+
+        if (ticketResp.ok) {
+            const ticketData = await ticketResp.json();
+            if (ticketData && ticketData.ticket) {
+                telemetryTicketRetryAfter = 0;
+                connectWebSocket(ticketData.ticket, generation);
+                return true;
+            }
+        } else if (ticketResp.status === 403) {
+            telemetryTicketRetryAfter = Date.now() + 30000;
+            scheduleTelemetryReconnect(30000, generation);
+        } else {
+            telemetryTicketRetryAfter = Date.now() + 3000;
+            scheduleTelemetryReconnect(3000, generation);
+        }
+        return false;
     }
 
     function connectWebSocket(ticket, generation) {
-        if (generation !== telemetryConnectionGeneration || isUnloading || lastAuthUiPaired === false) return;
-        if (wsInstance) {
-            wsInstance.onclose = null;
-            try { wsInstance.close(); } catch (_) { }
-        }
+        if (isStaleTelemetry(generation)) return;
+        closeSocket(wsInstance);
 
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsUrl = protocol + '//' + window.location.host + '/api/v1/telemetry/ws';
@@ -303,44 +368,62 @@
         try {
             const socket = new WebSocket(wsUrl, ['framehub.v1', 'ticket.' + ticket]);
             wsInstance = socket;
-
-            socket.onopen = function () {
-                if (wsInstance !== socket || generation !== telemetryConnectionGeneration || lastAuthUiPaired === false) return;
-                telemetryTicketRetryAfter = 0;
-                cancelTelemetryReconnect();
-                stopTelemetryPolling();
-            };
-
-            socket.onmessage = function (evt) {
-                if (wsInstance !== socket || generation !== telemetryConnectionGeneration || lastAuthUiPaired === false) return;
-                try {
-                    const data = JSON.parse(evt.data);
-                    renderTelemetry(data);
-                } catch (_) { }
-            };
-
-            socket.onclose = function () {
-                if (wsInstance !== socket || generation !== telemetryConnectionGeneration) return;
-                wsInstance = null;
-                if (isUnloading || lastAuthUiPaired === false) return;
-                startTelemetryPolling();
-                scheduleTelemetryReconnect(3000, generation);
-            };
-
-            socket.onerror = function () {
-                try { socket.close(); } catch (_) { }
-            };
+            bindSocket(socket, generation);
         } catch (_) {
             startTelemetryPolling();
             scheduleTelemetryReconnect(3000, generation);
         }
     }
 
+    function bindSocket(socket, generation) {
+        const isCurrent = function () {
+            return wsInstance === socket && generation === telemetryConnectionGeneration;
+        };
+        const accepts = function () {
+            return isCurrent() && lastAuthUiPaired !== false;
+        };
+
+        socket.onopen = function () {
+            if (!accepts()) return;
+            telemetryTicketRetryAfter = 0;
+            cancelTelemetryReconnect();
+            stopTelemetryPolling();
+        };
+
+        socket.onmessage = function (evt) {
+            if (!accepts()) return;
+            try {
+                renderTelemetry(JSON.parse(evt.data));
+            } catch (_) { }
+        };
+
+        socket.onclose = function () {
+            if (!isCurrent()) return;
+            wsInstance = null;
+            if (isTelemetryBlocked()) return;
+            startTelemetryPolling();
+            scheduleTelemetryReconnect(3000, generation);
+        };
+
+        socket.onerror = function () {
+            try { socket.close(); } catch (_) { }
+        };
+    }
+
+    function closeSocket(socket) {
+        if (!socket) return;
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        try { socket.close(); } catch (_) { }
+    }
+
     function scheduleTelemetryReconnect(delayMs, generation) {
-        if (isUnloading || lastAuthUiPaired === false || generation !== telemetryConnectionGeneration || telemetryReconnectTimeout) return;
+        if (isStaleTelemetry(generation) || telemetryReconnectTimeout) return;
         telemetryReconnectTimeout = setTimeout(function () {
             telemetryReconnectTimeout = null;
-            if (generation === telemetryConnectionGeneration && lastAuthUiPaired !== false) {
+            if (!isStaleTelemetry(generation)) {
                 initTelemetryConnection();
             }
         }, delayMs);
@@ -360,20 +443,11 @@
     }
 
     function teardownTelemetryConnection(resetPresentation) {
-        telemetryConnectionGeneration++;
-        telemetryConnectingGeneration = null;
-        telemetryTicketRetryAfter = 0;
-        cancelTelemetryReconnect();
+        resetTelemetryTransportForNewCredential();
 
         const socket = wsInstance;
         wsInstance = null;
-        if (socket) {
-            socket.onopen = null;
-            socket.onmessage = null;
-            socket.onerror = null;
-            socket.onclose = null;
-            try { socket.close(); } catch (_) { }
-        }
+        closeSocket(socket);
 
         stopTelemetryPolling();
         if (telemetryStaleTimeout) {
@@ -384,7 +458,7 @@
     }
 
     function startTelemetryPolling() {
-        if (telemetryPollInterval || isUnloading || lastAuthUiPaired === false) return;
+        if (telemetryPollInterval || isTelemetryBlocked()) return;
         fetchTelemetryOnce();
         telemetryPollInterval = setInterval(fetchTelemetryOnce, 1000);
     }
@@ -395,43 +469,37 @@
         telemetryPollInterval = null;
     }
 
-    async function fetchTelemetryOnce() {
-        if (wsInstance && wsInstance.readyState === WebSocket.OPEN) return;
+    /** Claims the next HTTP poll; the result is used only while the claim still holds. */
+    function claimTelemetryRequest() {
         const generation = telemetryConnectionGeneration;
         const expectedPairedState = lastAuthUiPaired;
         const expectedCredential = getStoredCredential();
         const requestId = ++telemetryHttpRequestId;
-        if (isUnloading || expectedPairedState === false) return;
 
-        const ownsRequest = function () {
+        return function () {
             return requestId === telemetryHttpRequestId
-                && generation === telemetryConnectionGeneration
-                && !isUnloading
+                && !isStaleTelemetry(generation)
                 && lastAuthUiPaired === expectedPairedState
-                && lastAuthUiPaired !== false
                 && getStoredCredential() === expectedCredential
-                && !(wsInstance && wsInstance.readyState === WebSocket.OPEN);
+                && !isSocketOpen();
         };
+    }
+
+    async function fetchTelemetryOnce() {
+        if (isSocketOpen() || isTelemetryBlocked()) return;
+        const ownsRequest = claimTelemetryRequest();
 
         try {
             const resp = await fetch('/api/v1/telemetry', { headers: getAuthHeaders() });
             if (!ownsRequest()) return;
+            if (rejectExpiredCredential(resp) || !resp.ok) return;
 
-            if (resp.status === 401) {
-                clearStoredCredential();
-                updateAuthUi(false, 'Pairing Required');
-                return;
-            }
-
-            if (resp.ok) {
-                const data = await resp.json();
-                if (!ownsRequest()) return;
-                renderTelemetry(data);
-                if (getStoredCredential() && !wsInstance) {
-                    initTelemetryConnection();
-                }
+            const data = await resp.json();
+            if (!ownsRequest()) return;
+            renderTelemetry(data);
+            if (getStoredCredential() && !wsInstance) {
+                initTelemetryConnection();
             }
         } catch (_) { }
     }
-
     // Start Benchmark
