@@ -2,8 +2,22 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The LAN Companion ignores ASP.NET environment settings on the PC, which could add listeners or
+  return internal error details.
+- A Stop arriving just as a benchmark finished no longer leaves FrameHub refusing every optimization.
+- A temporary CPU selection and stopping a background app can no longer reach a different process that
+  took over the same process ID.
+- CS2 config files are written without a byte order mark, which could break the first `autoexec.cfg`
+  command.
+- Restoring a CS2 backup first keeps the files it replaces, under `Backups\CS2\before-restore`.
+- Damaged settings, profiles, library or session settings are restored from their backup copy.
+- A capture without display timing no longer reports every frame as not displayed.
+
 ### Changed
 
+- Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.
 

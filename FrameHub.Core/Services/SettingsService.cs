@@ -83,9 +83,8 @@ namespace FrameHub.Core.Services
 
             try
             {
-                string? jsonContent = AtomicFileService.ReadAllTextWithBackup(_filePath);
-                if (string.IsNullOrWhiteSpace(jsonContent)) return new AppSettings();
-                var settings = JsonSerializer.Deserialize<AppSettings>(jsonContent) ?? new AppSettings();
+                var settings = AtomicFileService.ReadWithBackup(_filePath, json => JsonSerializer.Deserialize<AppSettings>(json))
+                    ?? new AppSettings();
                 settings = SanitizeSettings(settings);
                 StartupSettingsMigration.Apply(settings);
                 return settings;

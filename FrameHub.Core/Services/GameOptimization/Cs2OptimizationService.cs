@@ -199,7 +199,7 @@ public sealed partial class Cs2OptimizationService
 
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 path = ResolveAutoexecTarget(analysis);
-                AtomicFileService.WriteAllTextAtomic(path, string.Empty);
+                AtomicFileService.WriteAllTextAtomicWithoutBom(path, string.Empty);
             }
 
             return new Cs2AutoexecResult
@@ -243,7 +243,7 @@ public sealed partial class Cs2OptimizationService
             path = ResolveRestoreTarget(analysis, "autoexec.cfg")
                 ?? throw new InvalidDataException("The autoexec.cfg path is not valid.");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            AtomicFileService.WriteAllTextAtomic(path, NormalizeAutoexecContent(content));
+            AtomicFileService.WriteAllTextAtomicWithoutBom(path, NormalizeAutoexecContent(content));
 
             return new GameConfigApplyResult
             {
