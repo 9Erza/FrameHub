@@ -41,6 +41,32 @@ test('a missing scope keeps the device paired and names the missing permission',
     assert.equal(page.el('target-count-badge').textContent, page.t('benchmark.permissionRequired'));
 });
 
+const calls = {
+    'fetchStatus()': 'GET /api/v1/benchmarks/status',
+    'loadTargets()': 'GET /api/v1/benchmarks/targets',
+    'fetchLibraryItems()': 'GET /api/v1/library',
+    'fetchBackgroundApps()': 'GET /api/v1/background-apps',
+    'fetchOptimizationState()': 'GET /api/v1/session-optimization',
+    'fetchSessionCpuState()': 'GET /api/v1/session-optimization/cpu',
+    'fetchTelemetryOnce()': 'GET /api/v1/telemetry',
+    'initTelemetryConnection()': 'POST /api/v1/telemetry/ws-ticket',
+    'handleToggleHardwareMonitor(true)': 'POST /api/v1/telemetry/hardware-monitor'
+};
+
+for (const [call, route] of Object.entries(calls)) {
+    for (const [status, kept] of [[401, null], [403, 'valid']]) {
+        test(`${status} from ${route} ${kept ? 'keeps' : 'forgets'} the credential`, async () => {
+            const page = loadPage({ credential: 'valid' });
+            page.on(route, reply(status, null));
+
+            await page.run(call);
+            await settle();
+
+            assert.equal(page.storedCredential(), kept);
+        });
+    }
+}
+
 test('pairing stores the credential, sends it afterwards and unlocks the app', async () => {
     const page = loadPage();
     page.on('GET /api/v1/benchmarks/status', reply(401, null));
