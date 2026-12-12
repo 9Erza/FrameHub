@@ -10,7 +10,6 @@ public sealed class PresentMonApiCaptureBackend : IBenchmarkCaptureBackend
     private readonly BenchmarkAnalyzer _analyzer;
     private readonly BenchmarkStorageService _storage;
     private readonly IBenchmarkProcessIdentityProvider _identityProvider;
-    public PresentMonApiCaptureDiagnostics? LastDiagnostics { get; private set; }
 
     public PresentMonApiCaptureBackend(IPresentMonFrameSource? source = null, BenchmarkAnalyzer? analyzer = null, BenchmarkStorageService? storage = null, IBenchmarkProcessIdentityProvider? identityProvider = null)
     {
@@ -27,7 +26,6 @@ public sealed class PresentMonApiCaptureBackend : IBenchmarkCaptureBackend
             session.Metadata.Status = BenchmarkSessionStatus.Capturing; _storage.SaveSession(session);
             DateTime start = DateTime.UtcNow; captureStart = start;
             PresentMonApiCapture capture = await _source.CaptureAsync(session.Metadata.Process.ProcessId, TimeSpan.FromSeconds(session.Metadata.RequestedCaptureDurationSeconds ?? 30), cancellationToken).ConfigureAwait(false);
-            LastDiagnostics = capture.Diagnostics;
             session.Metadata.StartUtc = start; session.Metadata.EndUtc = DateTime.UtcNow; session.Metadata.CaptureDurationSeconds = (session.Metadata.EndUtc.Value - start).TotalSeconds; session.Metadata.PresentMonVersion = capture.ApiVersion;
             await File.WriteAllTextAsync(session.RawDataPath, JsonSerializer.Serialize(capture.Frames), cancellationToken).ConfigureAwait(false);
             bool identityValid = true;

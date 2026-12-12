@@ -13,7 +13,6 @@ details are in [BENCHMARKING.md](BENCHMARKING.md).
   coordination, and adapters exposing existing behavior to Companion.
 - `FrameHub.Companion`: ASP.NET Core HTTP/WebSocket host, authentication, scopes, rate limits, DTO
   contracts and the static vanilla JavaScript UI.
-- `FrameHub.BenchmarkHarness`: developer-only capture harness outside the installed app.
 - `FrameHub.Tests`, `FrameHub.Companion.Tests`: Core/Desktop and Companion regression suites.
 
 ## Runtime composition

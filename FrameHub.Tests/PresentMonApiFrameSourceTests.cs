@@ -50,8 +50,6 @@ public sealed class PresentMonApiFrameSourceTests
         Assert.AreEqual(1, result.Frames.Count);
         Assert.IsTrue(api.RequestedFrameCapacities.Count >= 2);
         Assert.IsTrue(api.RequestedFrameCapacities.All(capacity => capacity == 256));
-        Assert.IsTrue(result.Diagnostics.ZeroFrameConsumeCalls >= 1);
-        Assert.IsTrue(result.Diagnostics.NonZeroFrameConsumeCalls >= 1);
     }
 
     [TestMethod]

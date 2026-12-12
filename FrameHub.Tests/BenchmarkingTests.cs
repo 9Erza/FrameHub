@@ -352,7 +352,7 @@ public sealed class PresentMonApiCaptureBackendTests
             if (behavior == FakeFrameSourceBehavior.Cancel) throw new OperationCanceledException(cancellationToken);
             if (behavior == FakeFrameSourceBehavior.Fail) throw new BenchmarkException("presentmon_api_status", "test failure");
             IReadOnlyList<BenchmarkFrameSample> frames = Enumerable.Range(0, 60).Select(index => new BenchmarkFrameSample { ProcessId = processId, SwapChainAddress = "0x1", MsBetweenPresents = 16, FrameType = "Application" }).ToArray();
-            return Task.FromResult(new PresentMonApiCapture { Frames = frames, ApiVersion = "3.3.0", Warnings = [], Diagnostics = new PresentMonApiCaptureDiagnostics() });
+            return Task.FromResult(new PresentMonApiCapture { Frames = frames, ApiVersion = "3.3.0", Warnings = [] });
         }
     }
     private sealed class FixedIdentityProvider(BenchmarkProcessIdentity identity) : IBenchmarkProcessIdentityProvider { public BenchmarkProcessIdentity GetCurrentIdentity(int processId, BenchmarkTarget target) => identity; }
