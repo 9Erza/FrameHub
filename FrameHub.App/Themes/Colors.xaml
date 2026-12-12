@@ -35,10 +35,10 @@
     <Color x:Key="ColorErrorSoft">#33191B</Color>
     <Color x:Key="ColorInformationSoft">#332C20</Color>
     <Color x:Key="ColorLive">#EAB45D</Color>
-    <!-- Supporter gold: reserved exclusively for Supporter surfaces. Never a product CTA. -->
-    <Color x:Key="ColorSupporter">#D6B66E</Color>
-    <Color x:Key="ColorSupporterSoft">#332C20</Color>
-    <Color x:Key="ColorSupporterInk">#241B08</Color>
+    <!-- Support gold: reserved exclusively for voluntary-support surfaces. Never a product CTA. -->
+    <Color x:Key="ColorSupport">#D6B66E</Color>
+    <Color x:Key="ColorSupportSoft">#332C20</Color>
+    <Color x:Key="ColorSupportInk">#241B08</Color>
     <Color x:Key="ColorBand">#151C23</Color>
 
     <CornerRadius x:Key="CornerSmall">5</CornerRadius>
@@ -74,9 +74,9 @@
     <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushErrorSoft" Color="{StaticResource ColorErrorSoft}" />
     <SolidColorBrush x:Key="BrushInformationSoft" Color="{StaticResource ColorInformationSoft}" />
-    <SolidColorBrush x:Key="BrushSupporter" Color="{StaticResource ColorSupporter}" />
-    <SolidColorBrush x:Key="BrushSupporterSoft" Color="{StaticResource ColorSupporterSoft}" />
-    <SolidColorBrush x:Key="BrushSupporterInk" Color="{StaticResource ColorSupporterInk}" />
+    <SolidColorBrush x:Key="BrushSupport" Color="{StaticResource ColorSupport}" />
+    <SolidColorBrush x:Key="BrushSupportSoft" Color="{StaticResource ColorSupportSoft}" />
+    <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
     <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
 
     <!-- Compatibility aliases used by existing presentation bindings. -->

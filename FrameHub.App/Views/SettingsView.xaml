@@ -506,12 +506,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Backstage supporter nook: one quiet gold panel, no paywall, no counters. -->
-                <Expander Header="{Binding SupporterTitle}" Margin="0,16,0,0" Visibility="{Binding IsGeneralVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Border Style="{StaticResource SupporterBand}" Margin="0,8,0,0">
+                <!-- Voluntary support: one quiet gold panel, no paywall, no counters. -->
+                <Expander Header="{Binding SupportTitle}" Margin="0,16,0,0" Visibility="{Binding IsGeneralVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Style="{StaticResource SupportBand}" Margin="0,8,0,0">
                     <StackPanel>
-                        <TextBlock Text="{Binding SupporterText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                        <Button Style="{StaticResource SupporterButton}" Content="{Binding SupporterActionText}" Command="{Binding OpenSupportCommand}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding SupporterActionText}" />
+                        <TextBlock Text="{Binding SupportText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <Button Style="{StaticResource SupportButton}" Content="{Binding SupportActionText}" Command="{Binding OpenSupportCommand}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding SupportActionText}" />
                     </StackPanel>
                 </Border>
                 </Expander>

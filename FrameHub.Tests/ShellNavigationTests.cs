@@ -39,11 +39,11 @@ public sealed class ShellNavigationTests
     }
 
     [TestMethod]
-    public void SupporterKeys_ExistInBothLanguages()
+    public void SupportKeys_ExistInBothLanguages()
     {
         string[] required =
         [
-            "Settings.Supporter.Title", "Settings.Supporter.Text", "Settings.Supporter.Action",
+            "Settings.Support.Title", "Settings.Support.Text", "Settings.Support.Action",
         ];
         foreach (string key in required)
         {

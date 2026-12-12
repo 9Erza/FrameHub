@@ -14,9 +14,8 @@ node --test "FrameHub.Companion.Tests/js/*.test.mjs"
 ```
 
 The installer is built with `installer\Build-Installer.ps1`. CI (`.github/workflows/ci.yml`) builds
-and tests the solution; `supporter-compat.yml` runs the Supporter edition tests. The JavaScript tests in
-`FrameHub.Companion.Tests/js` load the real `wwwroot` scripts into a fake browser (`harness.mjs`). Both check out full
-history because a test resolves the pinned public SHA.
+and tests the solution and runs the JavaScript tests. Those tests, in `FrameHub.Companion.Tests/js`, load
+the real `wwwroot` scripts into a fake browser (`harness.mjs`).
 
 ## Testing safety
 
@@ -48,7 +47,7 @@ other product's branding, and show an unavailable measurement as a state, never 
 Terms shared by `LocalizationService.cs` and `wwwroot/js/i18n.js`: Dashboard = Panel główny,
 Library = Biblioteka, Session Optimization = Optymalizacja sesji, Processes & CPU = Procesy i CPU,
 Profiles = Profile, Hardware Monitor = Monitor sprzętu, Logs = Dziennik, Settings = Ustawienia,
-Quick Start = Szybki start, Apply now = Zastosuj, Restore = Przywróć. `Supporter` is a proper name.
+Quick Start = Szybki start, Apply now = Zastosuj, Restore = Przywróć.
 UI numbers and times follow the active culture; CSV/Markdown export is always `InvariantCulture` with
 UTC `yyyy-MM-ddTHH:mm:ssZ`.
 

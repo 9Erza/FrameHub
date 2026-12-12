@@ -160,9 +160,9 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     public string ThirdPartyLicense => _localization.T("Settings.BenchmarkEngine.License");
     public string OpenThirdPartyNoticesText => _localization.T("Settings.BenchmarkEngine.Notices");
     public string OpenPresentMonProjectText => _localization.T("Settings.BenchmarkEngine.Project");
-    public string SupporterTitle => _localization.T("Settings.Supporter.Title");
-    public string SupporterText => _localization.T("Settings.Supporter.Text");
-    public string SupporterActionText => _localization.T("Settings.Supporter.Action");
+    public string SupportTitle => _localization.T("Settings.Support.Title");
+    public string SupportText => _localization.T("Settings.Support.Text");
+    public string SupportActionText => _localization.T("Settings.Support.Action");
     public string ThirdPartyComponents => _localization.T("Settings.ThirdParty.Components");
     public string BenchmarkHotkeyTitle => _localization.T("Settings.BenchmarkHotkey.Title");
     public string BenchmarkHotkeyDescription => _localization.T("Settings.BenchmarkHotkey.Description");
@@ -1082,9 +1082,9 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         nameof(ThirdPartyLicense),
         nameof(OpenThirdPartyNoticesText),
         nameof(OpenPresentMonProjectText),
-        nameof(SupporterTitle),
-        nameof(SupporterText),
-        nameof(SupporterActionText),
+        nameof(SupportTitle),
+        nameof(SupportText),
+        nameof(SupportActionText),
         nameof(ThirdPartyComponents),
         nameof(BenchmarkHotkeyTitle),
         nameof(BenchmarkHotkeyDescription),

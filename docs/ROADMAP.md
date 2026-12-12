@@ -9,6 +9,9 @@ into one native Windows application for PC players. Success means users see what
 actions deliberately and can recover from a session. The LAN Companion is a separately authenticated
 web interface.
 
+FrameHub is one complete, free, MIT-licensed application: no paid edition, paywall, DRM, accounts,
+license server or feature gating. Supporting the project is voluntary.
+
 Principles: show the real state and explain unavailable data; never invent measurements or artwork;
 keep consequential actions deliberate and recovery visible; preserve existing capabilities and native
 Windows conventions; stay usable at practical window sizes.
@@ -43,8 +46,6 @@ Common jobs the interface must make clear:
   restored).
 - Whether EA app and Battle.net discovery are release goals (manual add works today).
 - System Toolkit module (safe cleanup, shortcuts, repair tools): yes or no. Nothing is implemented.
-- Supporter edition: continue or retire the proof of concept. Retiring it also means removing the
-  required `supporter-compat` check from branch protection.
 
 ## Release blockers: manual verification never performed
 
@@ -72,18 +73,6 @@ Verify an item against the code before acting on it.
 - EA app and Battle.net games are not discovered automatically.
 - Benchmark analysis does not segment warm-up, pauses or loading screens.
 - Windows 10 uses a FrameHub-drawn window border.
-
-## Supporter edition
-
-Proof of concept only: no private repository, extension or payment integration exists. The rules that
-bind any future work:
-
-- This MIT repository is the single source of truth for all shared code. FrameHub stays complete and
-  free: no paywall, DRM, accounts, license server or feature gating.
-- A Supporter edition may only add new modules, kept in a private repository that references this one
-  by the pinned commit in `supporter/edition.manifest.json` and never copies it.
-- A newer commit is adopted only after `SupporterEditionTests` and the public suites pass against it.
-- Private-only code never ships in public artifacts.
 
 ## Riot Games boundaries
 

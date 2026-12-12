@@ -380,11 +380,9 @@ public partial class MainWindow : Window
         if (gesture is not null && !registered) shell.ReportBenchmarkHotkeyRegistrationFailure();
     }
 
-    private void ShowAboutDialog(string title, string message)
+    private void ShowAboutDialog(string title)
     {
         if (ViewModel == null) return;
-        // Identity block and SupporterNote stay separate: the dialog renders the
-        // supporter chapter from the exact SupporterNote wording, never paraphrased.
         string identity = string.Format(
             ViewModel.Localization.T("Shell.About.Message"),
             ViewModel.AppVersion,
@@ -394,7 +392,6 @@ public partial class MainWindow : Window
         ModernDialogService.ShowAbout(this, new AboutDialogContent(
             title,
             identity,
-            loc.T("Shell.About.SupporterNote"),
             new AboutDialogAction(loc.T("Footer.Support"), () => ExternalLinkService.TryOpen(FrameHubExternalLink.Support)),
             new AboutDialogAction(ViewModel.Settings.OpenThirdPartyNoticesText, () => ViewModel.Settings.OpenThirdPartyNoticesCommand.Execute(null)),
             new[]

@@ -41,7 +41,6 @@ public sealed record AboutDialogAction(string? Text, Action? Open);
 public sealed record AboutDialogContent(
     string Title,
     string Message,
-    string SupporterNote,
     AboutDialogAction Support,
     AboutDialogAction Notices,
     IReadOnlyList<AboutDialogAction> Links);
@@ -109,13 +108,12 @@ public static class ModernDialogService
     /// <summary>
     /// About / Support dialog: product identity (version, author, MIT) plus
     /// explicit support and third-party-notices actions. No gating, no pop-ups,
-    /// no feature promises — the Supporter note only states that optional future
-    /// additions fund development.
+    /// no feature promises.
     /// </summary>
     public static void ShowAbout(WpfWindow? owner, AboutDialogContent content)
     {
         var dialog = CreateDialog(owner, content.Title);
-        var supportButton = CreateActionButton(dialog, content.Support, "SupporterButton");
+        var supportButton = CreateActionButton(dialog, content.Support, "SupportButton");
         var noticesButton = CreateActionButton(dialog, content.Notices, "SecondaryButton");
 
         var rootStack = new WpfStackPanel();
@@ -128,7 +126,6 @@ public static class ModernDialogService
             rootStack.Children.Add(CreateLinkRow(dialog, links));
         }
 
-        rootStack.Children.Add(CreateSupporterNote(content.SupporterNote));
         rootStack.Children.Add(CreateButtonRow(noticesButton, supportButton));
 
         Present(dialog, CreateFrame(rootStack));
@@ -325,39 +322,5 @@ public static class ModernDialogService
         }
 
         return row;
-    }
-
-    /// <summary>One quiet gold panel with the exact Supporter note: no paywall, goal counters or premium benefits.</summary>
-    private static WpfBorder CreateSupporterNote(string supporterNote)
-    {
-        var gold = Brush("BrushSupporter", Solid(214, 182, 110));
-        var row = new WpfStackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-        row.Children.Add(new WpfBorder
-        {
-            Width = 3,
-            CornerRadius = new WpfCornerRadius(2),
-            Background = gold,
-            Margin = new WpfThickness(0, 2, 10, 2)
-        });
-        row.Children.Add(new WpfTextBlock
-        {
-            Text = supporterNote,
-            FontSize = 13,
-            LineHeight = 20,
-            Foreground = PrimaryTextBrush,
-            TextWrapping = WpfTextWrapping.Wrap,
-            MaxWidth = 520
-        });
-
-        return new WpfBorder
-        {
-            Background = Brush("BrushSupporterSoft", Solid(46, 36, 19)),
-            BorderBrush = gold,
-            BorderThickness = new WpfThickness(1),
-            CornerRadius = new WpfCornerRadius(8),
-            Padding = new WpfThickness(14, 12, 14, 12),
-            Margin = new WpfThickness(0, 18, 0, 0),
-            Child = row
-        };
     }
 }
