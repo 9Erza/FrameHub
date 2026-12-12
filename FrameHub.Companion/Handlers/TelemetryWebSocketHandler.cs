@@ -160,10 +160,11 @@ public static class TelemetryWebSocketHandler
                 var snapshot = snapshotProvider.CurrentSnapshot;
                 byte[] jsonBytes = JsonSerializer.SerializeToUtf8Bytes(snapshot, JsonOptions);
 
-                // Per-send timeout: bounded to 2 seconds to prevent dead/slow clients from stalling revocation checks
-                using (var sendCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                // Per-send timeout: bounded to 2 seconds to prevent dead/slow clients from stalling revocation checks.
+                // Deliberately not linked to the connection token: cancelling a pending send aborts the socket,
+                // which would break the close handshake when the client closes during a send.
+                using (var sendCts = new CancellationTokenSource(TimeSpan.FromSeconds(2)))
                 {
-                    sendCts.CancelAfter(TimeSpan.FromSeconds(2));
                     await webSocket.SendAsync(
                         new ArraySegment<byte>(jsonBytes),
                         WebSocketMessageType.Text,
