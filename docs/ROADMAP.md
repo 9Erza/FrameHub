@@ -42,7 +42,6 @@ Common jobs the interface must make clear:
 - Final navigation/content map and state terminology (ready, running, unavailable, needs attention,
   restored).
 - Whether EA app and Battle.net discovery are release goals (manual add works today).
-- `FrameHub.GameData`: adopt or remove.
 - Toolkit module (`Module.Toolkit.*` keys are reserved for it): yes or no.
 - Private Supporter repository and adoption of a newer pinned public SHA
   ([rules](supporter/EDITION-INTEGRATION.md)).
