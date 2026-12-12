@@ -182,47 +182,46 @@ public class ProcessSuspendService
         if (rules.Count == 0 && customNames.Count == 0) return Array.Empty<SuspendCandidate>();
 
         var protectedNames = BuildProtectedNameSet(protectedProcessNames);
-        var candidates = new List<SuspendCandidate>();
-        foreach (var process in snapshot.Processes)
+        return snapshot.Processes
+            .Where(process => process.ProcessStartTimeUtc != default && !IsNeverSuspended(process, protectedNames))
+            .Select(process => MatchCandidate(process, rules, customNames))
+            .OfType<SuspendCandidate>()
+            .GroupBy(candidate => candidate.ProcessId)
+            .Select(group => group.First())
+            .OrderBy(candidate => candidate.RuleName)
+            .ThenBy(candidate => candidate.ProcessName)
+            .ThenBy(candidate => candidate.ProcessId)
+            .ToList();
+    }
+
+    private static bool IsNeverSuspended(SessionProcessSnapshotItem process, HashSet<string> protectedNames) =>
+        IsProtectedProcessName(process.NormalizedProcessName, protectedNames, allowExplorer: IsExplorerProcess(process))
+        || IsSteamRelatedProcess(process.NormalizedProcessName, process.ExecutablePath);
+
+    private static bool IsExplorerProcess(SessionProcessSnapshotItem process) =>
+        process.NormalizedProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A rule wins over a manual selection. Explorer is matched by its own rule only.</summary>
+    private static SuspendCandidate? MatchCandidate(
+        SessionProcessSnapshotItem process,
+        IReadOnlyList<BackgroundProcessRule> rules,
+        HashSet<string> customNames)
+    {
+        bool isExplorer = IsExplorerProcess(process);
+        var rule = rules.FirstOrDefault(rule => MatchesRule(rule, process.NormalizedProcessName, process.ExecutablePath)
+            && (!isExplorer || rule.Id.Equals("explorer", StringComparison.OrdinalIgnoreCase)));
+        if (rule == null && !customNames.Contains(process.NormalizedProcessName)) return null;
+
+        return new SuspendCandidate
         {
-            if (process.ProcessStartTimeUtc == default) continue;
-
-            bool isExplorer = process.NormalizedProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase);
-            if (IsProtectedProcessName(process.NormalizedProcessName, protectedNames, allowExplorer: isExplorer)
-                || IsSteamRelatedProcess(process.NormalizedProcessName, process.ExecutablePath)) continue;
-
-            var rule = rules.FirstOrDefault(rule => MatchesRule(rule, process.NormalizedProcessName, process.ExecutablePath)
-                && (!isExplorer || rule.Id.Equals("explorer", StringComparison.OrdinalIgnoreCase)));
-            if (rule != null)
-            {
-                candidates.Add(new SuspendCandidate
-                {
-                    RuleId = rule.Id,
-                    RuleName = rule.DisplayName,
-                    ProcessId = process.ProcessId,
-                    ProcessName = AddExeSuffix(process.ProcessName),
-                    ExecutablePath = process.ExecutablePath,
-                    ProcessStartTimeUtc = process.ProcessStartTimeUtc,
-                    IsExplorer = isExplorer
-                });
-            }
-            else if (customNames.Contains(process.NormalizedProcessName))
-            {
-                candidates.Add(new SuspendCandidate
-                {
-                    RuleId = $"custom:{process.NormalizedProcessName}",
-                    RuleName = "Manual selection",
-                    ProcessId = process.ProcessId,
-                    ProcessName = AddExeSuffix(process.ProcessName),
-                    ExecutablePath = process.ExecutablePath,
-                    ProcessStartTimeUtc = process.ProcessStartTimeUtc,
-                    IsExplorer = isExplorer
-                });
-            }
-        }
-
-        return candidates.GroupBy(candidate => candidate.ProcessId).Select(group => group.First())
-            .OrderBy(candidate => candidate.RuleName).ThenBy(candidate => candidate.ProcessName).ThenBy(candidate => candidate.ProcessId).ToList();
+            RuleId = rule?.Id ?? $"custom:{process.NormalizedProcessName}",
+            RuleName = rule?.DisplayName ?? "Manual selection",
+            ProcessId = process.ProcessId,
+            ProcessName = AddExeSuffix(process.ProcessName),
+            ExecutablePath = process.ExecutablePath,
+            ProcessStartTimeUtc = process.ProcessStartTimeUtc,
+            IsExplorer = isExplorer
+        };
     }
 
     public virtual SessionActionResult SuspendProcesses(IEnumerable<SuspendCandidate> candidates)
@@ -261,59 +260,72 @@ public class ProcessSuspendService
 
         foreach (var record in records.GroupBy(x => x.ProcessId).Select(g => g.First()))
         {
-            IdentityValidationResult validation = ValidateProcessIdentity(record, ReadProcessIdentity(record.ProcessId));
-            if (validation == IdentityValidationResult.ProcessNotFound)
-            {
-                result.ResolvedCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: process no longer exists; recovery record resolved.");
-                continue;
-            }
-
-            if (validation == IdentityValidationResult.DifferentProcess)
-            {
-                result.ResolvedCount++;
-                result.StaleProcessCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: PID belongs to a different process instance; no resume attempted.");
-                continue;
-            }
-
-            if (validation == IdentityValidationResult.CannotVerify)
-            {
-                result.FailedCount++;
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: process identity cannot be verified safely.");
-                continue;
-            }
-
-            ResumeAttemptResult attempt = TryResume(record, out string message);
-            if (attempt == ResumeAttemptResult.Resumed)
-            {
-                result.SuccessCount++;
-                result.Records.Add(record);
-            }
-            else if (attempt == ResumeAttemptResult.ProcessNotFound)
-            {
-                result.ResolvedCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: process exited before resume; recovery record resolved.");
-            }
-            else if (attempt == ResumeAttemptResult.DifferentProcess)
-            {
-                result.ResolvedCount++;
-                result.StaleProcessCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: PID changed before resume; no resume attempted.");
-            }
-            else
-            {
-                result.FailedCount++;
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: {message}");
-            }
+            ResumeRecord(record, result);
         }
 
         return result;
     }
+
+    private void ResumeRecord(SuspendedProcessRecord record, SessionActionResult result)
+    {
+        switch (ValidateProcessIdentity(record, ReadProcessIdentity(record.ProcessId)))
+        {
+            case IdentityValidationResult.ProcessNotFound:
+                Resolve(result, record, "process no longer exists; recovery record resolved.");
+                break;
+            case IdentityValidationResult.DifferentProcess:
+                ResolveStale(result, record, "PID belongs to a different process instance; no resume attempted.");
+                break;
+            case IdentityValidationResult.CannotVerify:
+                Fail(result, record, "process identity cannot be verified safely.");
+                break;
+            default:
+                ResumeVerified(record, result);
+                break;
+        }
+    }
+
+    private void ResumeVerified(SuspendedProcessRecord record, SessionActionResult result)
+    {
+        switch (TryResume(record, out string message))
+        {
+            case ResumeAttemptResult.Resumed:
+                result.SuccessCount++;
+                result.Records.Add(record);
+                break;
+            case ResumeAttemptResult.ProcessNotFound:
+                Resolve(result, record, "process exited before resume; recovery record resolved.");
+                break;
+            case ResumeAttemptResult.DifferentProcess:
+                ResolveStale(result, record, "PID changed before resume; no resume attempted.");
+                break;
+            default:
+                Fail(result, record, message);
+                break;
+        }
+    }
+
+    private static void Resolve(SessionActionResult result, SuspendedProcessRecord record, string message)
+    {
+        result.ResolvedCount++;
+        result.Records.Add(record);
+        result.Messages.Add(Describe(record, message));
+    }
+
+    private static void ResolveStale(SessionActionResult result, SuspendedProcessRecord record, string message)
+    {
+        result.StaleProcessCount++;
+        Resolve(result, record, message);
+    }
+
+    private static void Fail(SessionActionResult result, SuspendedProcessRecord record, string message)
+    {
+        result.FailedCount++;
+        result.Messages.Add(Describe(record, message));
+    }
+
+    private static string Describe(SuspendedProcessRecord record, string message) =>
+        $"{record.ProcessName} PID {record.ProcessId}: {message}";
 
     /// <summary>
     /// Resolves recovery records only when the recorded process no longer exists or the PID now
@@ -325,26 +337,20 @@ public class ProcessSuspendService
         var result = new SessionActionResult();
         foreach (var record in records.GroupBy(x => x.ProcessId).Select(g => g.First()))
         {
-            IdentityValidationResult validation = ValidateProcessIdentity(record, ReadProcessIdentity(record.ProcessId));
-            if (validation == IdentityValidationResult.ProcessNotFound)
+            switch (ValidateProcessIdentity(record, ReadProcessIdentity(record.ProcessId)))
             {
-                result.ResolvedCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: process no longer exists; ambiguous recovery record resolved without resume.");
-            }
-            else if (validation == IdentityValidationResult.DifferentProcess)
-            {
-                result.ResolvedCount++;
-                result.StaleProcessCount++;
-                result.Records.Add(record);
-                result.Messages.Add($"{record.ProcessName} PID {record.ProcessId}: PID belongs to a different process instance; no resume attempted.");
-            }
-            else
-            {
-                result.FailedCount++;
-                result.Messages.Add(validation == IdentityValidationResult.CannotVerify
-                    ? $"{record.ProcessName} PID {record.ProcessId}: process identity cannot be verified; no resume attempted."
-                    : $"{record.ProcessName} PID {record.ProcessId}: suspension ownership is ambiguous; manual process recovery is required.");
+                case IdentityValidationResult.ProcessNotFound:
+                    Resolve(result, record, "process no longer exists; ambiguous recovery record resolved without resume.");
+                    break;
+                case IdentityValidationResult.DifferentProcess:
+                    ResolveStale(result, record, "PID belongs to a different process instance; no resume attempted.");
+                    break;
+                case IdentityValidationResult.CannotVerify:
+                    Fail(result, record, "process identity cannot be verified; no resume attempted.");
+                    break;
+                default:
+                    Fail(result, record, "suspension ownership is ambiguous; manual process recovery is required.");
+                    break;
             }
         }
 
