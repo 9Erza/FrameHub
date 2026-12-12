@@ -6,6 +6,8 @@ namespace FrameHub.Core.Services.Benchmarking;
 /// <summary>Production benchmark backend using the installed PresentMon Shared Service/API.</summary>
 public sealed class PresentMonApiCaptureBackend : IBenchmarkCaptureBackend
 {
+    private static readonly JsonSerializerOptions RawFrameOptions = new() { DefaultBufferSize = 1 << 20 };
+
     private readonly IPresentMonFrameSource _source;
     private readonly BenchmarkAnalyzer _analyzer;
     private readonly BenchmarkStorageService _storage;
@@ -27,7 +29,7 @@ public sealed class PresentMonApiCaptureBackend : IBenchmarkCaptureBackend
             DateTime start = DateTime.UtcNow; captureStart = start;
             PresentMonApiCapture capture = await _source.CaptureAsync(session.Metadata.Process.ProcessId, TimeSpan.FromSeconds(session.Metadata.RequestedCaptureDurationSeconds ?? 30), cancellationToken).ConfigureAwait(false);
             session.Metadata.StartUtc = start; session.Metadata.EndUtc = DateTime.UtcNow; session.Metadata.CaptureDurationSeconds = (session.Metadata.EndUtc.Value - start).TotalSeconds; session.Metadata.PresentMonVersion = capture.ApiVersion;
-            await File.WriteAllTextAsync(session.RawDataPath, JsonSerializer.Serialize(capture.Frames), cancellationToken).ConfigureAwait(false);
+            await WriteRawFramesAsync(session.RawDataPath, capture.Frames, cancellationToken).ConfigureAwait(false);
             bool identityValid = true;
             try { BenchmarkGameResolver.ValidateSameProcessInstance(session.Metadata.Process, _identityProvider.GetCurrentIdentity(session.Metadata.Process.ProcessId, session.Metadata.Game)); }
             catch (BenchmarkTargetException ex) { identityValid = false; session.Metadata.DiagnosticMessage = ex.Message; }
@@ -39,6 +41,13 @@ public sealed class PresentMonApiCaptureBackend : IBenchmarkCaptureBackend
         }
         catch (OperationCanceledException) { FinalizeInterruptedSession(session, captureStart, BenchmarkSessionStatus.Cancelled, "capture_cancelled", "Benchmark capture was cancelled."); _storage.SaveSession(session); throw; }
         catch (Exception ex) { FinalizeInterruptedSession(session, captureStart, BenchmarkSessionStatus.Failed, ex is BenchmarkException benchmark ? benchmark.Code : "capture_failed", ex.Message); _storage.SaveSession(session); throw; }
+    }
+
+    private static async Task WriteRawFramesAsync(string path, IReadOnlyList<BenchmarkFrameSample> frames, CancellationToken cancellationToken)
+    {
+        // Streamed through a large buffer: a ten-minute capture is hundreds of megabytes.
+        await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, RawFrameOptions.DefaultBufferSize, useAsync: true);
+        await JsonSerializer.SerializeAsync(stream, frames, RawFrameOptions, cancellationToken).ConfigureAwait(false);
     }
 
     private static void FinalizeInterruptedSession(BenchmarkSession session, DateTime? captureStart, BenchmarkSessionStatus status, string errorCode, string diagnostic)
