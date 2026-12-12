@@ -39,31 +39,19 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public ICommand NavigateSessionCommand { get; }
     public ICommand NavigateMetricCommand { get; }
     public ICommand NavigateLogsCommand { get; }
-    public ICommand NavigateHowItWorksCommand { get; }
     public ICommand RestoreGamingModeCommand { get; }
 
     public string Title => _localization.T("Dashboard.Title");
     public string Subtitle => _localization.T("Dashboard.Subtitle");
-    public string FoundationPlanTitle => _localization.T("Dashboard.FoundationPlan.Title");
-    public string FoundationPlanDescription => _localization.T("Dashboard.FoundationPlan.Description");
     public string RecentActivityTitle => _localization.T("Dashboard.RecentActivity.Title");
-    public string RecentActivityLiveText => _localization.T("Status.Live");
 
-    public string MainStatusTitle => _localization.T("Dashboard.MainStatus.Title");
-    public string MainStatusDescription => _localization.T("Dashboard.MainStatus.Description");
-    public string ActiveModulesTitle => _localization.T("Dashboard.ActiveModules.Title");
     public string SystemOverviewTitle => _localization.T("Dashboard.SystemOverview.Title");
-    public string ActiveModulesDescription => _localization.T("Dashboard.ActiveModules.Description");
-    public string SessionStateTitle => _localization.T("Dashboard.SessionState.Title");
     public string SessionStateValue { get; private set; } = string.Empty;
     public string SessionStateDetail { get; private set; } = string.Empty;
     public string SessionAutomationText { get; private set; } = string.Empty;
     public string ProfileMonitorText { get; private set; } = string.Empty;
     public string LastProfileText { get; private set; } = string.Empty;
     public string LoggingText { get; private set; } = string.Empty;
-    public string ProfileMonitorTitle => _localization.T("Dashboard.ProfileMonitor.Title");
-    public string SessionOptimizationTitle => _localization.T("Dashboard.SessionOptimization.Title");
-    public string LastProfileTitle => _localization.T("Dashboard.LastProfile.Title");
     public string LoggingTitle => _localization.T("Dashboard.Logging.Title");
     public string LatestBenchmarkTitle => _localization.T("Dashboard.Benchmark.Title");
     public string LatestBenchmarkGame { get; private set; } = string.Empty;
@@ -90,8 +78,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public string BenchmarkEngineBadgeText => _isBenchmarkEngineReady
         ? _localization.T("Dashboard.Benchmark.EngineReady")
         : _localization.T("Dashboard.Benchmark.EngineDown");
-    public string HeroScanLibraryText => _localization.T("Dashboard.Hero.ScanLibrary");
-    public string HeroHowItWorksText => _localization.T("Dashboard.Hero.HowItWorks");
     public string HeroNoGamesDetail => _localization.T("Dashboard.Hero.NoGamesDetail");
     public string OpenLibraryText => _localization.T("Dashboard.Empty.OpenLibrary");
     public string ConfigureSessionText => _localization.T("Dashboard.Empty.ConfigureSession");
@@ -200,7 +186,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public string GamingTitle => _localization.T("Dashboard.Gaming.Title");
     public string GamingDescription => _localization.T("Dashboard.Gaming.Description");
     public string GamingGameSelectorLabel => _localization.T("Dashboard.Gaming.SelectGame");
-    public string GamingEmptyText => _localization.T("Dashboard.Gaming.Empty");
     public string StartGamingModeText => _localization.T("Dashboard.Gaming.Start");
     public string GamingRunningText => _localization.T("Dashboard.Gaming.Running");
     public string GamingActiveText => _localization.T("Dashboard.Gaming.Active");
@@ -219,7 +204,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         });
         NavigateLogsCommand = new RelayCommand(key => NavigationRequested?.Invoke("Logs"));
         NavigateSessionCommand = new RelayCommand(_ => NavigationRequested?.Invoke("Session"));
-        NavigateHowItWorksCommand = new RelayCommand(key => NavigationRequested?.Invoke("Session"));
         NavigateMetricCommand = new RelayCommand(key => NavigationRequested?.Invoke(key?.ToString() ?? "Dashboard"));
         StartGamingModeCommand = new RelayCommand(
             async _ => await StartGamingModeAsync(),
@@ -614,33 +598,20 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     {
         nameof(Title),
         nameof(Subtitle),
-        nameof(FoundationPlanTitle),
-        nameof(FoundationPlanDescription),
         nameof(RecentActivityTitle),
-        nameof(RecentActivityLiveText),
-        nameof(MainStatusTitle),
-        nameof(MainStatusDescription),
-        nameof(ActiveModulesTitle),
         nameof(SystemOverviewTitle),
-        nameof(ActiveModulesDescription),
-        nameof(SessionStateTitle),
         nameof(SessionStateValue),
         nameof(SessionStateDetail),
         nameof(SessionAutomationText),
         nameof(ProfileMonitorText),
         nameof(LastProfileText),
         nameof(LoggingText),
-        nameof(ProfileMonitorTitle),
-        nameof(SessionOptimizationTitle),
-        nameof(LastProfileTitle),
         nameof(LoggingTitle),
         nameof(LatestBenchmarkTitle),
         nameof(LatestBenchmarkGame),
         nameof(LatestBenchmarkResult),
         nameof(OpenBenchmarksText),
         nameof(BenchmarkEngineBadgeText),
-        nameof(HeroScanLibraryText),
-        nameof(HeroHowItWorksText),
         nameof(HeroNoGamesDetail),
         nameof(OpenLibraryText),
         nameof(ConfigureSessionText),
@@ -657,7 +628,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         nameof(GamingTitle),
         nameof(GamingDescription),
         nameof(GamingGameSelectorLabel),
-        nameof(GamingEmptyText),
         nameof(StartGamingModeText),
         nameof(GamingRunningText),
         nameof(GamingActiveText),

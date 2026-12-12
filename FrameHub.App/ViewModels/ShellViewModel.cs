@@ -81,7 +81,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         set => SetProperty(ref _isRailMenuOpen, value);
     }
     public ICommand ToggleRailMenuCommand { get; }
-    public ICommand CloseRailMenuCommand { get; }
     public ICommand NavigateFromRailCommand { get; }
     public string CurrentKey => _currentKey;
     public ICommand NavigateCommand { get; }
@@ -98,8 +97,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     public string AppName { get; } = "FrameHub";
     public string AppVersion { get; } = new AppInfo().Version;
-    public string CoreFoundationStatus => _localization.T("Status.CoreMigrated");
-    public bool IsWatcherActive => _runtime.IsProfileWatcherActive;
     // "Active" with zero enabled profiles contradicted the Dashboard ("0 of 0 profiles"): the
     // watcher has nothing to watch, so it reads as idle until a profile is enabled.
     public string WatcherStatus => !_runtime.IsProfileWatcherActive
@@ -113,19 +110,10 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             ? _localization.T("Session.State.Active")
             : _localization.T("Session.State.Idle");
     public string SessionPillText => string.Format(_localization.T("Shell.Session.Pill"), SessionStatus);
-    public string EngineFooterText => string.Format(
-        _localization.T("Shell.Footer.PresentMon"),
-        _benchmarkViewModel.EngineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Unavailable"));
-    public string FooterLicenseText => string.Format(_localization.T("Shell.Footer.License"), AppVersion);
-    public string ToggleNavTooltip => _localization.T("Shell.ToggleNav");
     public string AboutTooltip => _localization.T("Shell.About");
     public string MinimizeTooltip => _localization.T("Window.Minimize");
     public string MaximizeRestoreTooltip => _localization.T("Window.MaximizeRestore");
     public string CloseTooltip => _localization.T("Window.Close");
-    public string MainGroupTitle => _localization.T("Nav.Group.Main");
-    public string GamingGroupTitle => _localization.T("Nav.Group.Gaming");
-    public string PerformanceGroupTitle => _localization.T("Nav.Group.Performance");
-    public string SystemGroupTitle => _localization.T("Nav.Group.System");
     public string RepositoryTooltip => _localization.T("Footer.Repository");
     public string AuthorTooltip => _localization.T("Footer.Author");
     public string AuthorLabel => _localization.T("Footer.AuthorLabel");
@@ -199,7 +187,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         NavigateCommand = new RelayCommand(parameter => Navigate(parameter?.ToString() ?? "Dashboard"));
         ToggleRailMenuCommand = new RelayCommand(_ => IsRailMenuOpen = !IsRailMenuOpen);
-        CloseRailMenuCommand = new RelayCommand(_ => IsRailMenuOpen = false);
         NavigateFromRailCommand = new RelayCommand(parameter =>
         {
             IsRailMenuOpen = false;
@@ -288,7 +275,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void OnWatcherStateChanged(object? sender, EventArgs e)
     {
-        OnPropertyChanged(nameof(IsWatcherActive));
         OnPropertyChanged(nameof(WatcherStatus));
         UpdateProfilesBadge();
     }
@@ -314,7 +300,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName is nameof(BenchmarkViewModel.EngineReady) or nameof(BenchmarkViewModel.EngineStatus))
         {
-            OnPropertyChanged(nameof(EngineFooterText));
             _dashboardViewModel.IsBenchmarkEngineReady = _benchmarkViewModel.EngineReady;
         }
     }
@@ -351,26 +336,17 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         Navigate(_currentKey);
 
-        OnPropertyChanged(nameof(CoreFoundationStatus));
-        OnPropertyChanged(nameof(IsWatcherActive));
         OnPropertyChanged(nameof(WatcherStatus));
         OnPropertyChanged(nameof(IsSessionActive));
         OnPropertyChanged(nameof(IsRecoveryPending));
         OnPropertyChanged(nameof(SessionStatus));
         OnPropertyChanged(nameof(SessionPillText));
-        OnPropertyChanged(nameof(EngineFooterText));
-        OnPropertyChanged(nameof(FooterLicenseText));
-        OnPropertyChanged(nameof(ToggleNavTooltip));
         OnPropertyChanged(nameof(AboutTooltip));
         UpdateLibraryBadge();
         UpdateProfilesBadge();
         OnPropertyChanged(nameof(MinimizeTooltip));
         OnPropertyChanged(nameof(MaximizeRestoreTooltip));
         OnPropertyChanged(nameof(CloseTooltip));
-        OnPropertyChanged(nameof(MainGroupTitle));
-        OnPropertyChanged(nameof(GamingGroupTitle));
-        OnPropertyChanged(nameof(PerformanceGroupTitle));
-        OnPropertyChanged(nameof(SystemGroupTitle));
         OnPropertyChanged(nameof(SidebarPrimaryTitle));
         OnPropertyChanged(nameof(SidebarAdvancedTitle));
         OnPropertyChanged(nameof(NavMenuTooltip));

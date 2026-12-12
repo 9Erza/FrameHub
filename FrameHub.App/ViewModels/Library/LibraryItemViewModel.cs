@@ -38,7 +38,6 @@ public sealed class LibraryItemViewModel : ViewModelBase
     public string ProcessName => string.IsNullOrWhiteSpace(Item.ProcessName) ? _localization.T("Library.NotConfigured") : Item.ProcessName!;
     public string ExecutablePath => string.IsNullOrWhiteSpace(Item.ExecutablePath) ? _localization.T("Library.ExeMissing") : Item.ExecutablePath!;
     public string InstallPath => string.IsNullOrWhiteSpace(Item.InstallPath) ? "—" : Item.InstallPath!;
-    public string WatchText => Item.WatchProcess ? _localization.T("Library.WatcherOn") : _localization.T("Library.WatcherOff");
     public string ProfileText => HasLinkedProfile ? _localization.T("Library.ProfileLinked") : _localization.T("Library.ProfileMissing");
     public string StatusText => IsExecutableMissing
         ? _localization.T("Library.ExeMissingStatus")
@@ -47,7 +46,6 @@ public sealed class LibraryItemViewModel : ViewModelBase
             : IsRunning
                 ? _localization.T("Library.Status.Running")
                 : _localization.T("Library.Status.NotRunning");
-    public string SetupText => IsReady ? _localization.T("Library.Status.Ready") : _localization.T("Library.Status.NeedsSetup");
     public bool IsExecutableMissing => !string.IsNullOrWhiteSpace(Item.ExecutablePath) && !File.Exists(Item.LaunchPath ?? Item.ExecutablePath);
 
     // An entry whose game file is gone is not ready: it used to count towards "N/N ready" while
@@ -124,9 +122,7 @@ public sealed class LibraryItemViewModel : ViewModelBase
         if (running) Item.LastSeenRunningAt = DateTime.UtcNow;
 
         OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(SetupText));
         OnPropertyChanged(nameof(ProfileText));
-        OnPropertyChanged(nameof(WatchText));
     }
 
     public void RefreshTexts()
@@ -135,9 +131,7 @@ public sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(TypeText));
         OnPropertyChanged(nameof(ProcessName));
         OnPropertyChanged(nameof(ExecutablePath));
-        OnPropertyChanged(nameof(WatchText));
         OnPropertyChanged(nameof(ProfileText));
         OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(SetupText));
     }
 }

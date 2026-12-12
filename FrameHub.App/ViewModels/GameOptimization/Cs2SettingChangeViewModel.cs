@@ -39,7 +39,6 @@ public sealed class Cs2SettingChangeViewModel : ViewModelBase
     public string CurrentDisplayValue => FormatValue(Change.Key, Change.CurrentValue);
     public string RecommendedDisplayValue => FormatValue(Change.Key, Change.RecommendedValue);
     public string Description => _localization.T($"CS2.Description.{Change.Key}");
-    public string RiskText => _localization.T($"CS2.Risk.{Change.RiskLevel}");
     public string StatusText => _localization.T($"CS2.Status.{Change.Status}");
     public string ApplyHint => CanApply ? _localization.T("CS2.ApplyThisSetting") : _localization.T("CS2.ReadOnlySetting");
     public bool IsOptional => Change.IsOptional;
@@ -105,7 +104,6 @@ public sealed class Cs2SettingChangeViewModel : ViewModelBase
                 ? LocalizeDisplayOverride(option.DisplayOverride)
                 : FormatValue(Change.Key, option.Value);
         }
-        OnPropertyChanged(nameof(RiskText));
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(CurrentDisplayValue));
         OnPropertyChanged(nameof(RecommendedDisplayValue));

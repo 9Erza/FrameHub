@@ -300,7 +300,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public ICommand AddFolderCommand { get; }
     public ICommand ScanCustomCommand { get; }
     public ICommand RefreshStatusCommand { get; }
-    public ICommand ToggleManageLibraryCommand { get; }
     public ICommand OpenManageLibraryCommand { get; }
     public ICommand RemoveItemCommand { get; }
     public ICommand SelectItemCommand { get; }
@@ -372,10 +371,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
             if (!SetProperty(ref _selectedItem, value)) return;
             LoadProfileForSelectedItem();
             Cs2Optimization.SelectedLibraryItem = value;
-            OnPropertyChanged(nameof(HasSelectedItem));
             OnPropertyChanged(nameof(CurrentOptimizationProfileText));
             OnPropertyChanged(nameof(IsCs2Selected));
-            OnPropertyChanged(nameof(SelectedItemTitle));
             OnPropertyChanged(nameof(InspectorTitle));
             OnPropertyChanged(nameof(ShowLibraryHome));
             OnPropertyChanged(nameof(ShowSelectedDetail));
@@ -399,12 +396,10 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public bool HasSelectedItem => SelectedItem != null;
     public bool ShowLibraryHome => SelectedItem == null;
     public bool ShowSelectedDetail => SelectedItem != null;
     public Cs2OptimizationViewModel Cs2Optimization { get; }
     public bool IsCs2Selected => Cs2Optimization.IsCs2Selected;
-    public string SelectedItemTitle => SelectedItem?.DisplayName ?? NoSelectionText;
 
     public string SelectedPriority
     {
@@ -458,7 +453,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         RefreshStatusCommand = new RelayCommand(_ => RefreshRuntimeState());
         // FH-100-003: the manual form is secondary. Opening it must never
         // accidentally close it again, so both entry buttons only open.
-        ToggleManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = true);
         OpenManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = true);
         ClearLibraryFilterCommand = new RelayCommand(_ => ClearLibraryFilter());
         RemoveItemCommand = new RelayCommand(parameter => RemoveItem(parameter as LibraryItemViewModel));

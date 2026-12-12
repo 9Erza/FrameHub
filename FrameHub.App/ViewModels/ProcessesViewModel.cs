@@ -50,7 +50,6 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
     public string ModeHeader => _localization.T("Processes.ModeShort");
     public string RefreshButtonText => _localization.T("Processes.Refresh");
     public string SearchPlaceholderText => _localization.T("Processes.SearchPlaceholder");
-    public string StatusHeader => _localization.T("Processes.Status");
     public string RuleHeader => _localization.T("Processes.Rule");
     public string DetailsTitle => _localization.T("Processes.DetailsTitle");
     public string ExecutableLabel => _localization.T("Processes.Executable");
@@ -102,10 +101,6 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
 
     public string SelectedProcessTopologyText => BuildTopologyText();
 
-    public string SelectedProcessStatusText => SelectedProcess == null
-        ? string.Empty
-        : SelectedProcess.StatusDisplay;
-
     /// <summary>
     /// Pure status classifier shared by the grid and the details panel.
     /// Protected (Riot/anti-cheat) wins over managed: such rows are never mutable.
@@ -146,7 +141,6 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(IsApplyDisabledReasonVisible));
             OnPropertyChanged(nameof(SelectedProcessExecutableText));
             OnPropertyChanged(nameof(SelectedProcessTopologyText));
-            OnPropertyChanged(nameof(SelectedProcessStatusText));
         }
     }
 
@@ -306,7 +300,6 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ModeHeader));
         OnPropertyChanged(nameof(RefreshButtonText));
         OnPropertyChanged(nameof(SearchPlaceholderText));
-        OnPropertyChanged(nameof(StatusHeader));
         OnPropertyChanged(nameof(RuleHeader));
         OnPropertyChanged(nameof(DetailsTitle));
         OnPropertyChanged(nameof(ExecutableLabel));
@@ -321,7 +314,6 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsApplyDisabledReasonVisible));
         OnPropertyChanged(nameof(SelectedProcessExecutableText));
         OnPropertyChanged(nameof(SelectedProcessTopologyText));
-        OnPropertyChanged(nameof(SelectedProcessStatusText));
         RefreshRowStatuses();
     }
 

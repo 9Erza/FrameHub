@@ -77,7 +77,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         ? "Wybierz grę i uruchom sesję teraz."
         : "Choose a game and start a session now.";
     public string AdvancedOptionsTitle => IsPolish ? "Opcje zaawansowane" : "Advanced options";
-    public string SessionOptionsTitle => IsPolish ? "Opcje sesji" : "Session options";
     public string BackgroundRulesTitle => IsPolish ? "Podstawowe aplikacje do wstrzymania" : "Base apps to suspend";
     public string RunningProcessesTitle => IsPolish ? "Ręczny wybór procesów" : "Manual process selection";
     public string CandidateTitle => IsPolish ? "Podgląd sesji" : "Session preview";
@@ -85,7 +84,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     public string AutoModeSwitchLabel => IsPolish ? "Automatyczna optymalizacja sesji" : "Automatic session optimization";
     public string AutoGamesLabel => IsPolish ? "Gry z automatyczną sesją" : "Games with automatic session";
-    public string SelectedGameLabel => IsPolish ? "Konfiguracja gry" : "Game configuration";
     public string ManualGameLabel => IsPolish ? "Gra" : "Game";
     public string HideTaskbarLabel => IsPolish ? "Ukryj pasek zadań podczas sesji" : "Hide taskbar during session";
     public string HideTaskbarHint => IsPolish ? "Pasek zadań zostanie przywrócony po zakończeniu sesji." : "The taskbar is restored when the session ends.";
@@ -107,9 +105,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         ? "Włącz tę sekcję, aby dodać własne procesy dla aktualnie wybranej gry, np. SimHub, MOZA Pit House albo Teams."
         : "Enable this section to add custom processes for the selected game, for example SimHub, MOZA Pit House or Teams.";
 
-    public string BackgroundRulesHint => IsPolish
-        ? "Ustawienia bazowe są zapisywane osobno dla wybranej gry."
-        : "Base app rules are saved separately for the selected game.";
     public string RunningProcessesHint => IsPolish
         ? "Włącz dodatkowe procesy dla aktualnie wybranej gry. Procesy chronione, anty-cheat, gry oraz procesy objęte regułami bazowymi są ukryte."
         : "Enable additional processes for the selected game. Protected, anti-cheat, game and base-rule processes are hidden.";
@@ -118,7 +113,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         : "Processes that will be suspended when the session starts.";
 
     public string NoCandidatesText => IsPolish ? "Brak pasujących procesów." : "No matching processes.";
-    public string NoSuspendedText => IsPolish ? "Brak procesów ruszonych przez sesję." : "No processes touched by this session.";
     public string NoRunningProcessesText => IsPolish ? "Brak procesów do wyboru." : "No processes to select.";
 
     // FH-100-015: bounded, searchable per-game automation list.
@@ -393,7 +387,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     public bool ManualProcessesPlaceholderVisible => !ShowManualProcessList;
     public bool HasGames => Games.Count > 0;
     public bool NoCandidatesVisible => !HasCandidates;
-    public bool NoSuspendedProcessesVisible => !HasSuspendedProcesses;
     public bool NoRunningProcessesVisible => !HasRunningProcesses;
 
     public string StatusText
@@ -592,7 +585,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         nameof(WhatGetsPausedDescription),
         nameof(ManualModeDescription),
         nameof(AdvancedOptionsTitle),
-        nameof(SessionOptionsTitle),
         nameof(BackgroundRulesTitle),
         nameof(RunningProcessesTitle),
         nameof(CandidateSummary),
@@ -600,7 +592,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         nameof(ActiveSessionTitle),
         nameof(AutoModeSwitchLabel),
         nameof(AutoGamesLabel),
-        nameof(SelectedGameLabel),
         nameof(ManualGameLabel),
         nameof(HideTaskbarLabel),
         nameof(HideTaskbarHint),
@@ -613,12 +604,10 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         nameof(ShowManualProcessesLabel),
         nameof(ManualProcessesRecommendationTitle),
         nameof(ManualProcessesRecommendationText),
-        nameof(BackgroundRulesHint),
         nameof(RunningProcessesHint),
         nameof(CandidateHint),
         nameof(CandidateSafetyNote),
         nameof(NoCandidatesText),
-        nameof(NoSuspendedText),
         nameof(NoRunningProcessesText),
         nameof(GameSearchPlaceholder),
         nameof(ClearSearchButtonText),
@@ -1269,7 +1258,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(HasSuspendedProcesses));
-        OnPropertyChanged(nameof(NoSuspendedProcessesVisible));
     }
 
     private static int GetRecoveryProcessCount(ActiveSessionState state) =>
@@ -1317,7 +1305,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasCandidates));
         OnPropertyChanged(nameof(NoCandidatesVisible));
         OnPropertyChanged(nameof(HasSuspendedProcesses));
-        OnPropertyChanged(nameof(NoSuspendedProcessesVisible));
         OnPropertyChanged(nameof(StopButtonText));
         OnPropertyChanged(nameof(RestoreFooterHint));
         OnPropertyChanged(nameof(StartNeedsGameVisible));

@@ -19,7 +19,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         LoadAutoexec,
         SaveAutoexec,
         ClearAutoexecEditor,
-        InsertGrenadeBinds,
         InsertRadarSettings,
         InsertConsoleSetting,
         InsertFpsMax,
@@ -59,7 +58,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         [Cs2ConfigOperation.LoadAutoexec] = "load autoexec.cfg",
         [Cs2ConfigOperation.SaveAutoexec] = "save autoexec.cfg",
         [Cs2ConfigOperation.ClearAutoexecEditor] = "clear autoexec.cfg editor",
-        [Cs2ConfigOperation.InsertGrenadeBinds] = "insert grenade binds",
         [Cs2ConfigOperation.InsertRadarSettings] = "insert radar settings",
         [Cs2ConfigOperation.InsertConsoleSetting] = "insert console setting",
         [Cs2ConfigOperation.InsertFpsMax] = "insert fps_max",
@@ -123,7 +121,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         LoadCs2AutoexecCommand = CreateEditableCommand(() => LoadCs2Autoexec(Cs2AutoexecLoadMode.CreateIfMissing));
         SaveCs2AutoexecCommand = CreateEditableCommand(SaveCs2Autoexec);
         OpenCs2AutoexecFolderCommand = new RelayCommand(_ => OpenCs2AutoexecFolder(), CanOpenAutoexecFolder);
-        InsertCs2GrenadeBindsCommand = CreateEditableCommand(InsertCs2GrenadeBinds);
         InsertCs2RadarCommand = CreateEditableCommand(InsertCs2RadarSettings);
         InsertCs2FpsMaxCommand = CreateEditableCommand(InsertCs2FpsMax);
         BackToLibraryCommand = new RelayCommand(_ => _backToLibrary());
@@ -247,7 +244,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public ICommand LoadCs2AutoexecCommand { get; }
     public ICommand SaveCs2AutoexecCommand { get; }
     public ICommand OpenCs2AutoexecFolderCommand { get; }
-    public ICommand InsertCs2GrenadeBindsCommand { get; }
     public ICommand InsertCs2RadarCommand { get; }
     public ICommand InsertCs2FpsMaxCommand { get; }
     public ICommand BackToLibraryCommand { get; }
@@ -346,7 +342,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2CustomBindKey { get => _cs2CustomBindKey; set => SetProperty(ref _cs2CustomBindKey, value); }
     public string Cs2CustomBindCommandText { get => _cs2CustomBindCommandText; set => SetProperty(ref _cs2CustomBindCommandText, value); }
 
-    public string Cs2Summary => _cs2Analysis?.Summary ?? _localization.T("CS2.NotScanned");
     public string Cs2ConfigPath => _cs2Analysis?.Paths.VideoConfigPath ?? _localization.T("CS2.NotDetected");
     public string Cs2AutoexecPath => _cs2Service.GetAutoexecPath(_cs2Analysis) ?? _localization.T("CS2.Autoexec.NotDetected");
     public string Cs2ResolutionDisplay => GetCs2DisplayValue(Cs2DisplaySetting.Resolution);
@@ -658,7 +653,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
 
     private void NotifyCs2OverviewChanged()
     {
-        OnPropertyChanged(nameof(Cs2Summary));
         OnPropertyChanged(nameof(Cs2ConfigPath));
         OnPropertyChanged(nameof(Cs2ResolutionDisplay));
         OnPropertyChanged(nameof(Cs2DisplayModeDisplay));
@@ -787,15 +781,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         if (!EnsureCs2CanEdit(Cs2ConfigOperation.ClearAutoexecEditor)) return;
         Cs2AutoexecText = string.Empty;
         Cs2AutoexecStatusMessage = IsPolish ? "Wyczyszczono edytor. Kliknij Zapisz autoexec.cfg, aby zapisać pusty plik." : "Editor cleared. Click Save autoexec.cfg to write an empty file.";
-    }
-
-    private void InsertCs2GrenadeBinds()
-    {
-        if (!EnsureCs2CanEdit(Cs2ConfigOperation.InsertGrenadeBinds)) return;
-        InsertCs2Bind(Cs2SmokeKey, Cs2ConfigOperation.InsertSmokeBind);
-        InsertCs2Bind(Cs2FlashKey, Cs2ConfigOperation.InsertFlashBind);
-        InsertCs2Bind(Cs2MolotovKey, Cs2ConfigOperation.InsertMolotovBind);
-        InsertCs2Bind(Cs2HeKey, Cs2ConfigOperation.InsertHeBind);
     }
 
     private void InsertCs2RadarSettings()
