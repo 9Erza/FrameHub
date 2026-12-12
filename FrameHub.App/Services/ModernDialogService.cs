@@ -62,10 +62,7 @@ public static class ModernDialogService
         var header = isWarning
             ? CreateHeader(title, message, new HeaderStyle("!", DangerBrush, DangerBrush))
             : CreateHeader(title, message, new HeaderStyle("✓", AccentBrush, SecondaryTextBrush));
-        var closeButton = CreateCloseButton();
-        closeButton.Click += (_, _) => dialog.Close();
-
-        var headerGrid = CreateTwoColumnGrid(header, closeButton, stretchFirst: true);
+        var headerGrid = CreateClosableHeader(dialog, header);
         headerGrid.Margin = new WpfThickness(0, 0, 0, 18);
 
         var rootStack = new WpfStackPanel();
@@ -95,6 +92,7 @@ public static class ModernDialogService
         var confirmButton = CreateButton(confirmText, "DangerButton");
         confirmButton.Click += (_, _) => { confirmed = true; dialog.Close(); };
         var cancelButton = CreateButton(cancelText, "SecondaryButton");
+        cancelButton.IsCancel = true;
         cancelButton.Click += (_, _) => dialog.Close();
 
         var rootStack = new WpfStackPanel();
@@ -117,7 +115,8 @@ public static class ModernDialogService
         var noticesButton = CreateActionButton(dialog, content.Notices, "SecondaryButton");
 
         var rootStack = new WpfStackPanel();
-        rootStack.Children.Add(CreateHeader(content.Title, content.Message, new HeaderStyle("F", AccentBrush, SecondaryTextBrush)));
+        var header = CreateHeader(content.Title, content.Message, new HeaderStyle("F", AccentBrush, SecondaryTextBrush));
+        rootStack.Children.Add(CreateClosableHeader(dialog, header));
 
         // Identity links (author / website / repository) reuse the caller's external-link commands.
         var links = content.Links.Where(link => !string.IsNullOrWhiteSpace(link.Text) && link.Open is not null).ToList();
@@ -141,7 +140,7 @@ public static class ModernDialogService
     private static MediaSolidColorBrush Solid(byte red, byte green, byte blue) => new(MediaColor.FromRgb(red, green, blue));
 
     private static MediaBrush Brush(string resourceKey, MediaBrush fallback)
-        => (MediaBrush)(WpfApplication.Current.TryFindResource(resourceKey) ?? fallback);
+        => (MediaBrush)(WpfApplication.Current?.TryFindResource(resourceKey) ?? fallback);
 
     private static WpfWindow CreateDialog(WpfWindow? owner, string title) => new()
     {
@@ -159,10 +158,13 @@ public static class ModernDialogService
         UseLayoutRounding = true
     };
 
+    /// <summary>Replaced by tests, which inspect a dialog instead of showing it.</summary>
+    internal static Action<WpfWindow> ShowModal { get; set; } = static dialog => dialog.ShowDialog();
+
     private static void Present(WpfWindow dialog, WpfBorder frame)
     {
         dialog.Content = frame;
-        dialog.ShowDialog();
+        ShowModal(dialog);
     }
 
     private static WpfBorder CreateFrame(WpfStackPanel content) => new()
@@ -211,8 +213,17 @@ public static class ModernDialogService
         dialog.Close();
     }
 
+    /// <summary>The header with a close button, which Esc also activates.</summary>
+    private static WpfGrid CreateClosableHeader(WpfWindow dialog, UIElement header)
+    {
+        var closeButton = CreateCloseButton();
+        closeButton.Click += (_, _) => dialog.Close();
+        return CreateTwoColumnGrid(header, closeButton, stretchFirst: true);
+    }
+
     private static WpfButton CreateCloseButton() => new()
     {
+        IsCancel = true,
         Content = "×",
         Width = 34,
         Height = 30,
