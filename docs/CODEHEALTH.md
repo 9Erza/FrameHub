@@ -13,24 +13,39 @@ file values from a local MCP review. Never average local scores into a project s
 
 ## Files
 
-| File | Baseline | Current | Change | Status |
-|---|---:|---:|---|---|
-| `SessionOptimizationCoordinator.cs` | 3.51 | 6.07 (local) | [#40](https://github.com/9Erza/FrameHub/pull/40) | Re-check: large methods remain |
-| `Cs2OptimizationService.cs` | 4.47 | 6.32 (local) | [#41](https://github.com/9Erza/FrameHub/pull/41) | Re-check: low cohesion, primitive arguments |
-| `Cs2OptimizationService.Apply.cs` | new | 10.0 | #41 | Done |
-| `LibraryViewModel.cs` | 5.06 | 9.38 (local) | [#42](https://github.com/9Erza/FrameHub/pull/42) | Done |
-| `Cs2OptimizationViewModel.cs` | new | 10.0 | #42 | Done |
-| `BenchmarkViewModel.cs` | 5.66 | 5.66 (cloud) | — | Next |
-| `SessionOptimizationViewModel.cs` | 6.19 | 6.19 (cloud) | — | Queued |
-| `BenchmarkUiCoreTests.cs` | 6.30 | 6.30 (cloud) | — | Queued |
-| `MainWindow.xaml.cs` | 6.34 | 6.34 (cloud) | — | Queued |
-| `SettingsViewModel.cs` | 7.42 | 7.42 (cloud) | — | Queued |
-| `DashboardViewModel.cs` | 7.84 | 7.84 (cloud) | — | Queued |
-| `AppRuntimeService.cs` | 8.00 | 8.00 (cloud) | — | Queued |
-| `ShellViewModel.cs` | 8.29 | 8.29 (cloud) | — | Queued |
-| `LocalizationService.cs` | 9.10 | 9.10 (cloud) | — | Leave unless a real issue appears |
+Local values were measured on `main` after the December 2026 cleanup. Cloud values come from job
+`8852233`, which predates it; a new project analysis has not been read yet.
 
-Cloud hotspot values were re-read from job `8852233`.
+| File | Cloud before | Local now | Status |
+|---|---:|---:|---|
+| `BenchmarkViewModel.cs` | 5.66 | 8.01 | Low cohesion needs a child view model and XAML rebinding |
+| `SessionOptimizationViewModel.cs` | 6.19 | 9.68 | Done |
+| `BenchmarkUiCoreTests.cs` | 6.30 | 9.09 | Split per test class |
+| `MainWindow.xaml.cs` | 6.34 | 8.95 | Done; tray moved to `TrayIconController` (10.0) |
+| `SettingsViewModel.cs` | 7.42 | 8.54 | Low cohesion needs child view models and XAML rebinding |
+| `DashboardViewModel.cs` | 7.84 | 9.68 | Done |
+| `AppRuntimeService.cs` | 8.00 | 8.51 | Lifecycle code; change only with a concrete need |
+| `ShellViewModel.cs` | 8.29 | 9.07 | Done |
+| `LocalizationService.cs` | 9.10 | 9.09 | Leave unless a real issue appears |
+
+## Queue
+
+Local values. Each needs behavior tests first; the JavaScript files have only a syntax check today.
+
+| File | Local |
+|---|---:|
+| `wwwroot/js/session-optimization.js` | 5.28 |
+| `wwwroot/js/auth-transport.js` | 5.42 |
+| `wwwroot/js/benchmarks.js` | 5.95 |
+| `SessionOptimizationCoordinator.cs` | 6.07 |
+| `wwwroot/js/library.js` | 6.82 |
+| `CompanionAuthMiddleware.cs` | 6.93 |
+| `ProcessService.cs` | 6.96 |
+| `LivePerformanceTelemetryService.cs` | 7.25 |
+| `BenchmarkCaptureCoordinator.cs` | 7.70 |
+| `ProcessSuspendService.cs` | 7.97 |
+
+`Cs2OptimizationService.cs` (6.32 when last measured) stays on the list.
 
 ## Rules learned
 
@@ -39,5 +54,6 @@ Cloud hotspot values were re-read from job `8852233`.
 
 ## Resume point
 
-`BenchmarkViewModel`: keep the lifecycle in `BenchmarkCaptureCoordinator`; preserve event ordering
-and stale-snapshot protections.
+`CompanionAuthMiddleware`: the repeated authenticate-and-check-scope blocks can become one table of
+endpoint rules. Keep default-deny, loopback-only anonymous reads and authenticated writes, and cover
+every route with a test before changing it.
