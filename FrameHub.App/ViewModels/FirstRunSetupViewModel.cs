@@ -54,13 +54,11 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
         NextCommand = new RelayCommand(_ => Step++, _ => Step < StepCount - 1 && !_isApplying);
         BackCommand = new RelayCommand(_ => Step--, _ => Step > 0 && !_isApplying);
         FinishCommand = new RelayCommand(_ => _ = FinishAsync(), _ => !_isApplying);
-        SkipCommand = new RelayCommand(_ => _ = SkipAsync(), _ => !_isApplying);
     }
 
     public ICommand NextCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand FinishCommand { get; }
-    public ICommand SkipCommand { get; }
 
     public int Step
     {
@@ -73,7 +71,6 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsWelcomeVisible));
             OnPropertyChanged(nameof(IsOptionsVisible));
             OnPropertyChanged(nameof(IsSummaryVisible));
-            OnPropertyChanged(nameof(IsFirstStep));
             OnPropertyChanged(nameof(IsLastStep));
         }
     }
@@ -81,7 +78,6 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
     public bool IsWelcomeVisible => Step == 0;
     public bool IsOptionsVisible => Step == 1;
     public bool IsSummaryVisible => Step == 2;
-    public bool IsFirstStep => Step == 0;
     public bool IsLastStep => Step == StepCount - 1;
 
     public bool IsApplying

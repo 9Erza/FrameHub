@@ -100,14 +100,14 @@ public sealed class LibraryW1FixTests
         using var host = CreateHost();
         host.ViewModel.ShowManageLibrary = true;
 
-        host.ViewModel.ToggleManageLibraryCommand.Execute(null);
+        host.ViewModel.OpenManageLibraryCommand.Execute(null);
         Assert.IsTrue(host.ViewModel.ShowManageLibrary, "FH-100-003: opening must not accidentally close the form.");
 
         host.ViewModel.ShowManageLibrary = false;
         host.ViewModel.OpenManageLibraryCommand.Execute(null);
         Assert.IsTrue(host.ViewModel.ShowManageLibrary, "FH-100-003: open command reveals the form.");
 
-        host.ViewModel.ToggleManageLibraryCommand.Execute(null);
+        host.ViewModel.OpenManageLibraryCommand.Execute(null);
         Assert.IsTrue(host.ViewModel.ShowManageLibrary, "FH-100-003: repeated open stays open.");
     }
 

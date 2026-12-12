@@ -71,7 +71,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     public string RestartAdminDescription => _localization.T("Settings.RestartAdminDescription");
     public string UpdatesDescription => _localization.T("Settings.UpdatesDescription");
     public string DiagnosticsDescription => _localization.T("Settings.DiagnosticsDescription");
-    public string StartMinimizedLabel => _localization.T("Settings.StartMinimized");
     public string MinimizeToTrayLabel => _localization.T("Settings.MinimizeToTray");
     public string CloseToTrayLabel => _localization.T("Settings.CloseToTray");
     public string LogEnabledLabel => _localization.T("Settings.LogEnabled");
@@ -171,7 +170,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     public string BenchmarkHotkeyCombinationLabel => _localization.T("Settings.BenchmarkHotkey.Combination");
     public string BenchmarkHotkeyRecordText => IsRecordingBenchmarkHotkey ? _localization.T("Settings.BenchmarkHotkey.Recording") : _localization.T("Settings.BenchmarkHotkey.Record");
     public string BenchmarkHotkeyClearText => _localization.T("Settings.BenchmarkHotkey.Clear");
-    public string BenchmarkHotkeyDisplay => BenchmarkHotkeyGesture.FromSettings(true, _settings.BenchmarkHotkeyModifiers, _settings.BenchmarkHotkeyVirtualKey)?.ToString() ?? _localization.T("Benchmark.Hotkey.NotConfigured");
     public IReadOnlyList<string> BenchmarkHotkeyTokens => BenchmarkHotkeyGesture.FromSettings(true, _settings.BenchmarkHotkeyModifiers, _settings.BenchmarkHotkeyVirtualKey) is BenchmarkHotkeyGesture gesture
         ? gesture.ToString().Split(" + ", StringSplitOptions.RemoveEmptyEntries)
         : [_localization.T("Benchmark.Hotkey.NotConfigured")];
@@ -426,7 +424,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     public ObservableCollection<LanCandidateIp> AvailableLanAddresses { get; } = new();
     public ObservableCollection<PairedDeviceItemViewModel> PairedDevices { get; } = new();
 
-    public ICommand RefreshLanAddressesCommand { get; }
     public ICommand StartPairingCommand { get; }
     public ICommand CancelPairingCommand { get; }
     public ICommand CopyPairingUrlCommand { get; }
@@ -538,7 +535,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public bool HasPairedDevices => PairedDevices.Count > 0;
     public bool IsDeviceStoreFaulted => _runtime.CompanionServer.DeviceStore.IsFaulted;
-    public string DeviceStoreFaultMessage => _runtime.CompanionServer.DeviceStore.FaultMessage ?? string.Empty;
 
     public SettingsViewModel(LocalizationService localization, AppRuntimeService runtime)
     {
@@ -566,7 +562,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OpenSupportCommand = new RelayCommand(_ => ExternalLinkService.TryOpen(FrameHubExternalLink.Support));
         ClearBenchmarkHotkeyCommand = new RelayCommand(_ => ClearBenchmarkHotkey());
 
-        RefreshLanAddressesCommand = new RelayCommand(_ => RefreshLanAddresses());
         StartPairingCommand = new RelayCommand(_ => StartPairing());
         CancelPairingCommand = new RelayCommand(_ => CancelPairing());
         CopyPairingUrlCommand = new RelayCommand(_ => CopyPairingUrl());
@@ -839,7 +834,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         }
         OnPropertyChanged(nameof(HasPairedDevices));
         OnPropertyChanged(nameof(IsDeviceStoreFaulted));
-        OnPropertyChanged(nameof(DeviceStoreFaultMessage));
     }
 
     private void ToggleDeviceScope(Guid id, string scope, bool enable)
@@ -1031,7 +1025,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         nameof(RestartAdminDescription),
         nameof(UpdatesDescription),
         nameof(DiagnosticsDescription),
-        nameof(StartMinimizedLabel),
         nameof(MinimizeToTrayLabel),
         nameof(CloseToTrayLabel),
         nameof(LogEnabledLabel),
@@ -1099,7 +1092,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         nameof(BenchmarkHotkeyCombinationLabel),
         nameof(BenchmarkHotkeyRecordText),
         nameof(BenchmarkHotkeyClearText),
-        nameof(BenchmarkHotkeyDisplay),
         nameof(BenchmarkHotkeyTokens),
         nameof(IsEnglish),
         nameof(IsPolish),
@@ -1283,7 +1275,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         BenchmarkHotkeyStatus = _localization.T("Settings.BenchmarkHotkey.Saved");
         SaveSettings();
         OnPropertyChanged(nameof(BenchmarkHotkeyEnabled));
-        OnPropertyChanged(nameof(BenchmarkHotkeyDisplay));
         OnPropertyChanged(nameof(BenchmarkHotkeyTokens));
         return true;
     }
@@ -1305,7 +1296,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         BenchmarkHotkeyStatus = string.Empty;
         SaveSettings();
         OnPropertyChanged(nameof(BenchmarkHotkeyEnabled));
-        OnPropertyChanged(nameof(BenchmarkHotkeyDisplay));
         OnPropertyChanged(nameof(BenchmarkHotkeyTokens));
     }
 
@@ -1355,7 +1345,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsStartupBusy));
         OnPropertyChanged(nameof(StartupControlsEnabled));
         OnPropertyChanged(nameof(BenchmarkHotkeyEnabled));
-        OnPropertyChanged(nameof(BenchmarkHotkeyDisplay));
         OnPropertyChanged(nameof(BenchmarkHotkeyTokens));
         OnPropertyChanged(nameof(CompanionEnabled));
         OnPropertyChanged(nameof(LiveTelemetryEnabled));

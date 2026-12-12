@@ -138,7 +138,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
     public string TechnicalError { get => _technicalError; private set => SetProperty(ref _technicalError, value); }
     public bool HasGames => Games.Count > 0;
-    public bool HasNoRunningGames => !Games.Any(game => game.IsRunning);
     public bool HasHistory => History.Count > 0;
     public bool HasNoHistory => History.Count == 0;
     public bool HasResult => CurrentResult is not null;
@@ -444,7 +443,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         SelectedGame = FindGame(selectedId)
             ?? (runningOptions.Count == 1 ? runningOptions[0] : FindGame(SelectedGame?.Item.Id));
         OnPropertyChanged(nameof(HasGames));
-        OnPropertyChanged(nameof(HasNoRunningGames));
         if (Games.Count == 0 || runningOptions.Count == 0) StatusMessage = EmptyGamesText;
     }
 

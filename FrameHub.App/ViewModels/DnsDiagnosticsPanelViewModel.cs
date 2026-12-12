@@ -33,9 +33,6 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
     public string ReadOnlyNotice => _localization.T("Dns.ReadOnlyNotice");
     public string AdaptersTitle => _localization.T("Dns.AdaptersTitle");
     public string NoAdaptersText => _localization.T("Dns.NoAdapters");
-    public string AdapterNameHeader => _localization.T("Dns.AdapterName");
-    public string AdapterStatusHeader => _localization.T("Dns.AdapterStatus");
-    public string AdapterDnsHeader => _localization.T("Dns.AdapterDns");
     public string PresetsTitle => _localization.T("Dns.PresetsTitle");
     public string CompareTitle => _localization.T("Dns.CompareTitle");
     public string HostnameLabel => _localization.T("Dns.Hostname");
@@ -132,9 +129,6 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ReadOnlyNotice));
         OnPropertyChanged(nameof(AdaptersTitle));
         OnPropertyChanged(nameof(NoAdaptersText));
-        OnPropertyChanged(nameof(AdapterNameHeader));
-        OnPropertyChanged(nameof(AdapterStatusHeader));
-        OnPropertyChanged(nameof(AdapterDnsHeader));
         OnPropertyChanged(nameof(PresetsTitle));
         OnPropertyChanged(nameof(CompareTitle));
         OnPropertyChanged(nameof(HostnameLabel));

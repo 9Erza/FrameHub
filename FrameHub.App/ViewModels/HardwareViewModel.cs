@@ -32,8 +32,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     public string Subtitle => _localization.T("Hardware.Subtitle");
     public string TelemetryTitle => _localization.T("Hardware.Telemetry.Title");
     public string TelemetryDescription => _localization.T("Hardware.Telemetry.Description");
-    public string MonitorTitle => _localization.T("Hardware.Monitor.Title");
-    public string EnableMonitoringText => _localization.T("Hardware.Monitor.Enable");
     public string CpuLabel => _localization.T("Hardware.Cpu");
     public string GpuLabel => _localization.T("Hardware.Gpu");
     public string CpuLoadLabel => _localization.T("Hardware.CpuLoad");
@@ -320,8 +318,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(TelemetryTitle));
         OnPropertyChanged(nameof(TelemetryDescription));
-        OnPropertyChanged(nameof(MonitorTitle));
-        OnPropertyChanged(nameof(EnableMonitoringText));
         OnPropertyChanged(nameof(MonitorStatus));
         OnPropertyChanged(nameof(MonitorDescription));
         OnPropertyChanged(nameof(CpuLabel));
