@@ -3,6 +3,7 @@ using System.IO;
 using FrameHub.Core.Logging;
 using FrameHub.Core.Models.Library;
 using FrameHub.Core.Services;
+using FrameHub.Core.Services.Library;
 
 namespace FrameHub.App.Services;
 
@@ -69,17 +70,14 @@ internal sealed class SystemTrustedProcessTerminator : ITrustedProcessTerminator
 {
     private static readonly TimeSpan GracefulTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ForcedTimeout = TimeSpan.FromSeconds(2);
-    private static readonly HashSet<string> ProtectedNames = new(StringComparer.OrdinalIgnoreCase)
+    // Windows and FrameHub processes, plus everything Riot compliance forbids touching.
+    private static readonly HashSet<string> ProtectedNames = new(RiotGameProcesses.ProtectedProcessNames, StringComparer.OrdinalIgnoreCase)
     {
         "system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass",
         "svchost", "fontdrvhost", "dwm", "audiodg", "spoolsv", "wudfhost", "wmiprvse", "taskhostw",
         "sihost", "searchhost", "startmenuexperiencehost", "runtimebroker", "applicationframehost",
         "securityhealthservice", "taskmgr", "conhost", "dllhost", "ctfmon", "shellexperiencehost",
-        "explorer", "framehub", "framehub.app", "framehub.companion",
-        // Riot games, client, launcher, and Vanguard are never stopped by FrameHub (Riot compliance).
-        "league of legends", "leagueclient", "leagueclientux", "leagueclientuxrender", "leaguecrashhandler64",
-        "valorant", "valorant-win64-shipping", "riotclientservices", "riotclientcrashhandler",
-        "vgc", "vgtray", "vgk"
+        "explorer", "framehub", "framehub.app", "framehub.companion"
     };
 
     public async Task<bool> StopAsync(
