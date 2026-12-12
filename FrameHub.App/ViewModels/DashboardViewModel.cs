@@ -265,39 +265,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     /// caller's thread (ThreadPool after <c>ConfigureAwait(false)</c> or Companion
     /// Kestrel threads), while the bound WPF controls require UI-thread updates.
     /// </summary>
-    private void DispatchIfRequired(Action action)
-    {
-        Dispatcher? target = null;
-        if (_uiDispatcher.Thread.IsAlive && !_uiDispatcher.HasShutdownStarted && !_uiDispatcher.HasShutdownFinished)
-        {
-            target = _uiDispatcher;
-        }
-        else if (System.Windows.Application.Current?.Dispatcher is { } appDispatcher)
-        {
-            target = appDispatcher;
-        }
-
-        if (target is null || target.CheckAccess())
-        {
-            action();
-            return;
-        }
-
-        if (target.Thread.IsAlive && !target.HasShutdownStarted && !target.HasShutdownFinished)
-        {
-            try
-            {
-                target.BeginInvoke(action);
-                return;
-            }
-            catch (InvalidOperationException)
-            {
-                // Dispatcher was shut down or unavailable during invoke.
-            }
-        }
-
-        action();
-    }
+    private void DispatchIfRequired(Action action) => UiThreadDispatch.Post(action, _uiDispatcher);
 
     public async Task RefreshGamingStateAsync()
     {

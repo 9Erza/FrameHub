@@ -389,32 +389,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         _progressTimer.Stop();
     }
 
-    private static void DispatchIfRequired(Action action)
-    {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
-        // Without a live UI thread to marshal to (no Application, dead thread or shutdown) apply
-        // inline: dropping the update would silently lose a state transition. Handlers guard disposal.
-        if (dispatcher is null || !CanMarshalTo(dispatcher))
-        {
-            action();
-            return;
-        }
-
-        try
-        {
-            dispatcher.BeginInvoke(action);
-        }
-        catch (InvalidOperationException)
-        {
-            // Dispatcher was shut down or unavailable during invoke
-        }
-    }
-
-    private static bool CanMarshalTo(Dispatcher dispatcher)
-    {
-        if (dispatcher.CheckAccess() || !dispatcher.Thread.IsAlive) return false;
-        return !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished;
-    }
+    private static void DispatchIfRequired(Action action) => UiThreadDispatch.Post(action);
 
     public void Activate()
     {

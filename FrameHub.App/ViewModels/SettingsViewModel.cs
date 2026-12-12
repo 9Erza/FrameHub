@@ -995,30 +995,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         DispatchIfRequired(UpdateCompanionStatusProperties);
     }
 
-    private static void DispatchIfRequired(Action action)
-    {
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher)
-        {
-            if (dispatcher.CheckAccess())
-            {
-                action();
-            }
-            else if (dispatcher.Thread.IsAlive && !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
-            {
-                try
-                {
-                    dispatcher.InvokeAsync(action);
-                }
-                catch (InvalidOperationException)
-                {
-                    // Dispatcher was shut down or unavailable during invoke
-                }
-            }
-            return;
-        }
-
-        action();
-    }
+    private static void DispatchIfRequired(Action action) => UiThreadDispatch.Post(action);
 
     public void UpdateCompanionStatusProperties()
     {
