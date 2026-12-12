@@ -67,6 +67,7 @@ Check in this order; each PR states the steps.
    suspended.
 2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
 3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
+4. [#102](https://github.com/9Erza/FrameHub/pull/102): Esc closes the dialogs and About has a close button.
 
 ## Open code and test items
 
@@ -75,6 +76,7 @@ Verify an item against the code before acting on it.
 | Priority | Item | Note |
 |---|---|---|
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
+| P3 | Page refresh continues while FrameHub is hidden in the tray | Processes and Hardware keep polling; measure the cost before changing it |
 | P3 | Live telemetry reads at most 256 frames per 250 ms | Above about 1,000 FPS the live values lag |
 | P3 | A session journal whose two copies are both unreadable counts as no session | Keep a copy and tell the user |
 | P3 | The setup is not code-signed | Owner decision; Windows SmartScreen warns on download |
