@@ -153,7 +153,9 @@ public static class TelemetryWebSocketHandler
                     }
                     catch { }
 
-                    cts.Cancel();
+                    // No further telemetry is sent. The pending receive gets a moment to take the client's
+                    // close reply, because cancelling it at once would abort the socket instead.
+                    cts.CancelAfter(TimeSpan.FromSeconds(2));
                     break;
                 }
 
