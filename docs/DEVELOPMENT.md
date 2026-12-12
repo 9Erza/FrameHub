@@ -4,16 +4,18 @@ Required validation commands, CodeScene gates and Git rules are in [AGENTS.md](.
 
 ## Environment
 
-Windows 10/11, .NET 10 SDK, Node.js (JavaScript syntax checks only; the frontend has no build step).
+Windows 10/11, .NET 10 SDK, Node.js 22 or newer (Companion behaviour tests only; the frontend has no build step or packages).
 
 ```powershell
 dotnet restore .\FrameHub.slnx
 dotnet build .\FrameHub.slnx --configuration Release
 dotnet test .\FrameHub.slnx --configuration Release --no-build
+node --test "FrameHub.Companion.Tests/js/*.test.mjs"
 ```
 
 The installer is built with `installer\Build-Installer.ps1`. CI (`.github/workflows/ci.yml`) builds
-and tests the solution; `supporter-compat.yml` runs the Supporter edition tests. Both check out full
+and tests the solution; `supporter-compat.yml` runs the Supporter edition tests. The JavaScript tests in
+`FrameHub.Companion.Tests/js` load the real `wwwroot` scripts into a fake browser (`harness.mjs`). Both check out full
 history because a test resolves the pinned public SHA.
 
 ## Testing safety
