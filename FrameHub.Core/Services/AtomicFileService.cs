@@ -19,6 +19,13 @@ namespace FrameHub.Core.Services
             WriteAtomic(filePath, temporaryPath => File.WriteAllText(temporaryPath, content, Encoding.UTF8));
         }
 
+        /// <summary>For files another program reads, such as game configs, where a BOM is content.</summary>
+        public static void WriteAllTextAtomicWithoutBom(string filePath, string content)
+        {
+            ArgumentNullException.ThrowIfNull(content);
+            WriteAtomic(filePath, temporaryPath => File.WriteAllText(temporaryPath, content));
+        }
+
         public static void WriteAllBytesAtomic(string filePath, byte[] content)
         {
             ArgumentNullException.ThrowIfNull(content);

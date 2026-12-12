@@ -39,7 +39,7 @@ public static partial class ValveConfigParser
         });
 
         if (string.Equals(original, updated, StringComparison.Ordinal)) return false;
-        AtomicFileService.WriteAllTextAtomic(filePath, updated);
+        AtomicFileService.WriteAllTextAtomicWithoutBom(filePath, updated);
         return true;
     }
 }
