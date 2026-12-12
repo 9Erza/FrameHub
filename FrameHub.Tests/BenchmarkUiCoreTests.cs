@@ -920,15 +920,6 @@ public sealed class BenchmarkShellAndLocalizationTests
     }
 
     [TestMethod]
-    public void BenchmarksNavigation_IsInGamingGroupAfterSessionOptimization()
-    {
-        using var shell = new ShellViewModel();
-        CollectionAssert.AreEqual(new[] { "Library", "Session", "Benchmarks" }, shell.GamingGroupItems.Select(item => item.Key).ToArray());
-        Assert.AreEqual("Logs", shell.SystemGroupItems.Single().Key);
-        Assert.AreEqual("Settings", shell.SettingsNavigationItem.Key);
-    }
-
-    [TestMethod]
     public void ReadOnlyBenchmarkOutputBindings_AreOneWayAndActivateOnSta()
     {
         Exception? failure = null;

@@ -14,7 +14,6 @@ public sealed class AsyncRelayCommand : ICommand
         _canExecute = canExecute;
     }
 
-    public bool IsExecuting => _isExecuting;
     public bool CanExecute(object? parameter) => !_isExecuting && (_canExecute?.Invoke(parameter) ?? true);
 
     public async void Execute(object? parameter)

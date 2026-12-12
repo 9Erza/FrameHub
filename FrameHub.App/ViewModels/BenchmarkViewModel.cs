@@ -68,8 +68,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public ObservableCollection<BenchmarkComparisonRowViewModel> ComparisonRows { get; } = new();
     public ObservableCollection<BenchmarkEnvironmentDifferenceRowViewModel> EnvironmentDifferenceRows { get; } = new();
     private readonly object _comparisonGate = new();
-    public IReadOnlyList<int> DurationOptions { get; } = [30, 60, 120];
-    public IReadOnlyList<int> CountdownOptions { get; } = [0, 3, 5];
 
     public ICommand RefreshGamesCommand { get; }
     public ICommand StartCommand { get; }
@@ -88,9 +86,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string EngineStatus => _engineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Engine.Unavailable");
     public string EngineHint => _engineReady ? _localization.T("Benchmark.Engine.ReadyHint") : _localization.T("Benchmark.Engine.NoService");
     public string StepsTitle => _localization.T("Benchmark.Steps.Title");
-    public string StepGameText => _localization.T("Benchmark.Steps.Game");
-    public string StepEngineText => _localization.T("Benchmark.Steps.Engine");
-    public string StepConfigText => _localization.T("Benchmark.Steps.Config");
     public string StepStartText => _localization.T("Benchmark.Steps.Start");
     public string SendToCompareText => _localization.T("Benchmark.History.SendToCompare");
     public string ExportNoteText => _localization.T("Benchmark.History.ExportNote");
@@ -100,7 +95,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string EmptyGamesText => _localization.T("Benchmark.Games.Empty");
     /// <summary>Hint under the "No running game detected" title (the title already says it).</summary>
     public string NoRunningGameHint => _localization.T("Benchmark.Game.NoneHint");
-    public string GameLabel => _localization.T("Benchmark.Game");
     public string RunningText => _localization.T("Benchmark.Running");
     public string NotRunningText => _localization.T("Benchmark.NotRunning");
     public string RefreshText => _localization.T("Benchmark.Refresh");
@@ -123,7 +117,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     };
     public string HistoryEmptyText => _localization.T("Benchmark.History.Empty");
     public string HistoryEmptyDescription => _localization.T("Benchmark.History.EmptyDescription");
-    public string CompareHint => _localization.T("Benchmark.Compare.Hint");
     public string CompareValidationText => BuildCompareValidationText();
     public string CompareMetricHeader => _localization.T("Benchmark.Compare.Column.Metric");
     public string CompareSessionAHeader => _localization.T("Benchmark.Compare.Column.SessionA");
@@ -142,8 +135,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         && ComparisonB?.IsCompleted == true
         && ComparisonA.Entry.Metadata.SessionId != ComparisonB.Entry.Metadata.SessionId
         && BenchmarkComparisonService.IsSameGame(ComparisonA.Entry.Metadata.Game, ComparisonB.Entry.Metadata.Game);
-    public string ResultTitle => _localization.T("Benchmark.Result.Title");
-    public string AdvancedDetailsText => _localization.T("Benchmark.AdvancedDetails");
     public string DiagnosticsText => _localization.T("Benchmark.Diagnostics");
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
     public string TechnicalError { get => _technicalError; private set => SetProperty(ref _technicalError, value); }

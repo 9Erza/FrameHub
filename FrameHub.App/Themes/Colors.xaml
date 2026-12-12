@@ -24,7 +24,6 @@
     <Color x:Key="ColorAccentPrimary">#EAB45D</Color>
     <Color x:Key="ColorAccentSecondary">#EAB45D</Color>
     <Color x:Key="ColorAccentSoft">#332C20</Color>
-    <Color x:Key="ColorAccentHover">#F5C979</Color>
     <Color x:Key="ColorAccentInk">#19150F</Color>
     <Color x:Key="ColorFocus">#FFE1A5</Color>
 
@@ -34,26 +33,14 @@
     <Color x:Key="ColorWarningSoft">#332914</Color>
     <Color x:Key="ColorError">#FF858A</Color>
     <Color x:Key="ColorErrorSoft">#33191B</Color>
-    <Color x:Key="ColorInformation">#D8C39A</Color>
     <Color x:Key="ColorInformationSoft">#332C20</Color>
     <Color x:Key="ColorLive">#EAB45D</Color>
     <!-- Supporter gold: reserved exclusively for Supporter surfaces. Never a product CTA. -->
-    <Color x:Key="ColorCoffee">#D6B66E</Color>
-    <Color x:Key="ColorCoffeeSoft">#332C20</Color>
     <Color x:Key="ColorSupporter">#D6B66E</Color>
     <Color x:Key="ColorSupporterSoft">#332C20</Color>
     <Color x:Key="ColorSupporterInk">#241B08</Color>
     <Color x:Key="ColorBand">#151C23</Color>
 
-    <Thickness x:Key="Space4">4</Thickness>
-    <Thickness x:Key="Space6">6</Thickness>
-    <Thickness x:Key="Space8">8</Thickness>
-    <Thickness x:Key="Space12">12</Thickness>
-    <Thickness x:Key="Space16">16</Thickness>
-    <Thickness x:Key="Space20">20</Thickness>
-    <Thickness x:Key="Space24">24</Thickness>
-    <Thickness x:Key="Space32">32</Thickness>
-    <Thickness x:Key="Space40">40</Thickness>
     <CornerRadius x:Key="CornerSmall">5</CornerRadius>
     <CornerRadius x:Key="CornerMedium">8</CornerRadius>
     <CornerRadius x:Key="CornerLarge">11</CornerRadius>
@@ -77,7 +64,6 @@
     <SolidColorBrush x:Key="BrushAccentPrimary" Color="{StaticResource ColorAccentPrimary}" />
     <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
-    <SolidColorBrush x:Key="BrushAccentHover" Color="{StaticResource ColorAccentHover}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorFocus}" />
     <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
@@ -87,25 +73,17 @@
     <SolidColorBrush x:Key="BrushWarningSoft" Color="{StaticResource ColorWarningSoft}" />
     <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushErrorSoft" Color="{StaticResource ColorErrorSoft}" />
-    <SolidColorBrush x:Key="BrushInformation" Color="{StaticResource ColorInformation}" />
     <SolidColorBrush x:Key="BrushInformationSoft" Color="{StaticResource ColorInformationSoft}" />
-    <SolidColorBrush x:Key="BrushCoffee" Color="{StaticResource ColorCoffee}" />
-    <SolidColorBrush x:Key="BrushCoffeeSoft" Color="{StaticResource ColorCoffeeSoft}" />
     <SolidColorBrush x:Key="BrushSupporter" Color="{StaticResource ColorSupporter}" />
     <SolidColorBrush x:Key="BrushSupporterSoft" Color="{StaticResource ColorSupporterSoft}" />
     <SolidColorBrush x:Key="BrushSupporterInk" Color="{StaticResource ColorSupporterInk}" />
     <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
-    <SolidColorBrush x:Key="BrushCanvas" Color="{StaticResource ColorBackground}" />
 
     <!-- Compatibility aliases used by existing presentation bindings. -->
-    <SolidColorBrush x:Key="BrushWindowChrome" Color="{StaticResource ColorTitlebar}" />
     <SolidColorBrush x:Key="BrushSurfaceAlt" Color="{StaticResource ColorSurfaceInteractive}" />
     <SolidColorBrush x:Key="BrushBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushBorderSoft" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushPrimaryDark" Color="#D98B15" />
-    <SolidColorBrush x:Key="BrushPrimarySoft" Color="{StaticResource ColorAccentSoft}" />
-    <SolidColorBrush x:Key="BrushCyan" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
@@ -113,6 +91,4 @@
     <SolidColorBrush x:Key="BrushSelectedGradient" Color="{StaticResource ColorSurfaceSelected}" />
 
     <!-- Motion tokens: subtle state transitions only; no loops, no blur. -->
-    <Duration x:Key="UiDurationFast">0:0:0.12</Duration>
-    <Duration x:Key="UiDurationNormal">0:0:0.16</Duration>
 </ResourceDictionary>

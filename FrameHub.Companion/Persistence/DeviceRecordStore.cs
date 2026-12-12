@@ -16,7 +16,6 @@ public sealed class DeviceRecordStore
     private readonly object _lock = new();
     private List<PairedDeviceRecord> _devices = new();
 
-    public string FilePath => _filePath;
     public bool IsFaulted { get; private set; }
     public string? FaultMessage { get; private set; }
 

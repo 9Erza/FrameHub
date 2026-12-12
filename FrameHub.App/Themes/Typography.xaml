@@ -5,8 +5,6 @@
          token set covers 100/125/150/200% with no per-DPI sizes; ClearType + Display formatting
          below keep small sizes crisp. Change a token, not a literal, when the scale evolves. -->
     <sys:Double x:Key="TypeSizeEyebrow">11</sys:Double>
-    <sys:Double x:Key="TypeSizeDisplay">32</sys:Double>
-    <sys:Double x:Key="TypeLineDisplay">40</sys:Double>
     <sys:Double x:Key="TypeSizePageTitle">24</sys:Double>
     <sys:Double x:Key="TypeLinePageTitle">32</sys:Double>
     <sys:Double x:Key="TypeSizeSubtitle">13.5</sys:Double>
@@ -50,12 +48,6 @@
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
     </Style>
 
-    <Style x:Key="PageEyebrowText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FrameHubFontSemiBold}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="{StaticResource TypeSizeEyebrow}" />
-        <Setter Property="Foreground" Value="{StaticResource BrushAccentPrimary}" />
-    </Style>
     <Style x:Key="PageTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontSemiBold}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -72,17 +64,6 @@
         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
     </Style>
     <!-- Ember Ledger display cut for hero status values. -->
-    <Style x:Key="LedgerDisplayText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FrameHubDisplayFontFamily}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="30" />
-        <Setter Property="LineHeight" Value="38" />
-        <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
-    </Style>
-    <Style x:Key="ChapterDisplayText" TargetType="TextBlock" BasedOn="{StaticResource ChapterTitleText}">
-        <Setter Property="FontSize" Value="{StaticResource TypeSizeMetric}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeLineMetric}" />
-    </Style>
     <Style x:Key="PageSubtitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizeSubtitle}" />

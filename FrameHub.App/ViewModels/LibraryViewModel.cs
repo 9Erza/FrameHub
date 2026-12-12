@@ -81,7 +81,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string AddFolderText => _localization.T("Library.AddFolder");
     public string ScanCustomText => _localization.T("Library.ScanCustom");
     public string RefreshStatusText => _localization.T("Library.RefreshStatus");
-    public string SafetyNoteTitle => _localization.T("Library.SafetyTitle");
     public string SafetyNoteDescription => _localization.T("Library.SafetyDescription");
     public string RemoveText => _localization.T("Library.Remove");
     public string ReadyCountText => string.Format(_localization.T("Library.ReadyCount"), Items.Count(x => x.IsReady), Items.Count);
@@ -115,7 +114,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         ? _localization.T("Library.UpdateOptimizationProfile")
         : _localization.T("Library.CreateOptimizationProfile");
     public string ApplyProfileText => _localization.T("Library.ApplyProfileNow");
-    public string DetailsOptimizeText => _localization.T("Library.DetailsOptimize");
     public string CpuTabTitle => IsPolish ? "Optymalizacja procesora" : "CPU optimization";
     public string SelectAllText => _localization.T("Processes.SelectAll");
     public string ClearAllText => _localization.T("Processes.ClearAll");
@@ -288,14 +286,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
         OnPropertyChanged(nameof(SelectedFilterIndex));
     }
-    public ObservableCollection<LibraryItemType> AvailableTypes { get; } = new()
-    {
-        LibraryItemType.Game,
-        LibraryItemType.App,
-        LibraryItemType.BackgroundApp,
-        LibraryItemType.Launcher
-    };
-
     public ObservableCollection<CoreInfo> Cores { get; } = new();
     public IEnumerable<CoreInfo> PhysicalCores => Cores.Where(core => !core.IsThread);
     public IEnumerable<CoreInfo> ThreadCores => Cores.Where(core => core.IsThread);

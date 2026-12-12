@@ -44,21 +44,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     private readonly Dictionary<string, object> _views;
 
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
-    public IEnumerable<NavigationItemViewModel> MainGroupItems => NavigationItems.Take(1);
-    public IEnumerable<NavigationItemViewModel> GamingGroupItems => NavigationItems.Skip(1).Take(3);
-    public IEnumerable<NavigationItemViewModel> PerformanceGroupItems => NavigationItems.Skip(4).Take(3);
-    public IEnumerable<NavigationItemViewModel> SystemGroupItems => NavigationItems.Skip(7).Take(1);
-    public NavigationItemViewModel SettingsNavigationItem => NavigationItems[^1];
-    /// <summary>
-    /// Session-chapters presentation projection (Overview→Dashboard, Prepare→Library,
-    /// Play→Session, Verify→Benchmarks). Same item instances, same NavigateCommand
-    /// ownership — only the visual grouping is new.
-    /// </summary>
-    public IEnumerable<NavigationItemViewModel> ChapterItems => NavigationItems.Take(4);
-    /// <summary>
-    /// Backstage utility destinations for the bottom utility bar.
-    /// </summary>
-    public IEnumerable<NavigationItemViewModel> UtilityItems => NavigationItems.Skip(4);
     /// <summary>
     /// Primary tasks stay visible; specialist destinations are grouped under Advanced.
     /// These projections reuse the same item instances and navigation ownership.
