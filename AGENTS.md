@@ -1,177 +1,162 @@
 # FrameHub Agent Instructions
 
-FrameHub is a Windows gaming performance toolkit built with .NET 10 (WPF desktop app), Intel PresentMon Shared Service/API, and an ASP.NET Core LAN Companion server with a vanilla JavaScript mobile web frontend.
+This file is the single source of agent rules for this repository, for every coding agent and
+contributor. Do not add per-model or per-tool instruction files.
 
----
+## 1. Project
 
-## 1. Mandatory Read Order
+FrameHub is a Windows gaming performance toolkit: a .NET 10 WPF desktop app, benchmarking on the
+Intel PresentMon Shared Service/API, and an ASP.NET Core LAN Companion with a vanilla JavaScript
+mobile frontend. It is MIT licensed, bilingual (EN/PL), and must stay safe, reversible and light
+on system resources. Product scope: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Before planning or editing code, agents must follow this reading order:
-1. **[AGENTS.md](AGENTS.md)** (this operating contract).
-2. **[docs/agents/AREA-GUIDE.md](docs/agents/AREA-GUIDE.md)** (locate the authoritative owner for your task).
-3. **Canonical Architecture Docs**:
-   - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Architecture landing page.
-   - [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) — Composition, layers, persistence.
-   - [docs/architecture/SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md) — Service catalog & ownership.
-   - [docs/architecture/INVARIANTS.md](docs/architecture/INVARIANTS.md) — Hard safety & authority invariants.
-   - [docs/architecture/BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md) — Inventory of timers & recurring loops.
-   - [docs/BENCHMARKING.md](docs/BENCHMARKING.md) — Benchmark capture & PresentMon rules (if touching benchmarks).
-   - [docs/ROADMAP.md](docs/ROADMAP.md) — Canonical roadmap (if changing product scope).
-   - [docs/PRODUCT-QUALITY-PLAN.md](docs/PRODUCT-QUALITY-PLAN.md) — Product UX, performance, maintainability, and release-readiness plan (when working in those areas).
-4. **Target Source & Tests**: Inspect existing implementation before writing code.
+| Path | Content |
+|---|---|
+| `FrameHub.Core` | Domain models, native Windows services, persistence, benchmarking |
+| `FrameHub.App` | WPF presentation, composition, Session coordination, Companion adapters |
+| `FrameHub.Companion` | HTTP/WebSocket host, auth, DTOs, `wwwroot` frontend |
+| `FrameHub.BenchmarkHarness` | Developer-only capture harness |
+| `FrameHub.Tests`, `FrameHub.Companion.Tests` | Regression suites |
+| `installer/` | Inno Setup installer and PresentMon prerequisite scripts |
+| `supporter/` | Supporter edition manifest ([rules](docs/supporter/EDITION-INTEGRATION.md)) |
 
----
+## 2. What to read
 
-## 2. Non-Negotiable Rule: REUSE-FIRST / SINGLE-OWNER
+Start with this file, the current repository state and the task itself. Read further only as needed:
 
-> [!IMPORTANT]
-> **Before creating ANY new Service, Backend, Manager, Coordinator, Provider with domain logic, persistent worker, timer, polling loop, cache, state machine, process scanner, hardware monitor, PresentMon owner, or native mutation implementation: FIRST search for an existing owner.**
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, owners, invariants, "where do I change X".
+- [docs/architecture/SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md): per-service detail.
+- [docs/architecture/BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md): all timers and loops.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): environment, testing safety, review, handoff.
+- [docs/BENCHMARKING.md](docs/BENCHMARKING.md): capture, PresentMon, statistics, storage.
+- [docs/BACKLOG.md](docs/BACKLOG.md) and [docs/CODEHEALTH.md](docs/CODEHEALTH.md): open work.
 
-- If an existing component already owns the responsibility: **DO NOT create a parallel owner or second implementation.** Extend, improve, or reuse the existing owner.
-- **A new consumer is NOT a new responsibility**: Desktop UI, Companion UI, and REST API controllers are presentation layers. They do not justify creating new domain implementations.
-- **Example**: Desktop needs CPU affinity, Companion needs CPU affinity, or a future API needs CPU affinity $\rightarrow$ **all of them must reuse `ProcessService`**. A new consumer is NEVER justification for creating `ProcessService2`, `CompanionCpuService`, or parallel native scheduling mechanics.
+Always inspect the existing implementation and its tests before writing code.
 
-### New Abstraction Gate
-Before introducing any new Service, Manager, Coordinator, Backend, or domain-bearing Provider, answer these 7 questions:
-1. *What exact responsibility is new?*
-2. *Which existing components were searched?*
-3. *Why can the responsibility not coherently belong to an existing owner?*
-4. *Does the new abstraction own state/lifecycle or merely adapt an existing owner?*
-5. *Could this create two implementations of the same behavior?*
-6. *Is this abstraction being created only because there is a new consumer/UI/API?* (If YES: that alone is NOT sufficient justification).
-7. *Does this abstraction duplicate an existing owner's method semantics under a different name?* (If YES: reuse/extend the existing owner instead).
+## 3. Reuse-first, single owner
 
-If concrete answers cannot be given: **DO NOT CREATE THE ABSTRACTION.**
+**Before creating any Service, Manager, Coordinator, Backend, domain-bearing Provider, worker,
+timer, polling loop, cache, state machine, process scanner, hardware monitor, PresentMon owner or
+native mutation: find the existing owner and extend it.**
 
-### Adapter / Provider & Future Consolidation Rules
-- **Delegation Only**: Narrow boundary adapters (e.g. between `FrameHub.Companion` and `FrameHub.App`) must **delegate only**. They must never duplicate process mutation, persistence, scheduling, validation policies, hardware monitoring, lifecycle, or benchmark mathematics.
-- **No Precedent for Wrappers**: If an existing adapter/backend contributes no meaningful boundary responsibility and merely forwards calls, do NOT automatically create more adapters patterned after it. Prefer direct consolidation into the authoritative owner where project layering permits; do not perform opportunistic architectural cleanup during unrelated feature work.
+| Responsibility | Sole owner |
+|---|---|
+| Priority, affinity, CPU Sets (native) | `ProcessService` |
+| Suspend/resume and live identity revalidation | `ProcessSuspendService` |
+| Session lifecycle, recovery, active-game CPU policy | `SessionOptimizationCoordinator` |
+| Benchmark lifecycle and mutation arbitration | `BenchmarkCaptureCoordinator` |
+| Live PresentMon | `LivePerformanceTelemetryService` |
+| Shared on-demand process observation (250 ms TTL) | `ProcessObservationSnapshotProvider` |
+| Process projections and the only CPU delta sampler | `ProcessScannerService` |
+| Runtime composition and profile watcher | `AppRuntimeService` |
+| Hardware sensors | `HardwareMonitorService` |
+| Desktop Library launch | `AppLibraryLaunchService` |
+| CS2 configuration | `Cs2OptimizationService` |
+| Paired-device records | `DeviceRecordStore` |
 
----
+- A new consumer (Desktop view, Companion view, API route) is not a new responsibility.
+- Adapters at project boundaries delegate only. Never duplicate mutation, persistence, scheduling,
+  validation, monitoring, lifecycle or benchmark math in them. Existing pass-through wrappers are
+  not a precedent.
+- A new abstraction needs concrete answers: what responsibility is new, which owners were searched,
+  why none can hold it, what state it owns, and why it cannot create a second implementation.
+  Without them, do not create it.
 
-## 3. Ownership Map: Authoritative Owners vs Boundary Adapters
+## 4. Safety invariants
 
-### Authoritative Domain Owners
-| Domain / Responsibility | Sole Authoritative Component | Key Reference |
-|---|---|---|
-| **Native CPU Affinity & CPU Sets Mechanics** | `ProcessService` *(sole native scheduling owner)* | [SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md) |
-| **Session Lifecycle, Recovery & Active Game CPU Policy** | `SessionOptimizationCoordinator` | [INVARIANTS.md](docs/architecture/INVARIANTS.md) |
-| **Benchmark Lifecycle & Mutation Arbitration** | `BenchmarkCaptureCoordinator` | [INVARIANTS.md](docs/architecture/INVARIANTS.md) |
-| **Live PresentMon Telemetry** | `LivePerformanceTelemetryService` | [SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md) |
-| **Process Suspend / Resume & Live Revalidation** | `ProcessSuspendService` | [SERVICE-CATALOG.md](docs/architecture/SERVICE-CATALOG.md) |
-| **On-Demand Process Observation** | `ProcessObservationSnapshotProvider` (TTL 250ms, no timer) | [OVERVIEW.md](docs/architecture/OVERVIEW.md) |
-| **Process Projections & CPU Delta Sampler** | `ProcessScannerService` (sole CPU delta sampler) | [OVERVIEW.md](docs/architecture/OVERVIEW.md) |
-| **Runtime Composition & Profile Watcher** | `AppRuntimeService` | [OVERVIEW.md](docs/architecture/OVERVIEW.md) |
-| **Hardware Sensor Monitoring** | `HardwareMonitorService` (lease-controlled, requires setting) | [BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md) |
-| **Desktop Library Launch** | `AppLibraryLaunchService` | [FEATURE-MAP.md](docs/architecture/FEATURE-MAP.md) |
-| **Companion Pairing & Device Store** | `DeviceRecordStore` | [INVARIANTS.md](docs/architecture/INVARIANTS.md) |
+- **Cached observation never authorizes mutation.** Before kill, close, suspend, resume, priority,
+  affinity or CPU Set changes, freshly reacquire the process and validate PID, start time, name and
+  executable path where required. Fail closed on ambiguity.
+- **Recovery intent is persisted before mutation** (write-ahead). Recovery stays conservative when
+  identity or durable state is ambiguous. Keep restore paths reachable and single-resume.
+- **Benchmark arbitration is authoritative.** Reservations and external mutation leases exclude each
+  other under `BenchmarkCaptureCoordinator`; do not add a second lock beside it.
+- **Riot Games:** discovery and launch through official Start Menu shortcuts only. Riot game, client
+  and Vanguard processes are never suspended, resumed, killed, reprioritized, pinned or
+  benchmarked. No memory access, injection, hooks, anti-cheat workarounds or private APIs.
+- **Companion:** transport and presentation only, disabled by default. Remote DTOs carry opaque IDs,
+  never paths, PIDs, command lines or credentials. Writes need explicit write scopes, `read` never
+  implies `write`, paired devices never gain scopes silently, loopback writes are authenticated too.
+  Remote CPU control exists only for the server-resolved active game, within the current session.
+- **Hardware:** one backend; sensors open only while `HardwareMonitorEnabled` is true and a consumer
+  holds a lease. **PresentMon:** one live owner, preempted by benchmark capture.
+- **CS2 config:** validate paths and reparse points, back up before writing, roll back on failure.
+- **Background work:** no uncatalogued timer or loop; update `BACKGROUND-WORK.md` with the code.
 
-### Boundary Adapters & Synthetic Test Seams (Delegating Only — No Domain Logic)
-| Boundary Adapter / Seam | Target Authoritative Owner | Role & Constraints |
-|---|---|---|
-| `SessionCpuControlBackend` / `ISessionCpuControlBackend` | `ProcessService` | Thin native boundary / synthetic test seam; delegates CPU read/apply operations to `ProcessService`. NOT an independent scheduling owner. |
-| `AppSessionOptimizationProvider` | `SessionOptimizationCoordinator` | Companion/App boundary adapter; delegates Session control to coordinator. |
-| `AppLibraryProvider`, `AppBackgroundAppProvider` | `LibraryService`, `AppLibraryControlService` | Companion boundary adapters; shared cooldown via `LibraryLaunchReservationService`. |
+## 5. The owner's computer
 
----
+The owner may be gaming or working while an agent runs. Without explicit approval, do not: launch
+FrameHub visibly, start or stop games or apps, touch real processes, power plan, taskbar, registry,
+network, firewall or services, install or uninstall software, run a real capture, expose Companion
+on the LAN, modify real FrameHub, Steam or CS2 data, take screenshots, or simulate input.
+Use temporary directories, fixtures, fakes and existing test seams. Anything that needs a real
+mutation or a visual check is reported as `NOT TESTED` or `UI NOT VERIFIED`, never as passed.
 
-## 4. Safety & Security Boundaries
+## 6. Code standards
 
-### Process Mutation Safety: Observation vs Mutation
-- **Observation / Discovery**: Non-destructive; uses `ProcessObservationSnapshotProvider`.
-- **Destructive Mutation** (Kill, Suspend, Resume, Priority, Affinity, CPU Sets): **Cached observation NEVER authorizes mutation.** Before any mutation, freshly reacquire the targeted process and validate `PID`, `StartTime`, `ProcessName`, and executable identity/path where required. Fail closed on identity ambiguity.
+- Smallest coherent change; no opportunistic restyling or unrelated refactoring.
+- `Core` holds domain and native code, `App` presentation and composition, `Companion` transport.
+  ViewModels present; they do not own domain policy.
+- Keep EN/PL localization keys in parity. Frontend renders dynamic data through safe DOM APIs.
+- No silent `catch`; a failed user-visible operation must be shown to the user. No unbounded retries
+  or caches. No new cloud, telemetry or automatic data upload.
+- Keep compatibility with previously saved settings, profiles and benchmark data.
 
-### Companion Security
-- Companion is transport/presentation only.
-- Remote DTOs expose opaque server IDs and session tokens—never raw executable paths, PIDs, command lines, or credentials.
-- Remote mutations require explicit write scopes (`read` does not imply `write`).
-- Existing paired devices never silently gain new scopes; default pairing never silently grants strong new permissions.
-- Authenticated write protection applies to loopback requests as well.
-
-### Riot Games Conservative Policy
-- Discovery via official Start Menu shortcuts only; launch via official shortcut only.
-- Riot game, client, and Vanguard processes are **NEVER** suspended, terminated, reprioritized, pinned, or benchmarked.
-- Strictly no memory inspection, injection, hooks, anti-cheat tampering, or private API exploitation.
-
-### Hardware, PresentMon & Background Work
-- Exactly one hardware monitoring backend (`HardwareMonitorService`). Sensors open only when `HardwareMonitorEnabled == true` and a consumer lease is active.
-- Exactly one live PresentMon owner (`LivePerformanceTelemetryService`); preempted during benchmark capture.
-- **Zero uncataloged timers**: Check [BACKGROUND-WORK.md](docs/architecture/BACKGROUND-WORK.md) before adding any loop or timer.
-
----
-
-## 5. Development Workflow & Review Discipline
-
-Agents must follow the 7-phase lifecycle detailed in [docs/agents/WORKFLOW.md](docs/agents/WORKFLOW.md):
-1. **Phase 1: Baseline Verification**: Verify branch (`main`), commit HEAD, and clean worktree.
-2. **Phase 2: Context Gathering**: Read relevant architecture docs and locate the authoritative owner.
-3. **Phase 3: Implementation**: Narrowest coherent change, reuse existing owners, add focused tests.
-4. **Phase 4: Self-Review**: Eliminate duplicate ownership and check for broken invariants.
-5. **Phase 5: Validation**: Run all authoritative validation commands.
-6. **Phase 6: Targeted Review**: If warranted or requested, execute ONE review using the P0–P3 rubric (see [docs/agents/REVIEW.md](docs/agents/REVIEW.md)). Perform at most **ONE narrow fix round**.
-7. **Phase 7: Checkpoint**: Commit & push **ONLY** when explicitly requested by the user (see [docs/agents/GIT.md](docs/agents/GIT.md)).
-
----
-
-## 6. Authoritative Validation Commands
-
-Run these exact commands before declaring any task complete:
+## 7. Build and test
 
 ```powershell
-# 1. Release build (0 warnings, 0 errors)
 dotnet build --configuration Release
-
-# 2. Desktop test suite (100% pass)
 dotnet test FrameHub.Tests/FrameHub.Tests.csproj --configuration Release --no-build
-
-# 3. Companion test suite (100% pass)
 dotnet test FrameHub.Companion.Tests/FrameHub.Companion.Tests.csproj --configuration Release --no-build
-
-# 4. JavaScript syntax validation across all frontend files
-Get-ChildItem -Path "FrameHub.Companion/wwwroot/js/*.js" | ForEach-Object { node --check $_.FullName }
-
-# 5. Diff hygiene (0 whitespace errors)
+Get-ChildItem -Path "FrameHub.Companion/wwwroot/js" -Filter *.js -Recurse | ForEach-Object { node --check $_.FullName }
 git diff --check
-
-# 6. Status and diff statistics
 git status --short --untracked-files=all
 git diff --stat
 ```
 
----
+Required: 0 warnings, 0 errors, all tests green. Report real counts, including skips, and never
+quote earlier results as current. Do not weaken, delete or skip a test to get green.
+Documentation-only changes need the diff checks and the documentation tests.
 
-## 7. Git Safety & Interrupted Handoff Rules
+## 8. CodeScene Code Health gates
 
-- **Default State**: Leave work **UNCOMMITTED** and **UNSTAGED** unless the user explicitly asks for a commit or checkpoint.
-- **Never Casually Execute**: `git push --force`, `git commit --amend`, `git rebase`, `git clean -fd`, `git reset --hard`, `git restore .`, `git stash`, or branch switching.
-- **Dirty Worktree Safety**: If a clean baseline is required and uncommitted changes exist: **STOP** and report `BLOCKED BY DIRTY WORKTREE`. Never auto-clean.
-- **Interrupted Agent Handoff**: If continuing work from a dirty worktree left by a previous agent:
-  1. Confirm the baseline commit hash did not drift.
-  2. Inspect all tracked and untracked changes (`git status`, `git diff`).
-  3. Preserve valid partial work—do not restart from scratch or rewrite working code.
-  4. Complete the remaining requirements and run full validation.
+Use the CodeScene MCP tools (project ID `88997`) for application code:
 
----
+1. `code_health_review` on each supported source file before changing it; keep the baseline.
+2. `code_health_review` again on every changed or new file; fix regressions.
+3. `pre_commit_code_health_safeguard` before committing; a failed gate blocks the commit.
+4. `analyze_change_set` against `main` before opening a pull request.
 
-## 8. Ambiguity & Conflict Resolution Discipline
+Never change analysis rules, thresholds or exclusions to improve a score, and never split code only
+to move complexity. Safety and correctness outrank the score. Local file scores are not project
+scores. Record progress in [docs/CODEHEALTH.md](docs/CODEHEALTH.md).
 
-- **No Invented Decisions**: If a product requirement or UX behavior is ambiguous, do NOT silently invent a decision. Check canonical docs (`docs/ROADMAP.md`, `docs/architecture/*`). If still unresolved, stop and present the options/tradeoffs, or mark with an explicit `TBD`.
-- **Conflicting Documentation**: If two documents conflict, do not silently pick one. Check repository code evidence to identify the true intended invariant, or escalate for user clarification.
+## 9. Git, pull requests and autonomy
 
----
+- By default leave work uncommitted and unstaged. Commit, push, open PRs or merge only when the
+  current task authorizes it; that authorization does not carry over to later tasks.
+- One task = one temporary branch = one pull request. Conventional Commits, in English.
+- After a merge, delete the local branch and run `git fetch --prune`. Keep active, protected,
+  worktree-bound and unmerged branches; do not keep merged ones for history.
+- Merge only when review, build, tests, CodeScene gates and required CI pass and no hardware check or
+  owner decision is pending. A missing or skipped check is not a passed check.
+- Never force-push, rewrite published history, bypass protections or hooks, or discard work you did
+  not create (`reset --hard`, `clean -fd`, `restore .`, `stash`).
+- Unexpected uncommitted changes: stop, or work in a separate worktree from `origin/main`.
+- Do not publish releases, tags or installers, or change license or product scope, without approval.
 
-## 9. Product Quality Plan & Agent Progress
+## 10. Acceptance and decisions
 
-- For product UX, performance, maintainability, or release-readiness work, read [docs/PRODUCT-QUALITY-PLAN.md](docs/PRODUCT-QUALITY-PLAN.md) and its progress table before proposing or implementing a phase.
-- The plan is a shared proposal and execution tracker, not blanket authorization. Obtain owner approval for decisions it marks as proposed or `TBD`; the current user request and the safety/architecture contracts remain authoritative.
-- Keep each task within one coherent phase slice. Do not silently begin later phases, add product scope, or delete/migrate user-facing capability as part of a cleanup.
-- Update phase status and the progress log only for verified work. Record the date, evidence, validation actually performed, and blockers. Planning, unvalidated code, or a historical result does not make a phase complete.
-- When a phase changes product behavior or measured performance, update the relevant canonical roadmap/architecture docs and tests in the same change.
+A change is done when behavior is tested, invariants hold, gates pass, docs match and limitations
+are stated. Do not invent product decisions: check the roadmap and architecture docs, then present
+options or mark `TBD`. When documents conflict, verify against code and fix the wrong one.
 
-## 10. CodeScene Code Health Gates
+## 11. Documentation
 
-Use the CodeScene MCP tools as quality gates for application code changes. These checks complement the existing build and test workflow; they do not authorize automatic refactoring or changes to CodeScene scoring rules.
-
-1. **Before modifying code:** Run `code_health_review` on each supported source file that is about to be changed and retain its score and findings as the baseline. Do not treat this source-file review as applicable to documentation or other unsupported file types.
-2. **After implementation:** Run `code_health_review` on every changed source file. Compare the result with its baseline, investigate any maintainability regression, and make only a small, targeted correction before reviewing again. If a concern remains, report it explicitly rather than hiding or silently accepting it.
-3. **Before committing:** Run `pre_commit_code_health_safeguard` for the repository to check staged and modified files. Treat a failed quality gate as a blocker; inspect affected files with `code_health_review` and resolve the regression before recommending a commit. If the risk cannot be resolved, surface it explicitly.
+- One fact has one canonical place. Update an existing document before adding one.
+- No per-session reports, transcripts, logs or terminal dumps in the repository. Finished work lives
+  in git history and pull requests.
+- Open work goes to `docs/BACKLOG.md`; plans go to `docs/ROADMAP.md` and nowhere else.
+- Update documentation in the same change as the code. Keep this file short and free of dates,
+  scores and PR status.
+- Public, user and release documentation stays in EN and PL; code and agent rules in English.
