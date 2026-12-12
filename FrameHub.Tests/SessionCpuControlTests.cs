@@ -547,6 +547,32 @@ public sealed class SessionCpuCoordinatorTests
     }
 
     [TestMethod]
+    public void ReconcileSessionCpuState_DefersThePriorityRestoreWhileABenchmarkIsActive()
+    {
+        _monitor.Snapshot = Snapshot(pid: 4242);
+        _backend.CurrentPriority = ProcessPriorityClass.Normal;
+        var arbiter = new SwitchableArbiter();
+        SessionOptimizationCoordinator coordinator = CreateCoordinator(arbiter: arbiter);
+        Guid token = coordinator.GetSessionCpuState().SessionToken!.Value;
+        Assert.IsTrue(coordinator.ApplySessionPriorityOverride(token, ProcessPriorityClass.AboveNormal).Success);
+
+        arbiter.BenchmarkActive = true;
+        _monitor.Snapshot = Snapshot(id: "game-2", name: "Game Two", pid: 5252);
+        SessionCpuStateResult during = coordinator.GetSessionCpuState();
+
+        Assert.IsFalse(during.Available);
+        Assert.AreEqual("benchmark_active", during.UnavailableReason);
+        Assert.AreEqual(ProcessPriorityClass.AboveNormal, _backend.CurrentPriority, "No process may be mutated during a benchmark.");
+
+        arbiter.BenchmarkActive = false;
+        SessionCpuStateResult after = coordinator.GetSessionCpuState();
+
+        Assert.IsNotNull(after.SessionToken);
+        Assert.AreNotEqual(token, after.SessionToken);
+        Assert.AreEqual(ProcessPriorityClass.Normal, _backend.CurrentPriority);
+    }
+
+    [TestMethod]
     public async Task StopSessionAsync_RestoresBaselinePriority()
     {
         _monitor.Snapshot = Snapshot(pid: 4242);
@@ -683,6 +709,17 @@ public sealed class SessionCpuCoordinatorTests
         {
             lease = null;
             return false;
+        }
+    }
+
+    private sealed class SwitchableArbiter : IBenchmarkOperationArbiter
+    {
+        public bool BenchmarkActive { get; set; }
+
+        public bool TryAcquireExternalMutation(out IDisposable? lease)
+        {
+            lease = BenchmarkActive ? null : new MemoryStream();
+            return !BenchmarkActive;
         }
     }
 

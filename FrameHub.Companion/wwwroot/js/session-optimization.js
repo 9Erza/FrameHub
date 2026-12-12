@@ -183,7 +183,8 @@
 
     const cpuUnavailableReasons = {
         no_game: ['optimization.cpu.noGame', 'No active game. Launch a game from the library or manually to view and temporarily change its CPU settings.'],
-        protected_game: ['optimization.cpu.protected', 'CPU control is unavailable for this game due to security policies.']
+        protected_game: ['optimization.cpu.protected', 'CPU control is unavailable for this game due to security policies.'],
+        benchmark_active: ['optimization.cpu.benchmark_active', 'CPU configuration cannot change while a benchmark is active.']
     };
 
     /** Empty when CPU control can be used. */
