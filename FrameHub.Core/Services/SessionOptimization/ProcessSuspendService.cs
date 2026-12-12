@@ -1,6 +1,7 @@
 using FrameHub.Core.Logging;
 using FrameHub.Core.Models.SessionOptimization;
 using FrameHub.Core.Services;
+using FrameHub.Core.Services.Library;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -64,10 +65,6 @@ public class ProcessSuspendService
     private static readonly HashSet<string> AntiCheatAndProtectedNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "faceit", "faceitclient", "faceitservice", "faceitclientservice", "faceitoverlay", "faceitservice64",
-        "vgc", "vgtray", "vgk", "riotclientcrashhandler", "riotclientservices",
-        // Riot games, League client, and crash handler are never mutated by FrameHub (Riot compliance).
-        "league of legends", "leagueclient", "leagueclientux", "leagueclientuxrender", "leaguecrashhandler64",
-        "valorant", "valorant-win64-shipping",
         "easyanticheat", "easyanticheat_eos", "eaclauncher", "eosoverlayrenderer",
         "beservice", "beservice_x64", "battleye", "belauncher",
         "punkbuster", "pnkbstra", "pnkbstrb",
@@ -357,6 +354,8 @@ public class ProcessSuspendService
     private static HashSet<string> BuildProtectedNameSet(IEnumerable<string> protectedProcessNames)
     {
         var protectedNames = new HashSet<string>(AntiCheatAndProtectedNames, StringComparer.OrdinalIgnoreCase);
+        // Riot games, client and Vanguard are never mutated by FrameHub (Riot compliance).
+        protectedNames.UnionWith(RiotGameProcesses.ProtectedProcessNames);
         foreach (string name in protectedProcessNames.Select(NormalizeProcessName).Where(x => !string.IsNullOrWhiteSpace(x)))
         {
             protectedNames.Add(name);

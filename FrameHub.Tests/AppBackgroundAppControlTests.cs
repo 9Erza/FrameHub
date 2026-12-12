@@ -195,6 +195,24 @@ public sealed class AppBackgroundAppControlTests
     }
 
     [TestMethod]
+    public void EveryRiotProtectedProcess_IsNeverEligibleToStop_EvenWhenTheExecutableExists()
+    {
+        Directory.CreateDirectory(_tempDirectory);
+        foreach (string name in RiotGameProcesses.ProtectedProcessNames)
+        {
+            string executable = Path.Combine(_tempDirectory, name + ".exe");
+            File.WriteAllText(executable, string.Empty);
+            var item = new LibraryItem
+            {
+                Type = LibraryItemType.BackgroundApp, IsEnabled = true, AllowRemoteControl = true,
+                ExecutablePath = executable, ProcessName = name
+            };
+
+            Assert.IsFalse(SystemTrustedProcessTerminator.IsEligibleTrustedItem(item), name);
+        }
+    }
+
+    [TestMethod]
     public void ProtectedPathBoundary_DoesNotRejectWindowsLikeSibling()
     {
         string windowsRoot = Path.Combine(_tempDirectory, "Windows");
