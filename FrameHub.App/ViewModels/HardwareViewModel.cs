@@ -236,14 +236,18 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private bool ShouldPoll => _pageActive && IsMonitorEnabled;
+
     private void SyncPollingWithState()
     {
-        if (_pageActive && IsMonitorEnabled && !_timer.IsEnabled)
+        if (ShouldPoll == _timer.IsEnabled) return;
+
+        if (ShouldPoll)
         {
             _timer.Start();
             _ = UpdateMetricsAsync();
         }
-        else if ((!_pageActive || !IsMonitorEnabled) && _timer.IsEnabled)
+        else
         {
             StopPolling();
         }
@@ -273,30 +277,16 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     private async Task UpdateMetricsAsync()
     {
         var lease = _hardwareLease;
-        if (lease == null || !_pageActive || !IsMonitorEnabled || _pollInProgress || _disposed) return;
-        _pollInProgress = true;
-        CancellationTokenSource? previousPoll = _pollCancellation;
-        _pollCancellation = new CancellationTokenSource();
-        // Cancel first, then release: the in-flight poll captured the old token
-        // (dispose-safe for polling), so rotation no longer abandons sources.
-        previousPoll?.Cancel();
-        previousPoll?.Dispose();
-        var cancellation = _pollCancellation.Token;
+        if (lease == null || _pollInProgress || _disposed) return;
+        if (!ShouldPoll) return;
 
+        _pollInProgress = true;
+        CancellationToken cancellation = RotatePollCancellation();
         try
         {
             var metrics = await Task.Run(_runtime.GetHardwareMetrics, cancellation);
-            if (cancellation.IsCancellationRequested || !_pageActive || !IsMonitorEnabled || _disposed) return;
-            CpuTemp = metrics.CpuTemp.HasValue ? Math.Round(metrics.CpuTemp.Value, 1) : null;
-            CpuLoad = Math.Round(metrics.CpuLoad, 1);
-            GpuTemp = Math.Round(metrics.GpuTemp, 1);
-            GpuLoad = Math.Round(metrics.GpuLoad, 1);
-            RamUsage = Math.Round(metrics.RamUsagePct, 1);
-            RamUsedGb = Math.Round(metrics.RamUsedGB, 1);
-            RamTotalGb = Math.Round(metrics.RamUsedGB + metrics.RamAvailableGB, 1);
-            VramUsage = Math.Round(metrics.VramUsagePct, 1);
-            SetVramBytes(metrics.VramUsedBytes, metrics.VramTotalBytes);
-            StorageInfo = metrics.StorageInfo ?? string.Empty;
+            if (IsStale(cancellation)) return;
+            ApplyMetrics(metrics);
         }
         catch (Exception ex)
         {
@@ -310,6 +300,35 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
                 ReleaseLeaseIfCurrent(lease);
             }
         }
+    }
+
+    private CancellationToken RotatePollCancellation()
+    {
+        CancellationTokenSource? previousPoll = _pollCancellation;
+        _pollCancellation = new CancellationTokenSource();
+        // Cancel first, then release: the in-flight poll captured the old token
+        // (dispose-safe for polling), so rotation no longer abandons sources.
+        previousPoll?.Cancel();
+        previousPoll?.Dispose();
+        return _pollCancellation.Token;
+    }
+
+    /// <summary>A finished poll must not be shown once it was cancelled or the page stopped polling.</summary>
+    private bool IsStale(CancellationToken cancellation)
+        => cancellation.IsCancellationRequested || _disposed || !ShouldPoll;
+
+    private void ApplyMetrics(HardwareMetrics metrics)
+    {
+        CpuTemp = metrics.CpuTemp.HasValue ? Math.Round(metrics.CpuTemp.Value, 1) : null;
+        CpuLoad = Math.Round(metrics.CpuLoad, 1);
+        GpuTemp = Math.Round(metrics.GpuTemp, 1);
+        GpuLoad = Math.Round(metrics.GpuLoad, 1);
+        RamUsage = Math.Round(metrics.RamUsagePct, 1);
+        RamUsedGb = Math.Round(metrics.RamUsedGB, 1);
+        RamTotalGb = Math.Round(metrics.RamUsedGB + metrics.RamAvailableGB, 1);
+        VramUsage = Math.Round(metrics.VramUsagePct, 1);
+        SetVramBytes(metrics.VramUsedBytes, metrics.VramTotalBytes);
+        StorageInfo = metrics.StorageInfo ?? string.Empty;
     }
 
     public void RefreshTexts()
