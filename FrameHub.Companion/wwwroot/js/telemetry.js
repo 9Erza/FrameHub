@@ -5,90 +5,78 @@
     let isTogglingHardwareMonitor = false;
 
     function formatPercent(val) {
-        if (typeof val === 'number' && isFinite(val)) return Math.round(val) + '%';
-        return '--';
+        return Number.isFinite(val) ? Math.round(val) + '%' : '--';
+    }
+
+    function isPositive(val) {
+        return Number.isFinite(val) && val > 0;
     }
 
     function formatTemp(val) {
-        if (typeof val === 'number' && isFinite(val) && val > 0) return Math.round(val) + '°C';
-        return '--';
+        return isPositive(val) ? Math.round(val) + '°C' : '--';
+    }
+
+    function toGigabytes(bytes) {
+        return (bytes / (1024 * 1024 * 1024)).toFixed(1);
     }
 
     function formatRam(usedBytes, totalBytes) {
-        if (typeof usedBytes === 'number' && isFinite(usedBytes) && usedBytes > 0) {
-            const usedGb = (usedBytes / (1024 * 1024 * 1024)).toFixed(1);
-            if (typeof totalBytes === 'number' && isFinite(totalBytes) && totalBytes > 0) {
-                const totalGb = (totalBytes / (1024 * 1024 * 1024)).toFixed(1);
-                return usedGb + ' / ' + totalGb + '\u00A0GB';
-            }
-            return usedGb + '\u00A0GB';
-        }
-        return '--';
+        if (!isPositive(usedBytes)) return '--';
+        const total = isPositive(totalBytes) ? ' / ' + toGigabytes(totalBytes) : '';
+        return toGigabytes(usedBytes) + total + '\u00A0GB';
+    }
+
+    function setMetricsUnknown(metrics) {
+        metrics.forEach(function (metric) { setText(metric, '--'); });
     }
 
     function resetLivePerformanceMetrics() {
-        if (elements.liveFps) elements.liveFps.textContent = '--';
-        if (elements.liveFrametime) elements.liveFrametime.textContent = '--';
-        if (elements.liveOneLow) elements.liveOneLow.textContent = '--';
-        if (elements.livePointOneLow) elements.livePointOneLow.textContent = '--';
+        setMetricsUnknown([elements.liveFps, elements.liveFrametime, elements.liveOneLow, elements.livePointOneLow]);
     }
 
     function resetHardwareMetrics() {
-        if (elements.hwCpuLoad) elements.hwCpuLoad.textContent = '--';
-        if (elements.hwCpuTemp) elements.hwCpuTemp.textContent = '--';
-        if (elements.hwGpuLoad) elements.hwGpuLoad.textContent = '--';
-        if (elements.hwGpuTemp) elements.hwGpuTemp.textContent = '--';
-        if (elements.hwRamUsage) elements.hwRamUsage.textContent = '--';
-        if (elements.hwVramUsage) elements.hwVramUsage.textContent = '--';
-        if (elements.hwCpuElevationHint) elements.hwCpuElevationHint.classList.add('hidden');
+        setMetricsUnknown([elements.hwCpuLoad, elements.hwCpuTemp, elements.hwGpuLoad, elements.hwGpuTemp,
+            elements.hwRamUsage, elements.hwVramUsage]);
+        setHidden(elements.hwCpuElevationHint, true);
     }
 
     function updateHardwareMonitorUi(enabled) {
-        const i18n = window.FrameHubI18n;
         const isEnabled = Boolean(enabled);
 
         if (elements.hwToggleDot) {
             elements.hwToggleDot.className = 'status-dot ' + (isEnabled ? 'connected' : 'disconnected');
         }
-        if (elements.hwToggleText) {
-            elements.hwToggleText.textContent = i18n
-                ? i18n.t(isEnabled ? 'home.hwStatusOn' : 'home.hwStatusOff')
-                : (isEnabled ? 'Enabled' : 'Disabled');
-        }
+        setText(elements.hwToggleText, isEnabled
+            ? uiText('home.hwStatusOn', 'Enabled')
+            : uiText('home.hwStatusOff', 'Disabled'));
         if (elements.hwMonitorToggleBtn) {
-            elements.hwMonitorToggleBtn.title = i18n
-                ? i18n.t(isEnabled ? 'home.hwDisableBtn' : 'home.hwEnableBtn')
-                : (isEnabled ? 'Disable monitoring' : 'Enable monitoring');
+            elements.hwMonitorToggleBtn.title = isEnabled
+                ? uiText('home.hwDisableBtn', 'Disable monitoring')
+                : uiText('home.hwEnableBtn', 'Enable monitoring');
         }
 
-        if (isEnabled) {
-            if (elements.hwGridContainer) elements.hwGridContainer.classList.remove('hidden');
-            if (elements.hwDisabledNotice) elements.hwDisabledNotice.classList.add('hidden');
-        } else {
-            if (elements.hwGridContainer) elements.hwGridContainer.classList.add('hidden');
-            if (elements.hwDisabledNotice) elements.hwDisabledNotice.classList.remove('hidden');
-            if (elements.hwCpuElevationHint) elements.hwCpuElevationHint.classList.add('hidden');
-            resetHardwareMetrics();
-        }
+        setHidden(elements.hwGridContainer, !isEnabled);
+        setHidden(elements.hwDisabledNotice, isEnabled);
+        if (!isEnabled) resetHardwareMetrics();
     }
 
     function showHardwarePermissionNotice() {
-        if (elements.hwPermissionNotice) {
-            elements.hwPermissionNotice.classList.remove('hidden');
-        }
+        setHidden(elements.hwPermissionNotice, false);
     }
 
     function hideHardwarePermissionNotice() {
-        if (elements.hwPermissionNotice) {
-            elements.hwPermissionNotice.classList.add('hidden');
-        }
+        setHidden(elements.hwPermissionNotice, true);
+    }
+
+    function setHardwareToggleBusy(busy) {
+        if (elements.hwMonitorToggleBtn) elements.hwMonitorToggleBtn.disabled = busy;
+        if (elements.hwEnableBtn) elements.hwEnableBtn.disabled = busy;
     }
 
     async function handleToggleHardwareMonitor(targetEnabled) {
         if (isTogglingHardwareMonitor) return;
         isTogglingHardwareMonitor = true;
-        if (elements.hwMonitorToggleBtn) elements.hwMonitorToggleBtn.disabled = true;
-        if (elements.hwEnableBtn) elements.hwEnableBtn.disabled = true;
+        setHardwareToggleBusy(true);
         hideHardwarePermissionNotice();
 
         try {
@@ -113,22 +101,15 @@
         } catch (_) {
         } finally {
             isTogglingHardwareMonitor = false;
-            if (elements.hwMonitorToggleBtn) elements.hwMonitorToggleBtn.disabled = false;
-            if (elements.hwEnableBtn) elements.hwEnableBtn.disabled = false;
+            setHardwareToggleBusy(false);
         }
     }
 
     function resetTelemetryPresentation() {
-        const i18n = window.FrameHubI18n;
         lastTelemetrySnapshot = null;
         resetLivePerformanceMetrics();
         resetHardwareMetrics();
-        if (elements.liveGameName) elements.liveGameName.textContent = i18n ? i18n.t('home.noGame') : 'No Game Detected';
-        if (elements.liveGameBadge) {
-            elements.liveGameBadge.textContent = i18n ? i18n.t('home.gameNotRunning') : 'Not Running';
-            elements.liveGameBadge.className = 'badge badge-secondary';
-        }
-        if (elements.liveStatusDot) elements.liveStatusDot.className = 'live-indicator-dot';
+        renderCurrentGame(null, false);
     }
 
     function renderTelemetry(telemetry) {
@@ -136,78 +117,68 @@
         lastTelemetrySnapshot = telemetry;
         resetStaleTimer();
 
-        const i18n = window.FrameHubI18n;
         const isBenchmarkActive = isBenchmarkRunning(currentStatus);
+        renderCurrentGame(telemetry.currentGame, isBenchmarkActive);
+        renderLivePerformance(telemetry.livePerformance, isBenchmarkActive);
 
-        // Active Game Presentation
-        const currentGame = telemetry.currentGame;
-        if (currentGame && currentGame.isRunning) {
-            if (elements.liveGameName) elements.liveGameName.textContent = currentGame.displayName || (i18n ? i18n.t('home.gameRunning') : 'Running Game');
-            if (elements.liveGameBadge) {
-                elements.liveGameBadge.textContent = i18n ? i18n.t('home.gameRunning') : 'Running';
-                elements.liveGameBadge.className = 'badge badge-success';
-            }
-            if (elements.liveStatusDot) {
-                elements.liveStatusDot.className = 'live-indicator-dot ' + (isBenchmarkActive ? 'benchmark-active' : 'active');
-            }
-        } else {
-            if (elements.liveGameName) elements.liveGameName.textContent = i18n ? i18n.t('home.noGame') : 'No Game Detected';
-            if (elements.liveGameBadge) {
-                elements.liveGameBadge.textContent = i18n ? i18n.t('home.gameNotRunning') : 'Not Running';
-                elements.liveGameBadge.className = 'badge badge-secondary';
-            }
-            if (elements.liveStatusDot) {
-                elements.liveStatusDot.className = 'live-indicator-dot';
-            }
-        }
-
-        // Benchmark vs Live Mode
-        if (isBenchmarkActive) {
-            if (elements.benchmarkActiveNotice) elements.benchmarkActiveNotice.classList.remove('hidden');
-            resetLivePerformanceMetrics();
-        } else {
-            if (elements.benchmarkActiveNotice) elements.benchmarkActiveNotice.classList.add('hidden');
-
-            const lp = telemetry.livePerformance;
-            if (lp && typeof lp.currentFps === 'number' && isFinite(lp.currentFps)) {
-                if (elements.liveFps) elements.liveFps.textContent = lp.currentFps.toFixed(1);
-                if (elements.liveFrametime) elements.liveFrametime.textContent = typeof lp.currentFrametimeMs === 'number' ? lp.currentFrametimeMs.toFixed(1) + ' ms' : '--';
-                if (elements.liveOneLow) elements.liveOneLow.textContent = typeof lp.onePercentLowFps === 'number' ? lp.onePercentLowFps.toFixed(1) : '--';
-                if (elements.livePointOneLow) elements.livePointOneLow.textContent = typeof lp.pointOnePercentLowFps === 'number' ? lp.pointOnePercentLowFps.toFixed(1) : '--';
-            } else {
-                resetLivePerformanceMetrics();
-            }
-        }
-
-        // Hardware Monitor State Sync
         if (telemetry.hardwareMonitor) {
             currentHardwareMonitorState = telemetry.hardwareMonitor;
             updateHardwareMonitorUi(telemetry.hardwareMonitor.enabled);
         }
+        renderHardware(telemetry.hardware);
+    }
 
-        // Hardware Telemetry
-        const isMonitorEnabled = currentHardwareMonitorState ? currentHardwareMonitorState.enabled : Boolean(telemetry.hardware);
-        const hw = telemetry.hardware;
-        if (isMonitorEnabled && hw) {
-            if (elements.hwCpuLoad) elements.hwCpuLoad.textContent = formatPercent(hw.cpuUtilizationPercent);
-            if (elements.hwCpuTemp) elements.hwCpuTemp.textContent = formatTemp(hw.cpuTemperatureCelsius);
-            if (elements.hwGpuLoad) elements.hwGpuLoad.textContent = formatPercent(hw.gpuUtilizationPercent);
-            if (elements.hwGpuTemp) elements.hwGpuTemp.textContent = formatTemp(hw.gpuTemperatureCelsius);
-            if (elements.hwRamUsage) elements.hwRamUsage.textContent = formatRam(hw.ramUsedBytes, hw.ramTotalBytes);
-            if (elements.hwVramUsage) elements.hwVramUsage.textContent = formatRam(hw.vramUsedBytes, hw.vramTotalBytes);
+    function renderCurrentGame(game, isBenchmarkActive) {
+        const running = Boolean(game && game.isRunning);
+        setText(elements.liveGameName, currentGameName(game, running));
 
-            // CPU Elevation Hint
-            if (elements.hwCpuElevationHint) {
-                const hasValidCpuTemp = typeof hw.cpuTemperatureCelsius === 'number' && isFinite(hw.cpuTemperatureCelsius) && hw.cpuTemperatureCelsius > 0;
-                elements.hwCpuElevationHint.classList.toggle('hidden', hasValidCpuTemp);
-            }
-        } else if (isMonitorEnabled) {
-            resetHardwareMetrics();
-            if (elements.hwCpuElevationHint) elements.hwCpuElevationHint.classList.remove('hidden');
-        } else {
-            resetHardwareMetrics();
-            if (elements.hwCpuElevationHint) elements.hwCpuElevationHint.classList.add('hidden');
+        if (elements.liveGameBadge) {
+            elements.liveGameBadge.textContent = running
+                ? uiText('home.gameRunning', 'Running')
+                : uiText('home.gameNotRunning', 'Not Running');
+            elements.liveGameBadge.className = 'badge ' + (running ? 'badge-success' : 'badge-secondary');
         }
+        if (elements.liveStatusDot) {
+            const state = isBenchmarkActive ? ' benchmark-active' : ' active';
+            elements.liveStatusDot.className = 'live-indicator-dot' + (running ? state : '');
+        }
+    }
+
+    function currentGameName(game, running) {
+        if (!running) return uiText('home.noGame', 'No Game Detected');
+        return game.displayName || uiText('home.gameRunning', 'Running Game');
+    }
+
+    /** Live metrics pause while a benchmark owns the frame source. */
+    function renderLivePerformance(live, isBenchmarkActive) {
+        setHidden(elements.benchmarkActiveNotice, !isBenchmarkActive);
+
+        if (isBenchmarkActive || !live || !Number.isFinite(live.currentFps)) {
+            resetLivePerformanceMetrics();
+            return;
+        }
+        setText(elements.liveFps, live.currentFps.toFixed(1));
+        setText(elements.liveFrametime, formatNumber(live.currentFrametimeMs, 1, ' ms'));
+        setText(elements.liveOneLow, formatNumber(live.onePercentLowFps, 1));
+        setText(elements.livePointOneLow, formatNumber(live.pointOnePercentLowFps, 1));
+    }
+
+    function renderHardware(hw) {
+        const enabled = currentHardwareMonitorState ? currentHardwareMonitorState.enabled : Boolean(hw);
+        if (!enabled || !hw) {
+            resetHardwareMetrics();
+            // Without readings an enabled monitor suggests elevation; a disabled one says nothing.
+            setHidden(elements.hwCpuElevationHint, !enabled);
+            return;
+        }
+
+        setText(elements.hwCpuLoad, formatPercent(hw.cpuUtilizationPercent));
+        setText(elements.hwCpuTemp, formatTemp(hw.cpuTemperatureCelsius));
+        setText(elements.hwGpuLoad, formatPercent(hw.gpuUtilizationPercent));
+        setText(elements.hwGpuTemp, formatTemp(hw.gpuTemperatureCelsius));
+        setText(elements.hwRamUsage, formatRam(hw.ramUsedBytes, hw.ramTotalBytes));
+        setText(elements.hwVramUsage, formatRam(hw.vramUsedBytes, hw.vramTotalBytes));
+        setHidden(elements.hwCpuElevationHint, isPositive(hw.cpuTemperatureCelsius));
     }
 
     function resetStaleTimer() {
