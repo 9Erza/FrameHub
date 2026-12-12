@@ -43,8 +43,8 @@ Common jobs the interface must make clear:
   restored).
 - Whether EA app and Battle.net discovery are release goals (manual add works today).
 - Toolkit module (`Module.Toolkit.*` keys are reserved for it): yes or no.
-- Private Supporter repository and adoption of a newer pinned public SHA
-  ([rules](supporter/EDITION-INTEGRATION.md)).
+- Supporter edition: continue or retire the proof of concept. Retiring it also means removing the
+  required `supporter-compat` check from branch protection.
 
 ## Release blockers: manual verification never performed
 
@@ -81,6 +81,18 @@ Verify an item against the code before acting on it.
 - EA app and Battle.net games are not discovered automatically.
 - Benchmark analysis does not segment warm-up, pauses or loading screens.
 - Windows 10 uses a FrameHub-drawn window border.
+
+## Supporter edition
+
+Proof of concept only: no private repository, extension or payment integration exists. The rules that
+bind any future work:
+
+- This MIT repository is the single source of truth for all shared code. FrameHub stays complete and
+  free: no paywall, DRM, accounts, license server or feature gating.
+- A Supporter edition may only add new modules, kept in a private repository that references this one
+  by the pinned commit in `supporter/edition.manifest.json` and never copies it.
+- A newer commit is adopted only after `SupporterEditionTests` and the public suites pass against it.
+- Private-only code never ships in public artifacts.
 
 ## Riot Games boundaries
 
