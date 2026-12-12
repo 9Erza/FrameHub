@@ -102,107 +102,114 @@ namespace FrameHub.Core.Services
             return ApplyProfileToPid(ProcessScannerService.CreateInstanceKey(process), process.ProcessName, profile, allowRealtimePriority, force);
         }
 
-    private OptimizationResult ApplyProfileToPid(ProcessInstanceKey key, string processName, ProcessProfile profile, bool allowRealtimePriority, bool force)
-    {
-        // Riot games, client, launcher, and anti-cheat processes are never mutated by FrameHub (Riot compliance).
-        if (RiotGameProcesses.IsProtectedProcessName(processName))
+        private OptimizationResult ApplyProfileToPid(ProcessInstanceKey key, string processName, ProcessProfile profile, bool allowRealtimePriority, bool force)
         {
-            return new OptimizationResult { Success = false, ProcessId = key.ProcessId, ProcessName = processName, Message = "SKIPPED_PROTECTED_RIOT" };
+            // Riot games, client, launcher, and anti-cheat processes are never mutated by FrameHub (Riot compliance).
+            if (RiotGameProcesses.IsProtectedProcessName(processName))
+            {
+                return Skipped(key, processName, "SKIPPED_PROTECTED_RIOT");
+            }
+
+            var request = new ProfileRequest(
+                key,
+                processName,
+                profile,
+                PriorityService.Normalize(profile.Priority, allowRealtimePriority),
+                NormalizeOptimizationMode(profile.OptimizationMode),
+                allowRealtimePriority);
+            string signature = BuildProfileSignature(profile, request.Priority, request.Mode, allowRealtimePriority);
+            bool needsWrite = force || NeedsReapply(request, signature);
+
+            // Pinned until the end of the method, so the PID cannot be recycled between the
+            // identity check and the PID-based writes below.
+            using IDisposable? pin = needsWrite ? _processService.PinProcess(key) : null;
+            if (needsWrite && (pin == null || !MatchesRunningProcessIdentity(key, processName, profile)))
+            {
+                return Skipped(key, processName, "SKIPPED_IDENTITY_MISMATCH");
+            }
+
+            OptimizationResult result = needsWrite
+                ? WriteProfile(request)
+                : Skipped(key, processName, "SKIPPED_ALREADY_APPLIED");
+            result.Mode = request.Mode;
+            result.Priority = request.Priority;
+            if (needsWrite) Remember(key, signature, profile, result);
+            return result;
         }
 
-            string priority = PriorityService.Normalize(profile.Priority, allowRealtimePriority);
-            var mode = NormalizeOptimizationMode(profile.OptimizationMode);
-            string signature = BuildProfileSignature(profile, priority, mode, allowRealtimePriority);
+        private sealed record ProfileRequest(
+            ProcessInstanceKey Key,
+            string ProcessName,
+            ProcessProfile Profile,
+            string Priority,
+            OptimizationMode Mode,
+            bool AllowRealtimePriority);
 
-            // The cache key is PID + start time, which already pinned identity when the profile
-            // was applied, so the costly identity re-check (process open + module walk) is only
-            // needed when something will actually be written. A cached entry is re-applied when
-            // the process changed its own affinity, CPU Sets or priority afterwards (many games
-            // and launchers reset them during startup), so the profile sticks.
-            bool cached;
+        private static OptimizationResult Skipped(ProcessInstanceKey key, string processName, string message) =>
+            new() { Success = false, ProcessId = key.ProcessId, ProcessName = processName, Message = message };
+
+        /// <summary>
+        /// The cache key is PID + start time, which already pinned identity when the profile was
+        /// applied, so the costly identity re-check is only needed when something will be written.
+        /// A cached entry is re-applied when the process changed its own affinity, CPU Sets or
+        /// priority afterwards (many games and launchers reset them during startup).
+        /// </summary>
+        private bool NeedsReapply(ProfileRequest request, string signature)
+        {
+            var (key, processName, profile, priority, _, allowRealtimePriority) = request;
             lock (_cacheSync)
             {
-                cached = _appliedProfileSignatures.TryGetValue(key, out string? existingSignature) && existingSignature == signature;
+                if (!_appliedProfileSignatures.TryGetValue(key, out string? applied) || applied != signature) return true;
             }
 
-            bool drifted = !force && cached && HasDrifted(key.ProcessId, profile, priority, allowRealtimePriority);
-            if (drifted)
-            {
-                _logger.Info($"Profile '{profile.DisplayName}' drifted on PID {key.ProcessId} ({processName}); re-applying.");
-            }
+            if (!HasDrifted(key.ProcessId, profile, priority, allowRealtimePriority)) return false;
 
-            if ((force || !cached || drifted) && !MatchesRunningProcessIdentity(key, processName, profile))
-            {
-                return new OptimizationResult { Success = false, ProcessId = key.ProcessId, ProcessName = processName, Message = "SKIPPED_IDENTITY_MISMATCH" };
-            }
+            _logger.Info($"Profile '{profile.DisplayName}' drifted on PID {key.ProcessId} ({processName}); re-applying.");
+            return true;
+        }
 
-            if (!force && cached && !drifted)
-            {
-                return new OptimizationResult
-                {
-                    Success = false,
-                    ProcessId = key.ProcessId,
-                    ProcessName = processName,
-                    Mode = mode,
-                    Priority = priority,
-                    Message = "SKIPPED_ALREADY_APPLIED"
-                };
-            }
-
-            bool coreApplied = false;
-            bool priorityApplied = false;
+        private OptimizationResult WriteProfile(ProfileRequest request)
+        {
+            var (key, processName, profile, priority, mode, allowRealtimePriority) = request;
+            var result = new OptimizationResult { ProcessId = key.ProcessId, ProcessName = processName };
             string coreMessage = "SKIPPED_CORE";
             string priorityMessage = "SKIPPED_PRIORITY";
-            bool requiresAdmin = false;
-            int? win32Error = null;
 
             if (profile.ApplyCoreOptimization)
             {
                 coreMessage = _processService.ApplyCoreOptimization(key.ProcessId, profile.AffinityMask, mode, _cpuSetMapProvider());
-                coreApplied = coreMessage.StartsWith("OK", StringComparison.OrdinalIgnoreCase);
-                requiresAdmin = coreMessage.Contains("_5", StringComparison.OrdinalIgnoreCase) || coreMessage.Contains("ACCESS", StringComparison.OrdinalIgnoreCase);
-                win32Error = ExtractWin32Error(coreMessage);
+                result.CoreApplied = coreMessage.StartsWith("OK", StringComparison.OrdinalIgnoreCase);
+                result.RequiresAdmin = coreMessage.Contains("_5", StringComparison.OrdinalIgnoreCase) || coreMessage.Contains("ACCESS", StringComparison.OrdinalIgnoreCase);
+                result.Win32Error = ExtractWin32Error(coreMessage);
             }
 
             if (profile.ApplyPriority && PriorityService.TryParse(priority, allowRealtimePriority, out ProcessPriorityClass parsedPriority))
             {
-                priorityApplied = _processService.SetPriority(key.ProcessId, parsedPriority);
-                priorityMessage = priorityApplied ? "OK_PRIORITY" : "ERR_PRIORITY";
+                result.PriorityApplied = _processService.SetPriority(key.ProcessId, parsedPriority);
+                priorityMessage = result.PriorityApplied ? "OK_PRIORITY" : "ERR_PRIORITY";
             }
 
-            bool success = coreApplied || priorityApplied;
-            bool allRequestedOperationsApplied = (!profile.ApplyCoreOptimization || coreApplied)
-                && (!profile.ApplyPriority || priorityApplied);
-            lock (_cacheSync)
-            {
-                if (success && allRequestedOperationsApplied)
-                {
-                    _appliedProfileSignatures[key] = signature;
-                }
-                else
-                {
-                    _appliedProfileSignatures.Remove(key);
-                }
-            }
-
-            if (!success)
+            result.Success = result.CoreApplied || result.PriorityApplied;
+            result.Message = $"{coreMessage}; {priorityMessage}";
+            if (!result.Success)
             {
                 _logger.Debug($"Optimization failed for PID {key.ProcessId}: core={coreMessage}, priority={priorityMessage}");
             }
 
-            return new OptimizationResult
+            return result;
+        }
+
+        /// <summary>Only a complete application is cached; anything less is retried.</summary>
+        private void Remember(ProcessInstanceKey key, string signature, ProcessProfile profile, OptimizationResult result)
+        {
+            bool complete = result.Success
+                && (!profile.ApplyCoreOptimization || result.CoreApplied)
+                && (!profile.ApplyPriority || result.PriorityApplied);
+            lock (_cacheSync)
             {
-                Success = success,
-                ProcessId = key.ProcessId,
-                ProcessName = processName,
-                Mode = mode,
-                Priority = priority,
-                Message = $"{coreMessage}; {priorityMessage}",
-                CoreApplied = coreApplied,
-                PriorityApplied = priorityApplied,
-                RequiresAdmin = requiresAdmin,
-                Win32Error = win32Error
-            };
+                if (complete) _appliedProfileSignatures[key] = signature;
+                else _appliedProfileSignatures.Remove(key);
+            }
         }
 
         public void ClearProfileCacheForProcess(string processName)
