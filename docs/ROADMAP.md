@@ -77,6 +77,8 @@ Verify an item against the code before acting on it.
 |---|---|---|
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
 | P3 | Page refresh continues while FrameHub is hidden in the tray | Processes and Hardware keep polling; measure the cost before changing it |
+| P3 | An exception from a session or detection command ends the app | It is only logged; decide between staying open with a message and exiting |
+| P3 | A paired device name has no length limit | Bound it at pairing |
 | P3 | Live telemetry reads at most 256 frames per 250 ms | Above about 1,000 FPS the live values lag |
 | P3 | A session journal whose two copies are both unreadable counts as no session | Keep a copy and tell the user |
 | P3 | The setup is not code-signed | Owner decision; Windows SmartScreen warns on download |
