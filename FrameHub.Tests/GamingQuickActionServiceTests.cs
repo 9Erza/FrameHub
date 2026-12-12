@@ -224,7 +224,7 @@ public sealed class GamingQuickActionServiceTests
         var settingsService = new SettingsService(settingsPath);
         var localization = new LocalizationService(settingsService);
         using var runtime = new AppRuntimeService(settingsService);
-        var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
+        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
 
         var game1 = CreateGame(_fakeGameExe);
         var game2 = new LibraryItem { Id = "game-2", DisplayName = "Game Two", ProcessName = "game2", Type = LibraryItemType.Game, IsEnabled = true };
@@ -255,7 +255,7 @@ public sealed class GamingQuickActionServiceTests
         var settingsService = new SettingsService(settingsPath);
         var localization = new LocalizationService(settingsService);
         using var runtime = new AppRuntimeService(settingsService);
-        var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
+        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
 
         Assert.AreEqual(dashboard.GamingGames.Count > 0, dashboard.HasGamingGames);
         Assert.AreEqual(dashboard.GamingGames.Count == 0, dashboard.HasNoGamingGames);
@@ -287,7 +287,7 @@ public sealed class GamingQuickActionServiceTests
         var settingsService = new SettingsService(settingsPath);
         var localization = new LocalizationService(settingsService);
         using var runtime = new AppRuntimeService(settingsService);
-        var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
+        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
 
         Assert.IsTrue(IsEventSubscribed(runtime, nameof(AppRuntimeService.ProfilesChanged), dashboard));
         Assert.IsTrue(IsEventSubscribed(runtime, nameof(AppRuntimeService.WatcherStateChanged), dashboard));
@@ -302,7 +302,7 @@ public sealed class GamingQuickActionServiceTests
         var settingsService = new SettingsService(settingsPath);
         var localization = new LocalizationService(settingsService);
         using var runtime = new AppRuntimeService(settingsService);
-        var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
+        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
 
         dashboard.Dispose();
 

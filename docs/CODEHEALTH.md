@@ -16,8 +16,8 @@ The 2026-12-12 values were confirmed by the owner on the CodeScene dashboard.
 
 ## Files
 
-Local values were measured on `main` after the December 2026 cleanup. Cloud values come from job
-`8852233`, which predates it; a new project analysis has not been read yet.
+Local values were measured on `main` after the second December 2026 cleanup. Cloud values come from
+job `8852233`, which predates both cleanups; a new project analysis has not been read yet.
 
 | File | Cloud before | Local now | Status |
 |---|---:|---:|---|
@@ -31,32 +31,36 @@ Local values were measured on `main` after the December 2026 cleanup. Cloud valu
 | `ShellViewModel.cs` | 8.29 | 9.07 | Done |
 | `LocalizationService.cs` | 9.10 | 9.09 | Leave unless a real issue appears |
 
-## Queue
+## Below 9.0
 
-Local values. Each needs behavior tests first; the JavaScript files have only a syntax check today.
+Local values of the large files. None is below 7.0. Change one only together with real work in it,
+with behavior tests first.
 
 | File | Local |
 |---|---:|
-| `wwwroot/js/session-optimization.js` | 5.28 |
-| `wwwroot/js/auth-transport.js` | 5.42 |
-| `wwwroot/js/benchmarks.js` | 5.95 |
-| `SessionOptimizationCoordinator.cs` | 6.07 |
-| `wwwroot/js/library.js` | 6.82 |
-| `ProcessService.cs` | 6.96 |
-| `LivePerformanceTelemetryService.cs` | 7.25 |
-| `BenchmarkCaptureCoordinator.cs` | 7.70 |
-| `ProcessSuspendService.cs` | 7.97 |
-
-`Cs2OptimizationService.cs` (6.32 when last measured) stays on the list.
-
-`CompanionAuthMiddleware.cs` left the queue: 6.93 to 9.38 locally. Its route policy is one rule table,
-pinned by `CompanionAuthMiddlewareTests`.
+| `Cs2OptimizationService.cs` | 7.88 |
+| `BenchmarkViewModel.cs` | 8.01 |
+| `BenchmarkCaptureCoordinator.cs` | 8.12 |
+| `BenchmarkController.cs` | 8.15 |
+| `AppRuntimeService.cs` | 8.51 |
+| `SettingsViewModel.cs` | 8.54 |
+| `AppSessionOptimizationProvider.cs` | 8.54 |
+| `ProcessScannerService.cs` | 8.56 |
+| `SessionOptimizationCoordinator.cs` | 8.57 |
+| `PairingEngine.cs` | 8.73 |
+| `CompanionServer.cs` | 8.75 |
+| `wwwroot/js/app.js` | 8.87 |
+| `MainWindow.xaml.cs` | 8.95 |
 
 ## Rules learned
 
 - Keep one CS2 mutation owner; config keys and paths stay strings at the Valve/filesystem boundary.
 - Keep `SessionOptimizationCoordinator` as the only lifecycle owner; decompose within it.
+- `DeviceRecordStore` keeps its own atomic writer: `AtomicFileService` leaves a `.bak` copy, which
+  here would retain revoked devices and their credential hashes.
+- Command handlers handle expected failures themselves; anything else reaches the dispatcher handler,
+  which logs it.
 
 ## Resume point
 
-Take the next file from the queue and cover its behavior with tests before changing it.
+Take a file from the table only when a task touches it, and cover its behavior before changing it.
