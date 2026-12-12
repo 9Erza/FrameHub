@@ -864,40 +864,37 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        string host;
-        int port = status.Port > 0 ? status.Port : (_settings.CompanionPort > 0 ? _settings.CompanionPort : 47821);
-
-        if (_settings.CompanionLanEnabled)
+        var endpoint = ResolvePairingEndpoint(status, _settings.CompanionLanEnabled, _settings.CompanionPort);
+        if (endpoint is not { } target)
         {
-            if (string.IsNullOrWhiteSpace(status.LanBoundAddress) || status.LanFaulted)
-            {
-                SetPairingStatusMessage("Settings.CompanionPairingLanUnavailable");
-                return;
-            }
-
-            if (Uri.TryCreate(status.LanBoundAddress, UriKind.Absolute, out var lanUri))
-            {
-                host = lanUri.Host;
-                port = lanUri.Port;
-            }
-            else
-            {
-                SetPairingStatusMessage("Settings.CompanionPairingLanUnavailable");
-                return;
-            }
-        }
-        else
-        {
-            host = "127.0.0.1";
-            if (!string.IsNullOrWhiteSpace(status.BoundAddress) && Uri.TryCreate(status.BoundAddress, UriKind.Absolute, out var localUri))
-            {
-                host = localUri.Host;
-                port = localUri.Port;
-            }
+            SetPairingStatusMessage("Settings.CompanionPairingLanUnavailable");
+            return;
         }
 
-        _runtime.CompanionServer.PairingEngine.StartPairingSession(host, port);
+        _runtime.CompanionServer.PairingEngine.StartPairingSession(target.Host, target.Port);
         SetPairingStatusMessage(null);
+    }
+
+    /// <summary>
+    /// Address advertised to the device being paired. With LAN enabled only a healthy LAN
+    /// endpoint qualifies (no loopback fallback, which a phone could not reach); otherwise
+    /// the loopback endpoint is used.
+    /// </summary>
+    internal static (string Host, int Port)? ResolvePairingEndpoint(CompanionStatusInfo status, bool lanEnabled, int configuredPort)
+    {
+        if (lanEnabled)
+        {
+            return status.LanFaulted ? null : ParseEndpoint(status.LanBoundAddress);
+        }
+
+        int fallbackPort = status.Port > 0 ? status.Port : (configuredPort > 0 ? configuredPort : 47821);
+        return ParseEndpoint(status.BoundAddress) ?? ("127.0.0.1", fallbackPort);
+    }
+
+    private static (string Host, int Port)? ParseEndpoint(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address) || !Uri.TryCreate(address, UriKind.Absolute, out var uri)) return null;
+        return (uri.Host, uri.Port);
     }
 
     private void CancelPairing()
@@ -1010,119 +1007,128 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsPairingSectionVisible));
     }
 
+    private static readonly string[] LocalizedProperties =
+    {
+        nameof(Title),
+        nameof(Subtitle),
+        nameof(StartupTitle),
+        nameof(BehaviorTitle),
+        nameof(LoggingTitle),
+        nameof(SafetyTitle),
+        nameof(DiagnosticsTitle),
+        nameof(StartWithWindowsLabel),
+        nameof(RunAsAdminLabel),
+        nameof(StartupBehaviorLabel),
+        nameof(StartupNormalLabel),
+        nameof(StartupMinimizedLabel),
+        nameof(StartupTrayLabel),
+        nameof(ApplyStartupText),
+        nameof(LanguageDescription),
+        nameof(StartupDescription),
+        nameof(StartupModeDescription),
+        nameof(StartupAdminDescription),
+        nameof(TrayDescription),
+        nameof(RestartAdminDescription),
+        nameof(UpdatesDescription),
+        nameof(DiagnosticsDescription),
+        nameof(StartMinimizedLabel),
+        nameof(MinimizeToTrayLabel),
+        nameof(CloseToTrayLabel),
+        nameof(LogEnabledLabel),
+        nameof(CheckUpdatesLabel),
+        nameof(AllowRealtimeLabel),
+        nameof(StorageSensorsLabel),
+        nameof(ProcessRefreshLabel),
+        nameof(WatcherRefreshLabel),
+        nameof(HardwareRefreshLabel),
+        nameof(LanguageTitle),
+        nameof(EnglishLabel),
+        nameof(PolishLabel),
+        nameof(RestartAsAdminText),
+        nameof(RestartNormalText),
+        nameof(RestartNormalDescription),
+        nameof(RestartSectionTitle),
+        nameof(CategoryGeneral),
+        nameof(CategoryLanguage),
+        nameof(CategoryStartupWindow),
+        nameof(CategoryCompanionNetwork),
+        nameof(CategoryBenchmarks),
+        nameof(CategoryAdvancedDiagnostics),
+        nameof(CategoryDataReset),
+        nameof(LiveTelemetryTitle),
+        nameof(LiveTelemetryDescription),
+        nameof(LiveTelemetryEnableLabel),
+        nameof(LiveTelemetryRequiresCompanionText),
+        nameof(LiveTelemetryEnabled),
+        nameof(DataResetTitle),
+        nameof(DataResetDescription),
+        nameof(ResetSettingsTitle),
+        nameof(ResetSettingsDescription),
+        nameof(ResetSettingsButton),
+        nameof(FactoryResetTitle),
+        nameof(FactoryResetDescription),
+        nameof(FactoryResetInventory),
+        nameof(FactoryResetConfirmHint),
+        nameof(FactoryResetButton),
+        nameof(ReopenWizardButton),
+        nameof(ReopenWizardTitle),
+        nameof(ReopenWizardDescription),
+        nameof(ResetConfirmTitle),
+        nameof(ResetConfirmMessage),
+        nameof(ResetConfirmText),
+        nameof(ResetCancelText),
+        nameof(CheckUpdatesText),
+        nameof(OpenAppDataText),
+        nameof(OpenLogsText),
+        nameof(AdminStatus),
+        nameof(BenchmarkEngineTitle),
+        nameof(BenchmarkEngineDescription),
+        nameof(BenchmarkEngineStatus),
+        nameof(BenchmarkEngineVersion),
+        nameof(BenchmarkSafetyText),
+        nameof(ThirdPartyLicense),
+        nameof(OpenThirdPartyNoticesText),
+        nameof(OpenPresentMonProjectText),
+        nameof(SupporterTitle),
+        nameof(SupporterText),
+        nameof(SupporterActionText),
+        nameof(ThirdPartyComponents),
+        nameof(BenchmarkHotkeyTitle),
+        nameof(BenchmarkHotkeyDescription),
+        nameof(BenchmarkHotkeyEnableLabel),
+        nameof(BenchmarkHotkeyCombinationLabel),
+        nameof(BenchmarkHotkeyRecordText),
+        nameof(BenchmarkHotkeyClearText),
+        nameof(BenchmarkHotkeyDisplay),
+        nameof(BenchmarkHotkeyTokens),
+        nameof(IsEnglish),
+        nameof(IsPolish),
+        nameof(CompanionTitle),
+        nameof(CompanionDescription),
+        nameof(CompanionEnableLabel),
+        nameof(CompanionPortLabel),
+        nameof(CompanionStatusLabel),
+        nameof(CompanionEndpointLabel),
+        nameof(CompanionPairButtonLabel),
+        nameof(CompanionCancelPairButtonLabel),
+        nameof(CompanionPairingUrlLabel),
+        nameof(CompanionPairingTokenLabel),
+        nameof(CompanionCopyUrlLabel),
+        nameof(CompanionPairingActiveText),
+        nameof(CompanionPairingLanHintText),
+        nameof(PairingStatusMessage),
+    };
+
     public void RefreshTexts()
     {
         ProbeBenchmarkEngine();
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Subtitle));
-        OnPropertyChanged(nameof(StartupTitle));
-        OnPropertyChanged(nameof(BehaviorTitle));
-        OnPropertyChanged(nameof(LoggingTitle));
-        OnPropertyChanged(nameof(SafetyTitle));
-        OnPropertyChanged(nameof(DiagnosticsTitle));
-        OnPropertyChanged(nameof(StartWithWindowsLabel));
-        OnPropertyChanged(nameof(RunAsAdminLabel));
-        OnPropertyChanged(nameof(StartupBehaviorLabel));
-        OnPropertyChanged(nameof(StartupNormalLabel));
-        OnPropertyChanged(nameof(StartupMinimizedLabel));
-        OnPropertyChanged(nameof(StartupTrayLabel));
-        OnPropertyChanged(nameof(ApplyStartupText));
-        OnPropertyChanged(nameof(LanguageDescription));
-        OnPropertyChanged(nameof(StartupDescription));
-        OnPropertyChanged(nameof(StartupModeDescription));
-        OnPropertyChanged(nameof(StartupAdminDescription));
-        OnPropertyChanged(nameof(TrayDescription));
-        OnPropertyChanged(nameof(RestartAdminDescription));
-        OnPropertyChanged(nameof(UpdatesDescription));
-        OnPropertyChanged(nameof(DiagnosticsDescription));
-        OnPropertyChanged(nameof(StartMinimizedLabel));
-        OnPropertyChanged(nameof(MinimizeToTrayLabel));
-        OnPropertyChanged(nameof(CloseToTrayLabel));
-        OnPropertyChanged(nameof(LogEnabledLabel));
-        OnPropertyChanged(nameof(CheckUpdatesLabel));
-        OnPropertyChanged(nameof(AllowRealtimeLabel));
-        OnPropertyChanged(nameof(StorageSensorsLabel));
-        OnPropertyChanged(nameof(ProcessRefreshLabel));
-        OnPropertyChanged(nameof(WatcherRefreshLabel));
-        OnPropertyChanged(nameof(HardwareRefreshLabel));
-        OnPropertyChanged(nameof(LanguageTitle));
-        OnPropertyChanged(nameof(EnglishLabel));
-        OnPropertyChanged(nameof(PolishLabel));
-        OnPropertyChanged(nameof(RestartAsAdminText));
-        OnPropertyChanged(nameof(RestartNormalText));
-        OnPropertyChanged(nameof(RestartNormalDescription));
-        OnPropertyChanged(nameof(RestartSectionTitle));
-        OnPropertyChanged(nameof(CategoryGeneral));
-        OnPropertyChanged(nameof(CategoryLanguage));
-        OnPropertyChanged(nameof(CategoryStartupWindow));
-        OnPropertyChanged(nameof(CategoryCompanionNetwork));
-        OnPropertyChanged(nameof(CategoryBenchmarks));
-        OnPropertyChanged(nameof(CategoryAdvancedDiagnostics));
-        OnPropertyChanged(nameof(CategoryDataReset));
-        OnPropertyChanged(nameof(LiveTelemetryTitle));
-        OnPropertyChanged(nameof(LiveTelemetryDescription));
-        OnPropertyChanged(nameof(LiveTelemetryEnableLabel));
-        OnPropertyChanged(nameof(LiveTelemetryRequiresCompanionText));
-        OnPropertyChanged(nameof(LiveTelemetryEnabled));
-        OnPropertyChanged(nameof(DataResetTitle));
-        OnPropertyChanged(nameof(DataResetDescription));
-        OnPropertyChanged(nameof(ResetSettingsTitle));
-        OnPropertyChanged(nameof(ResetSettingsDescription));
-        OnPropertyChanged(nameof(ResetSettingsButton));
-        OnPropertyChanged(nameof(FactoryResetTitle));
-        OnPropertyChanged(nameof(FactoryResetDescription));
-        OnPropertyChanged(nameof(FactoryResetInventory));
-        OnPropertyChanged(nameof(FactoryResetConfirmHint));
-        OnPropertyChanged(nameof(FactoryResetButton));
-        OnPropertyChanged(nameof(ReopenWizardButton));
-        OnPropertyChanged(nameof(ReopenWizardTitle));
-        OnPropertyChanged(nameof(ReopenWizardDescription));
-        OnPropertyChanged(nameof(ResetConfirmTitle));
-        OnPropertyChanged(nameof(ResetConfirmMessage));
-        OnPropertyChanged(nameof(ResetConfirmText));
-        OnPropertyChanged(nameof(ResetCancelText));
+        foreach (string property in LocalizedProperties)
+        {
+            OnPropertyChanged(property);
+        }
+
         RefreshSettingsCategories();
         Dns.RefreshTexts();
-        OnPropertyChanged(nameof(CheckUpdatesText));
-        OnPropertyChanged(nameof(OpenAppDataText));
-        OnPropertyChanged(nameof(OpenLogsText));
-        OnPropertyChanged(nameof(AdminStatus));
-        OnPropertyChanged(nameof(BenchmarkEngineTitle));
-        OnPropertyChanged(nameof(BenchmarkEngineDescription));
-        OnPropertyChanged(nameof(BenchmarkEngineStatus));
-        OnPropertyChanged(nameof(BenchmarkEngineVersion));
-        OnPropertyChanged(nameof(BenchmarkSafetyText));
-        OnPropertyChanged(nameof(ThirdPartyLicense));
-        OnPropertyChanged(nameof(OpenThirdPartyNoticesText));
-        OnPropertyChanged(nameof(OpenPresentMonProjectText));
-        OnPropertyChanged(nameof(SupporterTitle));
-        OnPropertyChanged(nameof(SupporterText));
-        OnPropertyChanged(nameof(SupporterActionText));
-        OnPropertyChanged(nameof(ThirdPartyComponents));
-        OnPropertyChanged(nameof(BenchmarkHotkeyTitle));
-        OnPropertyChanged(nameof(BenchmarkHotkeyDescription));
-        OnPropertyChanged(nameof(BenchmarkHotkeyEnableLabel));
-        OnPropertyChanged(nameof(BenchmarkHotkeyCombinationLabel));
-        OnPropertyChanged(nameof(BenchmarkHotkeyRecordText));
-        OnPropertyChanged(nameof(BenchmarkHotkeyClearText));
-        OnPropertyChanged(nameof(BenchmarkHotkeyDisplay));
-        OnPropertyChanged(nameof(BenchmarkHotkeyTokens));
-        OnPropertyChanged(nameof(IsEnglish));
-        OnPropertyChanged(nameof(IsPolish));
-        OnPropertyChanged(nameof(CompanionTitle));
-        OnPropertyChanged(nameof(CompanionDescription));
-        OnPropertyChanged(nameof(CompanionEnableLabel));
-        OnPropertyChanged(nameof(CompanionPortLabel));
-        OnPropertyChanged(nameof(CompanionStatusLabel));
-        OnPropertyChanged(nameof(CompanionEndpointLabel));
-        OnPropertyChanged(nameof(CompanionPairButtonLabel));
-        OnPropertyChanged(nameof(CompanionCancelPairButtonLabel));
-        OnPropertyChanged(nameof(CompanionPairingUrlLabel));
-        OnPropertyChanged(nameof(CompanionPairingTokenLabel));
-        OnPropertyChanged(nameof(CompanionCopyUrlLabel));
-        OnPropertyChanged(nameof(CompanionPairingActiveText));
-        OnPropertyChanged(nameof(CompanionPairingLanHintText));
-        OnPropertyChanged(nameof(PairingStatusMessage));
         UpdateCompanionStatusProperties();
     }
 

@@ -220,6 +220,8 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
         RefreshCommand = new RelayCommand(async _ => await RefreshAsync(force: true));
     }
 
+    internal bool IsAutoRefreshRunning => _refreshTimer.IsEnabled;
+
     public void Start()
     {
         if (!_refreshTimer.IsEnabled)

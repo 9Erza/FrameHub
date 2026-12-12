@@ -5,7 +5,6 @@ using FrameHub.Core.Logging;
 using FrameHub.Core.Models;
 using FrameHub.Core.Services;
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -14,9 +13,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using DrawingIcon = System.Drawing.Icon;
-using DrawingSystemIcons = System.Drawing.SystemIcons;
-using WinForms = System.Windows.Forms;
 
 namespace FrameHub.App;
 
@@ -37,18 +33,7 @@ public partial class MainWindow : Window
         Completed
     }
 
-    private WinForms.NotifyIcon? _trayIcon;
-    private WinForms.ToolStripMenuItem? _trayHeaderItem;
-    private WinForms.ToolStripMenuItem? _trayOpenItem;
-    private WinForms.ToolStripMenuItem? _trayGoToItem;
-    private WinForms.ToolStripMenuItem? _trayDashboardItem;
-    private WinForms.ToolStripMenuItem? _trayGamesItem;
-    private WinForms.ToolStripMenuItem? _trayBenchmarksItem;
-    private WinForms.ToolStripMenuItem? _trayHardwareItem;
-    private WinForms.ToolStripMenuItem? _traySettingsItem;
-    private WinForms.ToolStripSeparator? _traySeparatorItem;
-    private WinForms.ToolStripMenuItem? _trayRestartItem;
-    private WinForms.ToolStripMenuItem? _trayExitItem;
+    private readonly TrayIconController _trayIcon;
 
     private bool _isExitRequested;
     private bool _isHidingToTray;
@@ -61,10 +46,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _trayIcon = new TrayIconController(() => ViewModel, new TrayIconActions(
+            Open: RestoreAndActivate,
+            OpenPage: page =>
+            {
+                RestoreAndActivate();
+                ViewModel?.NavigateTo(page);
+            },
+            Restart: RestartApplication,
+            Exit: ExitApplication,
+            ShouldStayVisible: ShouldKeepTrayIconVisible));
         var shellViewModel = new ShellViewModel();
         DataContext = shellViewModel;
-        shellViewModel.UiLanguageChanged += (_, _) => RefreshTrayTexts();
-        shellViewModel.UserNotificationRequested += ShowBenchmarkNotification;
+        shellViewModel.UiLanguageChanged += (_, _) => _trayIcon.RefreshTexts();
+        shellViewModel.UserNotificationRequested += _trayIcon.ShowNotification;
         shellViewModel.AboutRequested += ShowAboutDialog;
         shellViewModel.Settings.NormalRestartRequested += RestartApplication;
         shellViewModel.UpdateAvailableRequested += ShowUpdateDialog;
@@ -150,7 +145,7 @@ public partial class MainWindow : Window
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         UpdateResponsiveShell();
-        InitializeTrayIcon();
+        _trayIcon.Initialize();
         ApplyStartupWindowBehavior();
         RunAutomaticUpdateCheck();
         SignalRestartReadiness();
@@ -198,118 +193,6 @@ public partial class MainWindow : Window
             }
         }
         catch { }
-    }
-
-    private void InitializeTrayIcon()
-    {
-        if (_trayIcon != null) return;
-
-        DrawingIcon icon;
-        try
-        {
-            icon = DrawingIcon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty) ?? DrawingSystemIcons.Application;
-        }
-        catch
-        {
-            icon = DrawingSystemIcons.Application;
-        }
-
-        var menu = new WinForms.ContextMenuStrip
-        {
-            Renderer = new FrameHubDarkMenuRenderer(),
-            ShowCheckMargin = false,
-            ShowImageMargin = false,
-            BackColor = System.Drawing.Color.FromArgb(15, 23, 42),
-            ForeColor = System.Drawing.Color.FromArgb(241, 245, 249),
-            Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular)
-        };
-
-        _trayHeaderItem = new WinForms.ToolStripMenuItem($"FrameHub {ViewModel?.AppVersion ?? new AppInfo().Version}")
-        {
-            Enabled = false,
-            Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold)
-        };
-
-        _trayOpenItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayOpenText ?? "Open FrameHub", null, (_, _) => RestoreAndActivate());
-
-        _trayGoToItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayGoToText ?? "Go to");
-        _trayGoToItem.DropDown.Renderer = new FrameHubDarkMenuRenderer();
-        if (_trayGoToItem.DropDown is WinForms.ToolStripDropDownMenu subMenu)
-        {
-            subMenu.ShowCheckMargin = false;
-            subMenu.ShowImageMargin = false;
-        }
-        _trayGoToItem.DropDown.BackColor = System.Drawing.Color.FromArgb(15, 23, 42);
-        _trayGoToItem.DropDown.ForeColor = System.Drawing.Color.FromArgb(241, 245, 249);
-        _trayGoToItem.DropDown.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
-
-        _trayDashboardItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayDashboardText ?? "Dashboard", null, (_, _) =>
-        {
-            RestoreAndActivate();
-            ViewModel?.NavigateTo("Dashboard");
-        });
-
-        _trayGamesItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayGamesOptimizationText ?? "Games & Optimization", null, (_, _) =>
-        {
-            RestoreAndActivate();
-            ViewModel?.NavigateTo("Library");
-        });
-
-        _trayBenchmarksItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayBenchmarksText ?? "Benchmarks", null, (_, _) =>
-        {
-            RestoreAndActivate();
-            ViewModel?.NavigateTo("Benchmarks");
-        });
-
-        _trayHardwareItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayHardwareText ?? "Hardware Monitor", null, (_, _) =>
-        {
-            RestoreAndActivate();
-            ViewModel?.NavigateTo("Hardware");
-        });
-
-        _traySettingsItem = new WinForms.ToolStripMenuItem(ViewModel?.TraySettingsText ?? "Settings", null, (_, _) =>
-        {
-            RestoreAndActivate();
-            ViewModel?.NavigateTo("Settings");
-        });
-
-        _trayGoToItem.DropDownItems.AddRange(new WinForms.ToolStripItem[]
-        {
-            _trayDashboardItem,
-            _trayGamesItem,
-            _trayBenchmarksItem,
-            _trayHardwareItem,
-            _traySettingsItem
-        });
-
-        _traySeparatorItem = new WinForms.ToolStripSeparator();
-        _trayRestartItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayRestartText ?? "Restart FrameHub", null, (_, _) => RestartApplication());
-        _trayExitItem = new WinForms.ToolStripMenuItem(ViewModel?.TrayExitText ?? "Exit FrameHub", null, (_, _) => ExitApplication());
-
-        menu.Items.Add(_trayHeaderItem);
-        menu.Items.Add(_trayOpenItem);
-        menu.Items.Add(_trayGoToItem);
-        menu.Items.Add(_traySeparatorItem);
-        menu.Items.Add(_trayRestartItem);
-        menu.Items.Add(_trayExitItem);
-
-        _trayIcon = new WinForms.NotifyIcon
-        {
-            Icon = icon,
-            Text = "FrameHub",
-            ContextMenuStrip = menu,
-            Visible = ShouldKeepTrayIconVisible()
-        };
-
-        _trayIcon.MouseClick += (_, me) =>
-        {
-            if (me.Button == WinForms.MouseButtons.Left)
-            {
-                RestoreAndActivate();
-            }
-        };
-
-        _trayIcon.DoubleClick += (_, _) => RestoreAndActivate();
     }
 
     private void ApplyStartupWindowBehavior()
@@ -485,20 +368,6 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
-    private void RefreshTrayTexts()
-    {
-        if (_trayHeaderItem != null) _trayHeaderItem.Text = $"FrameHub {ViewModel?.AppVersion ?? new AppInfo().Version}";
-        if (_trayOpenItem != null) _trayOpenItem.Text = ViewModel?.TrayOpenText ?? "Open FrameHub";
-        if (_trayGoToItem != null) _trayGoToItem.Text = ViewModel?.TrayGoToText ?? "Go to";
-        if (_trayDashboardItem != null) _trayDashboardItem.Text = ViewModel?.TrayDashboardText ?? "Dashboard";
-        if (_trayGamesItem != null) _trayGamesItem.Text = ViewModel?.TrayGamesOptimizationText ?? "Games & Optimization";
-        if (_trayBenchmarksItem != null) _trayBenchmarksItem.Text = ViewModel?.TrayBenchmarksText ?? "Benchmarks";
-        if (_trayHardwareItem != null) _trayHardwareItem.Text = ViewModel?.TrayHardwareText ?? "Hardware Monitor";
-        if (_traySettingsItem != null) _traySettingsItem.Text = ViewModel?.TraySettingsText ?? "Settings";
-        if (_trayRestartItem != null) _trayRestartItem.Text = ViewModel?.TrayRestartText ?? "Restart FrameHub";
-        if (_trayExitItem != null) _trayExitItem.Text = ViewModel?.TrayExitText ?? "Exit FrameHub";
-    }
-
     private void ApplyBenchmarkHotkeyRegistration()
     {
         if (_globalHotkeyService is null || ViewModel is not ShellViewModel shell) return;
@@ -538,14 +407,6 @@ public partial class MainWindow : Window
             () => { if (ViewModel.OpenRepositoryCommand.CanExecute(null)) ViewModel.OpenRepositoryCommand.Execute(null); },
             ViewModel.StudioLabel,
             () => { if (ViewModel.OpenStudioCommand.CanExecute(null)) ViewModel.OpenStudioCommand.Execute(null); });
-    }
-
-    private void ShowBenchmarkNotification(string message)
-    {
-        if (_trayIcon is null) InitializeTrayIcon();
-        if (_trayIcon is null) return;
-        _trayIcon.Visible = true;
-        _trayIcon.ShowBalloonTip(2500, "FrameHub", message, WinForms.ToolTipIcon.Info);
     }
 
     /// <summary>
@@ -651,11 +512,7 @@ public partial class MainWindow : Window
     private void HideToTray()
     {
         _isHidingToTray = true;
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = true;
-        }
-
+        _trayIcon.Show();
         Hide();
         WindowState = WindowState.Minimized;
         _isHidingToTray = false;
@@ -663,16 +520,33 @@ public partial class MainWindow : Window
 
     public void RestoreAndActivate()
     {
-        if (!IsVisible)
-        {
-            Show();
-        }
+        BringToForeground();
 
+        // Two-phase restore: Windows notification overflow flyout retains foreground capture during
+        // the initial synchronous MouseClick turn. Re-assert activation on the next dispatcher turn
+        // so FrameHub reliably foregrounds on the very first left click.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            try
+            {
+                BringToForeground();
+            }
+            catch
+            {
+                // Best effort
+            }
+        }));
+
+        RunAutomaticUpdateCheck();
+    }
+
+    private void BringToForeground()
+    {
+        if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized || WindowState != _lastNonMinimizedWindowState)
         {
             WindowState = _lastNonMinimizedWindowState;
         }
-
         Activate();
 
         try
@@ -688,34 +562,6 @@ public partial class MainWindow : Window
         {
             // Best effort foreground activation
         }
-
-        // Two-phase restore: Windows notification overflow flyout retains foreground capture during
-        // the initial synchronous MouseClick turn. Re-assert activation on the next dispatcher turn
-        // so FrameHub reliably foregrounds on the very first left click.
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
-        {
-            try
-            {
-                if (!IsVisible) Show();
-                if (WindowState == WindowState.Minimized || WindowState != _lastNonMinimizedWindowState)
-                {
-                    WindowState = _lastNonMinimizedWindowState;
-                }
-                Activate();
-                var handle = new WindowInteropHelper(this).Handle;
-                if (handle != IntPtr.Zero)
-                {
-                    BringWindowToTop(handle);
-                    SetForegroundWindow(handle);
-                }
-            }
-            catch
-            {
-                // Best effort
-            }
-        }));
-
-        RunAutomaticUpdateCheck();
     }
 
     /// <summary>
@@ -747,10 +593,7 @@ public partial class MainWindow : Window
     private void ExitApplication()
     {
         _isExitRequested = true;
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = false;
-        }
+        _trayIcon.Hide();
         _ = PerformGracefulShutdownAsync();
     }
 
@@ -817,10 +660,7 @@ public partial class MainWindow : Window
         }
 
         _isExitRequested = true;
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = false;
-        }
+        _trayIcon.Hide();
         _ = PerformGracefulShutdownAsync();
     }
 
@@ -840,10 +680,7 @@ public partial class MainWindow : Window
         _globalHotkeyService?.Dispose();
         _globalHotkeyService = null;
 
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = false;
-        }
+        _trayIcon.Hide();
 
         Hide();
 
@@ -891,9 +728,18 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private bool ShouldHideInsteadOfClosing
+    {
+        get
+        {
+            if (_isExitRequested || _isHidingToTray) return false;
+            return ViewModel?.Runtime.Settings.CloseToTray == true;
+        }
+    }
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!_isExitRequested && !_isHidingToTray && ViewModel?.Runtime.Settings.CloseToTray == true)
+        if (ShouldHideInsteadOfClosing)
         {
             e.Cancel = true;
             HideToTray();
@@ -920,8 +766,7 @@ public partial class MainWindow : Window
     {
         _globalHotkeyService?.Dispose();
         _globalHotkeyService = null;
-        _trayIcon?.Dispose();
-        _trayIcon = null;
+        _trayIcon.Dispose();
 
         if (DataContext is IDisposable disposable)
         {

@@ -182,18 +182,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _benchmarkViewModel.PropertyChanged += OnBenchmarkPropertyChanged;
         _libraryViewModel.Items.CollectionChanged += OnLibraryItemsChanged;
 
-        NavigationItems = new ObservableCollection<NavigationItemViewModel>
-        {
-            new(_localization) { Key = "Dashboard", TitleKey = "Nav.Dashboard", Icon = "\uE80F" },
-            new(_localization) { Key = "Library", TitleKey = "Nav.Library", Icon = "\uE7FC" },
-            new(_localization) { Key = "Session", TitleKey = "Nav.Session", Icon = "\uEC4A" },
-            new(_localization) { Key = "Benchmarks", TitleKey = "Nav.Benchmarks", Icon = "\uE9D2" },
-            new(_localization) { Key = "Processes", TitleKey = "Nav.CoreControl", Icon = "\uE950" },
-            new(_localization) { Key = "Profiles", TitleKey = "Nav.ProfilesRules", Icon = "\uE734" },
-            new(_localization) { Key = "Hardware", TitleKey = "Nav.Hardware", Icon = "\uE9D9" },
-            new(_localization) { Key = "Logs", TitleKey = "Nav.Logs", Icon = "\uE8A5" },
-            new(_localization) { Key = "Settings", TitleKey = "Nav.Settings", Icon = "\uE713" }
-        };
+        NavigationItems = CreateNavigationItems(_localization);
 
         _views = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
         {
@@ -237,6 +226,19 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         UpdateProfilesBadge();
         Navigate("Dashboard");
     }
+
+    private static ObservableCollection<NavigationItemViewModel> CreateNavigationItems(LocalizationService localization) => new()
+    {
+        new(localization) { Key = "Dashboard", TitleKey = "Nav.Dashboard", Icon = "\uE80F" },
+        new(localization) { Key = "Library", TitleKey = "Nav.Library", Icon = "\uE7FC" },
+        new(localization) { Key = "Session", TitleKey = "Nav.Session", Icon = "\uEC4A" },
+        new(localization) { Key = "Benchmarks", TitleKey = "Nav.Benchmarks", Icon = "\uE9D2" },
+        new(localization) { Key = "Processes", TitleKey = "Nav.CoreControl", Icon = "\uE950" },
+        new(localization) { Key = "Profiles", TitleKey = "Nav.ProfilesRules", Icon = "\uE734" },
+        new(localization) { Key = "Hardware", TitleKey = "Nav.Hardware", Icon = "\uE9D9" },
+        new(localization) { Key = "Logs", TitleKey = "Nav.Logs", Icon = "\uE8A5" },
+        new(localization) { Key = "Settings", TitleKey = "Nav.Settings", Icon = "\uE713" }
+    };
 
     private void UpdateLibraryBadge()
     {
@@ -413,44 +415,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             IsSidebarAdvancedExpanded = true;
         }
 
-        if (!_currentKey.Equals("Library", StringComparison.OrdinalIgnoreCase) && key.Equals("Library", StringComparison.OrdinalIgnoreCase))
-        {
-            _libraryViewModel.SelectedItem = null;
-            // One bounded runtime-status refresh per Library activation; no rescan, no timer.
-            _libraryViewModel.Activate();
-        }
-
-        if (!_currentKey.Equals("Processes", StringComparison.OrdinalIgnoreCase) && key.Equals("Processes", StringComparison.OrdinalIgnoreCase))
-        {
-            _processesViewModel.Start();
-        }
-
-        if (!_currentKey.Equals("Benchmarks", StringComparison.OrdinalIgnoreCase) && key.Equals("Benchmarks", StringComparison.OrdinalIgnoreCase))
-        {
-            _benchmarkViewModel.Activate();
-        }
-        else if (_currentKey.Equals("Benchmarks", StringComparison.OrdinalIgnoreCase) && !key.Equals("Benchmarks", StringComparison.OrdinalIgnoreCase))
-        {
-            _benchmarkViewModel.Deactivate();
-        }
-        else if (_currentKey.Equals("Processes", StringComparison.OrdinalIgnoreCase) && !key.Equals("Processes", StringComparison.OrdinalIgnoreCase))
-        {
-            _processesViewModel.Stop();
-        }
-
-        if (!_currentKey.Equals("Hardware", StringComparison.OrdinalIgnoreCase) && key.Equals("Hardware", StringComparison.OrdinalIgnoreCase))
-        {
-            _hardwareViewModel.Activate();
-        }
-        else if (_currentKey.Equals("Hardware", StringComparison.OrdinalIgnoreCase) && !key.Equals("Hardware", StringComparison.OrdinalIgnoreCase))
-        {
-            _hardwareViewModel.Deactivate();
-        }
-
-        if (key.Equals("Dashboard", StringComparison.OrdinalIgnoreCase))
-        {
-            _dashboardViewModel.ActivateGamingSection();
-        }
+        ApplyPageLifecycle(_currentKey, key);
 
         _currentKey = key;
 
@@ -461,33 +426,46 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         CurrentViewModel = viewModel;
         OnPropertyChanged(nameof(CurrentKey));
-        CurrentTitle = viewModel switch
-        {
-            DashboardViewModel dashboard => dashboard.Title,
-            LibraryViewModel library => library.Title,
-            SessionOptimizationViewModel session => session.Title,
-            BenchmarkViewModel benchmark => benchmark.Title,
-            ProcessesViewModel processes => processes.Title,
-            ProfilesViewModel profiles => profiles.Title,
-            HardwareViewModel hardware => hardware.Title,
-            SettingsViewModel settings => settings.Title,
-            LogsViewModel logs => logs.Title,
-            _ => key
-        };
-        CurrentSubtitle = viewModel switch
-        {
-            DashboardViewModel dashboard => dashboard.Subtitle,
-            LibraryViewModel library => library.Subtitle,
-            SessionOptimizationViewModel session => session.Subtitle,
-            BenchmarkViewModel benchmark => benchmark.Subtitle,
-            ProcessesViewModel processes => processes.Subtitle,
-            ProfilesViewModel profiles => profiles.Subtitle,
-            HardwareViewModel hardware => hardware.Subtitle,
-            SettingsViewModel settings => settings.Subtitle,
-            LogsViewModel logs => logs.Subtitle,
-            _ => string.Empty
-        };
+        (CurrentTitle, CurrentSubtitle) = DescribePage(viewModel, key);
     }
+
+    /// <summary>Starts the work of the page being entered and stops the work of the page being left.</summary>
+    private void ApplyPageLifecycle(string previous, string next)
+    {
+        bool Entering(string page) => !IsPage(previous, page) && IsPage(next, page);
+        bool Leaving(string page) => IsPage(previous, page) && !IsPage(next, page);
+
+        if (Entering("Library"))
+        {
+            _libraryViewModel.SelectedItem = null;
+            // One bounded runtime-status refresh per Library activation; no rescan, no timer.
+            _libraryViewModel.Activate();
+        }
+
+        if (Entering("Processes")) _processesViewModel.Start();
+        if (Leaving("Processes")) _processesViewModel.Stop();
+        if (Entering("Benchmarks")) _benchmarkViewModel.Activate();
+        if (Leaving("Benchmarks")) _benchmarkViewModel.Deactivate();
+        if (Entering("Hardware")) _hardwareViewModel.Activate();
+        if (Leaving("Hardware")) _hardwareViewModel.Deactivate();
+        if (IsPage(next, "Dashboard")) _dashboardViewModel.ActivateGamingSection();
+    }
+
+    private static bool IsPage(string key, string page) => key.Equals(page, StringComparison.OrdinalIgnoreCase);
+
+    private static (string Title, string Subtitle) DescribePage(object viewModel, string key) => viewModel switch
+    {
+        DashboardViewModel page => (page.Title, page.Subtitle),
+        LibraryViewModel page => (page.Title, page.Subtitle),
+        SessionOptimizationViewModel page => (page.Title, page.Subtitle),
+        BenchmarkViewModel page => (page.Title, page.Subtitle),
+        ProcessesViewModel page => (page.Title, page.Subtitle),
+        ProfilesViewModel page => (page.Title, page.Subtitle),
+        HardwareViewModel page => (page.Title, page.Subtitle),
+        SettingsViewModel page => (page.Title, page.Subtitle),
+        LogsViewModel page => (page.Title, page.Subtitle),
+        _ => (key, string.Empty)
+    };
 
     private static bool IsSidebarAdvancedKey(string key) =>
         key.Equals("Processes", StringComparison.OrdinalIgnoreCase)

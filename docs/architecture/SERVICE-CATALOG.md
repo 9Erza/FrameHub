@@ -248,6 +248,15 @@ Meaningful runtime authorities and extension points are cataloged below. Paths a
 - **STATE/CACHE / OS/NATIVE WORK / BACKGROUND WORK:** settings/profiles/activity; hardware consumer count reconciled against the persisted `HardwareMonitorEnabled` setting (sensors open only when enabled AND consumers exist, closed otherwise); configurable profile watcher.
 - **TRUST/SECURITY ROLE / NOTES FOR EXTENSION:** compose shared authorities here; all profile mutation passes benchmark arbitration; hardware leases register consumers only — they never force sensors on.
 
+### UiThreadDispatch
+
+- **NAME:** `UiThreadDispatch`
+- **PATH / PROJECT:** `FrameHub.App/Services/UiThreadDispatch.cs` / App
+- **RESPONSIBILITY / AUTHORITATIVE FOR:** marshaling background-thread callbacks to the UI dispatcher.
+- **LIFETIME / MAJOR CONSUMERS:** stateless; App runtime and view models.
+- **STATE/CACHE / OS/NATIVE WORK / BACKGROUND WORK:** none.
+- **TRUST/SECURITY ROLE / NOTES FOR EXTENSION:** do not copy dispatcher checks into view models; runs inline when no dispatcher can accept the action.
+
 ### HardwareMonitorService
 
 - **NAME:** `HardwareMonitorService`

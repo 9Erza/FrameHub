@@ -8,6 +8,22 @@ namespace FrameHub.Tests;
 public sealed class ShellNavigationTests
 {
     [TestMethod]
+    public void LeavingProcesses_StopsItsAutoRefresh_WhicheverPageIsOpenedNext()
+    {
+        using var shell = new ShellViewModel();
+        shell.NavigateTo("Processes");
+        var processes = (ProcessesViewModel)shell.CurrentViewModel;
+        Assert.IsTrue(processes.IsAutoRefreshRunning);
+
+        foreach (string next in new[] { "Benchmarks", "Hardware", "Library", "Dashboard" })
+        {
+            shell.NavigateTo("Processes");
+            shell.NavigateTo(next);
+            Assert.IsFalse(processes.IsAutoRefreshRunning, $"Auto-refresh kept running after leaving for {next}.");
+        }
+    }
+
+    [TestMethod]
     public void Navigate_UpdatesCurrentKeyAndSelection()
     {
         using var shell = new ShellViewModel();
