@@ -469,7 +469,9 @@ public sealed class BenchmarkCaptureCoordinator : IBenchmarkCaptureCoordinator, 
         Task<BenchmarkCaptureOutcome>? activeTask = _activeTask;
         CancellationTokenSource? source = _activeCts is { IsCancellationRequested: false } ? _activeCts : null;
         bool drain = false;
-        if (source != null && publishStopping)
+        // A capture that already published its terminal state still holds the reservation while it
+        // releases live telemetry. Publishing Stopping then would never be replaced again.
+        if (source != null && publishStopping && IsStateActive(_state))
         {
             _state = CoordinatorState.Stopping;
             _remainingCountdownSeconds = 0;

@@ -734,6 +734,35 @@ public sealed class BenchmarkCaptureCoordinatorTests
         lease!.Dispose();
     }
 
+    [TestMethod]
+    public async Task Stop_AfterCaptureReachedATerminalState_LeavesItAndReleasesArbitration()
+    {
+        var storage = new BenchmarkStorageService(_tempDir);
+        var coordinator = new BenchmarkCaptureCoordinator(
+            storage,
+            () => new TestFakeBackend(storage, BackendMode.Success),
+            new TestFakeIdentityProvider());
+        // The pipeline releases live telemetry after publishing its terminal state but before
+        // dropping the reservation, so a Stop arriving there still sees an active capture.
+        Task? lateStop = null;
+        coordinator.ConfigureLivePresentMonPreemption(
+            new ReleaseCallbackPreemption(() => lateStop = coordinator.StopAsync()));
+
+        BenchmarkCaptureOutcome outcome = await coordinator.StartCaptureAsync(CreateSampleRequest());
+        await lateStop!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.AreEqual(CoordinatorStatus.Completed, outcome.Status);
+        Assert.AreEqual(CoordinatorState.Completed, coordinator.CurrentState.State);
+        Assert.IsTrue(coordinator.TryAcquireExternalMutation(out IDisposable? lease), "A finished capture must release arbitration.");
+        lease!.Dispose();
+    }
+
+    private sealed class ReleaseCallbackPreemption(Action onRelease) : ILivePresentMonPreemption
+    {
+        public Task<bool> RequestPresentMonReleaseAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+        public void ReleasePresentMonPreemption() => onRelease();
+    }
+
     /// <summary>Completes on the thread that cancels, as timers and native waits may.</summary>
     private sealed class InlineCancellationBackend : IBenchmarkCaptureBackend
     {
