@@ -43,19 +43,7 @@ public sealed class BenchmarkShellAndLocalizationTests
         {
             try
             {
-                if (Application.Current == null)
-                {
-                    var application = new FrameHub.App.App();
-                    application.InitializeComponent();
-                }
-                else
-                {
-                    var appDictUri = new Uri("pack://application:,,,/FrameHub.App;component/App.xaml", UriKind.Absolute);
-                    if (!Application.Current.Resources.MergedDictionaries.Any(d => d.Source == appDictUri))
-                    {
-                        Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = appDictUri });
-                    }
-                }
+                EnsureApplicationResources();
                 var view = new BenchmarkView { DataContext = new ReadOnlyBenchmarkOutputs() };
                 view.Measure(new Size(1200, 800));
                 view.Arrange(new Rect(0, 0, 1200, 800));
@@ -66,22 +54,7 @@ public sealed class BenchmarkShellAndLocalizationTests
                 progressMode = BindingOperations.GetBinding(progress, System.Windows.Controls.Primitives.RangeBase.ValueProperty)?.Mode;
                 diagnosticsMode = BindingOperations.GetBinding(diagnostics, TextBox.TextProperty)?.Mode;
 
-                string[] fontResourceKeys =
-                [
-                    "FrameHubFontFamily", "FrameHubFontSemiBold", "FrameHubFontBold", "FrameHubFontExtraBold",
-                    "FrameHubDisplayFontFamily", "FrameHubMetricFontFamily"
-                ];
-                activeFontSources = fontResourceKeys
-                    .Select(key =>
-                    {
-                        object? res = Application.Current?.Dispatcher.Invoke(() => Application.Current.TryFindResource(key))
-                            ?? view.TryFindResource(key)
-                            ?? view.TryFindResource("FontMetric")
-                            ?? view.TryFindResource("FrameHubFontFamily");
-                        return (res as System.Windows.Media.FontFamily
-                            ?? throw new InvalidOperationException($"Missing font resource: {key}")).Source;
-                    })
-                    .ToArray();
+                activeFontSources = ResolveFontSources(view);
             }
             catch (Exception ex) { failure = ex; }
         });
@@ -95,52 +68,67 @@ public sealed class BenchmarkShellAndLocalizationTests
         Assert.IsTrue(activeFontSources.All(source => source == "Segoe UI"), "All active FrameHub typography resources must use Segoe UI.");
     }
 
-    [TestMethod]
-    public void SettingsView_MaterializesWithoutXamlParseException()
+    private static bool EnsureApplication()
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        if (Application.Current != null) return false;
+        new FrameHub.App.App().InitializeComponent();
+        return true;
+    }
+
+    private static void EnsureApplicationResources()
+    {
+        if (EnsureApplication()) return;
+
+        var appDictUri = new Uri("pack://application:,,,/FrameHub.App;component/App.xaml", UriKind.Absolute);
+        if (!Application.Current.Resources.MergedDictionaries.Any(d => d.Source == appDictUri))
         {
-            try
+            Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = appDictUri });
+        }
+    }
+
+    private static string[] ResolveFontSources(FrameworkElement view)
+    {
+        string[] fontResourceKeys =
+        [
+            "FrameHubFontFamily", "FrameHubFontSemiBold", "FrameHubFontBold", "FrameHubFontExtraBold",
+            "FrameHubDisplayFontFamily", "FrameHubMetricFontFamily"
+        ];
+        return fontResourceKeys
+            .Select(key =>
             {
-                if (Application.Current == null)
-                {
-                    var application = new FrameHub.App.App();
-                    application.InitializeComponent();
-                }
-                var view = new SettingsView();
-                view.Measure(new Size(1200, 800));
-                view.Arrange(new Rect(0, 0, 1200, 800));
-                view.UpdateLayout();
-            }
-            catch (Exception ex) { failure = ex; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(10)), "SettingsView materialization test timed out.");
-        if (failure is not null) Assert.Fail($"SettingsView materialization failed: {failure}");
+                object? res = Application.Current?.Dispatcher.Invoke(() => Application.Current.TryFindResource(key))
+                    ?? view.TryFindResource(key)
+                    ?? view.TryFindResource("FontMetric")
+                    ?? view.TryFindResource("FrameHubFontFamily");
+                return (res as System.Windows.Media.FontFamily
+                    ?? throw new InvalidOperationException($"Missing font resource: {key}")).Source;
+            })
+            .ToArray();
     }
 
     [TestMethod]
-    public void LogsView_MaterializesWithoutXamlParseException()
+    public void SettingsView_MaterializesWithoutXamlParseException() =>
+        AssertMaterializes(() => new SettingsView());
+
+    [TestMethod]
+    public void LogsView_MaterializesWithoutXamlParseException() =>
+        AssertMaterializes(() => new LogsView
+        {
+            DataContext = new DummyLogsViewModel
+            {
+                Activity = [new ActivityItemViewModel { Time = "12:00", Message = "Test log line", Level = "Info" }]
+            }
+        });
+
+    private static void AssertMaterializes(Func<FrameworkElement> createView)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
         {
             try
             {
-                if (Application.Current == null)
-                {
-                    var application = new FrameHub.App.App();
-                    application.InitializeComponent();
-                }
-                var view = new LogsView
-                {
-                    DataContext = new DummyLogsViewModel
-                    {
-                        Activity = [new ActivityItemViewModel { Time = "12:00", Message = "Test log line", Level = "Info" }]
-                    }
-                };
+                EnsureApplication();
+                FrameworkElement view = createView();
                 view.Measure(new Size(1200, 800));
                 view.Arrange(new Rect(0, 0, 1200, 800));
                 view.UpdateLayout();
@@ -149,8 +137,8 @@ public sealed class BenchmarkShellAndLocalizationTests
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(10)), "LogsView materialization test timed out.");
-        if (failure is not null) Assert.Fail($"LogsView materialization failed: {failure}");
+        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(10)), "View materialization timed out.");
+        if (failure is not null) Assert.Fail($"View materialization failed: {failure}");
     }
 
     [TestMethod]
