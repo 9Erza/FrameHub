@@ -22,6 +22,8 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     private readonly AppRuntimeService _runtime;
     private readonly SessionOptimizationCoordinator _coordinator;
     private readonly ILogger _logger = LoggerService.Instance;
+    private const string AutoTrigger = "Auto";
+
     private readonly DispatcherTimer _autoTimer;
 
     private SessionOptimizationSettings _settings;
@@ -170,7 +172,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             SaveSettings();
             OnPropertyChanged();
             UpdateAutoTimerState();
-            if (!value && _activeSession?.IsActive == true && _activeSession.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase))
+            if (!value && _activeSession?.IsActive == true && _activeSession.Trigger.Equals(AutoTrigger, StringComparison.OrdinalIgnoreCase))
             {
                 StopSession();
             }
@@ -380,7 +382,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     public string SessionStateDisplay => IsRecoveryPending
         ? _localization.T("Session.State.Recovery")
         : IsSessionActive
-            ? (_activeSession?.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase) == true
+            ? (_activeSession?.Trigger.Equals(AutoTrigger, StringComparison.OrdinalIgnoreCase) == true
                 ? _localization.T("Session.State.Automatic")
                 : _localization.T("Session.State.Active"))
             : _localization.T("Session.State.Idle");
@@ -417,7 +419,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
                 return IsPolish ? "Sesja nieaktywna." : "Session inactive.";
             }
 
-            string source = _activeSession.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase)
+            string source = _activeSession.Trigger.Equals(AutoTrigger, StringComparison.OrdinalIgnoreCase)
                 ? (IsPolish ? "auto" : "auto")
                 : (IsPolish ? "ręcznie" : "manual");
             string game = string.IsNullOrWhiteSpace(_activeSession.GameName)
@@ -453,9 +455,9 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         _activeSession = _coordinator.ActiveSession;
         _coordinator.SessionStateChanged += OnCoordinatorSessionStateChanged;
 
-        RefreshCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => !_isBusy && !IsSessionActive);
-        RefreshRunningProcessesCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => !_isBusy && !IsSessionActive);
-        StartManualSessionCommand = new RelayCommand(async _ => await StartManualSessionAsync(), _ => !_isBusy && !IsSessionActive && SelectedGame != null);
+        RefreshCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => CanEditSession());
+        RefreshRunningProcessesCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => CanEditSession());
+        StartManualSessionCommand = new RelayCommand(async _ => await StartManualSessionAsync(), _ => CanStartManualSession());
         StopSessionCommand = new RelayCommand(_ => StopSession(), _ => !_isBusy && IsSessionActive);
         ReloadLibraryCommand = new RelayCommand(_ => ReloadGames());
         TestDetectionCommand = new RelayCommand(async _ => await TestDetectionAsync(), _ => !_isBusy && SelectedGame != null);
@@ -481,6 +483,10 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             ? (IsPolish ? "Wykryto aktywną sesję. Użyj przywracania, aby wznowić procesy." : "Active session detected. Use restore to resume processes.")
             : (IsPolish ? "Gotowe." : "Ready."));
     }
+
+    private bool CanEditSession() => !_isBusy && !IsSessionActive;
+
+    private bool CanStartManualSession() => CanEditSession() && SelectedGame != null;
 
     private void OnGamesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => NotifyGameListChanged();
 
@@ -577,70 +583,78 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             || normalized.Equals("gameoverlayui", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static readonly string[] LocalizedProperties =
+    {
+        nameof(Title),
+        nameof(Subtitle),
+        nameof(AutoModeTitle),
+        nameof(ManualModeTitle),
+        nameof(AutoModeDescription),
+        nameof(WhatGetsPausedTitle),
+        nameof(WhatGetsPausedDescription),
+        nameof(ManualModeDescription),
+        nameof(AdvancedOptionsTitle),
+        nameof(SessionOptionsTitle),
+        nameof(BackgroundRulesTitle),
+        nameof(RunningProcessesTitle),
+        nameof(CandidateSummary),
+        nameof(CandidateTitle),
+        nameof(ActiveSessionTitle),
+        nameof(AutoModeSwitchLabel),
+        nameof(AutoGamesLabel),
+        nameof(SelectedGameLabel),
+        nameof(ManualGameLabel),
+        nameof(HideTaskbarLabel),
+        nameof(HideTaskbarHint),
+        nameof(GamePriorityLabel),
+        nameof(GamePriorityHint),
+        nameof(PowerPlanLabel),
+        nameof(PowerPlanHint),
+        nameof(WindowsInterfaceLabel),
+        nameof(WindowsInterfaceHint),
+        nameof(ShowManualProcessesLabel),
+        nameof(ManualProcessesRecommendationTitle),
+        nameof(ManualProcessesRecommendationText),
+        nameof(BackgroundRulesHint),
+        nameof(RunningProcessesHint),
+        nameof(CandidateHint),
+        nameof(CandidateSafetyNote),
+        nameof(NoCandidatesText),
+        nameof(NoSuspendedText),
+        nameof(NoRunningProcessesText),
+        nameof(GameSearchPlaceholder),
+        nameof(ClearSearchButtonText),
+        nameof(NoMatchingGamesText),
+        nameof(WorkflowGuideTitle),
+        nameof(WorkflowGuideText),
+        nameof(AutoVsManualHint),
+        nameof(RefreshButtonText),
+        nameof(RefreshProcessListButtonText),
+        nameof(StartButtonText),
+        nameof(StopButtonText),
+        nameof(ReloadLibraryButtonText),
+        nameof(TestDetectionButtonText),
+        nameof(SuspendColumnHeader),
+        nameof(RuleColumnHeader),
+        nameof(ProcessColumnHeader),
+        nameof(InstanceColumnHeader),
+        nameof(PathColumnHeader),
+        nameof(PidColumnHeader),
+        nameof(TimeColumnHeader),
+        nameof(ActiveSessionInfo),
+        nameof(IsRecoveryPending),
+        nameof(SessionStateDisplay),
+        nameof(AutoGamesSummary),
+        nameof(NoMatchingGamesVisible),
+        nameof(GameSearchLabel),
+    };
+
     public void RefreshTexts()
     {
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Subtitle));
-        OnPropertyChanged(nameof(AutoModeTitle));
-        OnPropertyChanged(nameof(ManualModeTitle));
-        OnPropertyChanged(nameof(AutoModeDescription));
-        OnPropertyChanged(nameof(WhatGetsPausedTitle));
-        OnPropertyChanged(nameof(WhatGetsPausedDescription));
-        OnPropertyChanged(nameof(ManualModeDescription));
-        OnPropertyChanged(nameof(AdvancedOptionsTitle));
-        OnPropertyChanged(nameof(SessionOptionsTitle));
-        OnPropertyChanged(nameof(BackgroundRulesTitle));
-        OnPropertyChanged(nameof(RunningProcessesTitle));
-        OnPropertyChanged(nameof(CandidateSummary));
-        OnPropertyChanged(nameof(CandidateTitle));
-        OnPropertyChanged(nameof(ActiveSessionTitle));
-        OnPropertyChanged(nameof(AutoModeSwitchLabel));
-        OnPropertyChanged(nameof(AutoGamesLabel));
-        OnPropertyChanged(nameof(SelectedGameLabel));
-        OnPropertyChanged(nameof(ManualGameLabel));
-        OnPropertyChanged(nameof(HideTaskbarLabel));
-        OnPropertyChanged(nameof(HideTaskbarHint));
-        OnPropertyChanged(nameof(GamePriorityLabel));
-        OnPropertyChanged(nameof(GamePriorityHint));
-        OnPropertyChanged(nameof(PowerPlanLabel));
-        OnPropertyChanged(nameof(PowerPlanHint));
-        OnPropertyChanged(nameof(WindowsInterfaceLabel));
-        OnPropertyChanged(nameof(WindowsInterfaceHint));
-        OnPropertyChanged(nameof(ShowManualProcessesLabel));
-        OnPropertyChanged(nameof(ManualProcessesRecommendationTitle));
-        OnPropertyChanged(nameof(ManualProcessesRecommendationText));
-        OnPropertyChanged(nameof(BackgroundRulesHint));
-        OnPropertyChanged(nameof(RunningProcessesHint));
-        OnPropertyChanged(nameof(CandidateHint));
-        OnPropertyChanged(nameof(CandidateSafetyNote));
-        OnPropertyChanged(nameof(NoCandidatesText));
-        OnPropertyChanged(nameof(NoSuspendedText));
-        OnPropertyChanged(nameof(NoRunningProcessesText));
-        OnPropertyChanged(nameof(GameSearchPlaceholder));
-        OnPropertyChanged(nameof(ClearSearchButtonText));
-        OnPropertyChanged(nameof(NoMatchingGamesText));
-        OnPropertyChanged(nameof(WorkflowGuideTitle));
-        OnPropertyChanged(nameof(WorkflowGuideText));
-        OnPropertyChanged(nameof(AutoVsManualHint));
-        OnPropertyChanged(nameof(RefreshButtonText));
-        OnPropertyChanged(nameof(RefreshProcessListButtonText));
-        OnPropertyChanged(nameof(StartButtonText));
-        OnPropertyChanged(nameof(StopButtonText));
-        OnPropertyChanged(nameof(ReloadLibraryButtonText));
-        OnPropertyChanged(nameof(TestDetectionButtonText));
-        OnPropertyChanged(nameof(SuspendColumnHeader));
-        OnPropertyChanged(nameof(RuleColumnHeader));
-        OnPropertyChanged(nameof(ProcessColumnHeader));
-        OnPropertyChanged(nameof(InstanceColumnHeader));
-        OnPropertyChanged(nameof(PathColumnHeader));
-        OnPropertyChanged(nameof(PidColumnHeader));
-        OnPropertyChanged(nameof(TimeColumnHeader));
-        OnPropertyChanged(nameof(ActiveSessionInfo));
-        OnPropertyChanged(nameof(IsRecoveryPending));
-        OnPropertyChanged(nameof(SessionStateDisplay));
-        OnPropertyChanged(nameof(AutoGamesSummary));
-        OnPropertyChanged(nameof(NoMatchingGamesVisible));
-        OnPropertyChanged(nameof(GameSearchLabel));
+        foreach (string property in LocalizedProperties)
+        {
+            OnPropertyChanged(property);
+        }
 
         foreach (var rule in Rules)
         {
@@ -741,14 +755,14 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         RefreshCandidates();
         NotifyGameListSummaryChanged();
 
-        if (_activeSession?.IsActive == true
-            && _activeSession.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase)
-            && _activeSession.GameId?.Equals(changedGame.Id, StringComparison.OrdinalIgnoreCase) == true
-            && !changedGame.AutoEnabled)
+        if (!changedGame.AutoEnabled && IsAutoSessionFor(changedGame.Id))
         {
             StopSession();
         }
     }
+
+    private bool IsAutoSessionFor(string gameId)
+        => IsAutoSession() && _activeSession!.GameId?.Equals(gameId, StringComparison.OrdinalIgnoreCase) == true;
 
     private void OnRunningProcessChanged()
     {
@@ -958,66 +972,84 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     private async Task StartSessionAsync(string trigger, SessionGameOptionViewModel? game)
     {
-        if (_isBusy || IsSessionActive)
-        {
-            return;
-        }
-
-        if (trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase) && (!AutoModeEnabled || game?.AutoEnabled != true))
-        {
-            return;
-        }
+        if (!CanStartSession(trigger, game)) return;
 
         _isBusy = true;
         try
         {
-            SessionProcessSnapshot snapshot = _cachedProcessSnapshot != null
-                && DateTime.UtcNow - _cachedProcessSnapshotUtc < TimeSpan.FromSeconds(1)
-                ? _cachedProcessSnapshot
-                : await CaptureSessionProcessSnapshotAsync(CancellationToken.None);
-            var candidates = BuildCandidatesForGame(game, snapshot).ToList();
-            ReplaceCandidatePreview(candidates);
-            LogSessionCandidateList(trigger, game, candidates);
-
+            await PreviewCandidatesAsync(trigger, game);
             var result = await _coordinator.StartSessionAsync(trigger, game?.Item);
-
-            if (result.Success)
-            {
-                string taskbarPart = result.TaskbarHidden
-                    ? (IsPolish ? " Pasek zadań ukryty." : " Taskbar hidden.")
-                    : string.Empty;
-                string message = IsPolish
-                    ? $"Sesja uruchomiona. Wstrzymano {result.SuspendedCount} procesów. Błędy: {result.FailedCount}.{taskbarPart}"
-                    : $"Session started. Suspended {result.SuspendedCount} processes. Failed: {result.FailedCount}.{taskbarPart}";
-                SetStatus(message, result.FailedCount > 0 ? "Warn" : "Info");
-                _runtime.AddActivity(message, result.FailedCount > 0 ? "Warn" : "Info");
-            }
-            else if (result.ErrorCode == "no_candidates")
-            {
-                SetStatus(IsPolish
-                    ? "Brak aktywnych procesów dla tej konfiguracji."
-                    : "No active processes for this configuration.", "Warn");
-            }
-            else
-            {
-                string message = result.ErrorCode switch
-                {
-                    "restore_partial" => _localization.T("Session.Restore.Partial"),
-                    "restore_manual_required" => _localization.T("Session.Restore.ManualRequired"),
-                    "state_persist_failed" => _localization.T("Session.Restore.StatePersistFailed"),
-                    "state_clear_failed" => _localization.T("Session.Restore.StateClearFailed"),
-                    _ => result.Message
-                };
-                SetStatus(message, "Warn");
-                _runtime.AddActivity(message, "Warn");
-            }
+            ReportStartResult(result);
         }
         finally
         {
-            _isBusy = false;
-            CommandManager.InvalidateRequerySuggested();
+            CompleteBusyOperation();
         }
     }
+
+    private bool CanStartSession(string trigger, SessionGameOptionViewModel? game)
+    {
+        if (_isBusy || IsSessionActive) return false;
+        if (!trigger.Equals(AutoTrigger, StringComparison.OrdinalIgnoreCase)) return true;
+        return AutoModeEnabled && game?.AutoEnabled == true;
+    }
+
+    private async Task PreviewCandidatesAsync(string trigger, SessionGameOptionViewModel? game)
+    {
+        SessionProcessSnapshot snapshot = _cachedProcessSnapshot != null
+            && DateTime.UtcNow - _cachedProcessSnapshotUtc < TimeSpan.FromSeconds(1)
+            ? _cachedProcessSnapshot
+            : await CaptureSessionProcessSnapshotAsync(CancellationToken.None);
+        var candidates = BuildCandidatesForGame(game, snapshot).ToList();
+        ReplaceCandidatePreview(candidates);
+        LogSessionCandidateList(trigger, game, candidates);
+    }
+
+    private void ReportStartResult(SessionOptimizationStartResult result)
+    {
+        if (result.Success)
+        {
+            string taskbarPart = result.TaskbarHidden
+                ? Localized(" Pasek zadań ukryty.", " Taskbar hidden.")
+                : string.Empty;
+            string message = IsPolish
+                ? $"Sesja uruchomiona. Wstrzymano {result.SuspendedCount} procesów. Błędy: {result.FailedCount}.{taskbarPart}"
+                : $"Session started. Suspended {result.SuspendedCount} processes. Failed: {result.FailedCount}.{taskbarPart}";
+            ReportSessionOutcome(message, result.FailedCount > 0);
+        }
+        else if (result.ErrorCode == "no_candidates")
+        {
+            SetStatus(Localized("Brak aktywnych procesów dla tej konfiguracji.", "No active processes for this configuration."), "Warn");
+        }
+        else
+        {
+            ReportSessionOutcome(DescribeSessionError(result.ErrorCode, result.Message), warn: true);
+        }
+    }
+
+    private void ReportSessionOutcome(string message, bool warn)
+    {
+        string level = warn ? "Warn" : "Info";
+        SetStatus(message, level);
+        _runtime.AddActivity(message, level);
+    }
+
+    private string DescribeSessionError(string? errorCode, string fallback) => errorCode switch
+    {
+        "restore_partial" => _localization.T("Session.Restore.Partial"),
+        "restore_manual_required" => _localization.T("Session.Restore.ManualRequired"),
+        "state_persist_failed" => _localization.T("Session.Restore.StatePersistFailed"),
+        "state_clear_failed" => _localization.T("Session.Restore.StateClearFailed"),
+        _ => fallback
+    };
+
+    private void CompleteBusyOperation()
+    {
+        _isBusy = false;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private string Localized(string polish, string english) => IsPolish ? polish : english;
 
     private void StopSession()
     {
@@ -1026,87 +1058,80 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     private async Task StopSessionAsync()
     {
-        if (_isBusy || _activeSession?.IsActive != true)
-        {
-            return;
-        }
+        if (_isBusy || !IsSessionActive) return;
 
         _isBusy = true;
         try
         {
             var result = await _coordinator.StopSessionAsync();
-
-            if (result.Success)
-            {
-                string taskbarPart = result.TaskbarRestored
-                    ? (IsPolish ? " Pasek zadań przywrócony." : " Taskbar restored.")
-                    : string.Empty;
-                string message = IsPolish
-                    ? $"Sesja przywrócona. Wznowiono {result.ResumedCount} procesów. Błędy: {result.FailedCount}.{taskbarPart}"
-                    : $"Session restored. Resumed {result.ResumedCount} processes. Failed: {result.FailedCount}.{taskbarPart}";
-                if (result.RemainingCount > 0)
-                {
-                    message = IsPolish
-                        ? $"Przywracanie niepełne. Pozostało do recovery: {result.RemainingCount}."
-                        : $"Restore incomplete. {result.RemainingCount} processes remain for recovery.";
-                }
-
-                SetStatus(message, result.FailedCount > 0 ? "Warn" : "Info");
-                _runtime.AddActivity(message, result.FailedCount > 0 ? "Warn" : "Info");
-            }
-            else
-            {
-                string message = result.ErrorCode switch
-                {
-                    "restore_partial" => _localization.T("Session.Restore.Partial"),
-                    "restore_manual_required" => _localization.T("Session.Restore.ManualRequired"),
-                    "state_persist_failed" => _localization.T("Session.Restore.StatePersistFailed"),
-                    "state_clear_failed" => _localization.T("Session.Restore.StateClearFailed"),
-                    _ => result.Message
-                };
-                SetStatus(message, "Warn");
-                _runtime.AddActivity(message, "Warn");
-            }
+            ReportStopResult(result);
         }
         finally
         {
-            _isBusy = false;
-            CommandManager.InvalidateRequerySuggested();
+            CompleteBusyOperation();
         }
+    }
+
+    private void ReportStopResult(SessionOptimizationRestoreResult result)
+    {
+        if (!result.Success)
+        {
+            ReportSessionOutcome(DescribeSessionError(result.ErrorCode, result.Message), warn: true);
+            return;
+        }
+
+        ReportSessionOutcome(DescribeRestore(result), result.FailedCount > 0);
+    }
+
+    private string DescribeRestore(SessionOptimizationRestoreResult result)
+    {
+        if (result.RemainingCount > 0)
+        {
+            return IsPolish
+                ? $"Przywracanie niepełne. Pozostało do recovery: {result.RemainingCount}."
+                : $"Restore incomplete. {result.RemainingCount} processes remain for recovery.";
+        }
+
+        string taskbarPart = result.TaskbarRestored
+            ? Localized(" Pasek zadań przywrócony.", " Taskbar restored.")
+            : string.Empty;
+        return IsPolish
+            ? $"Sesja przywrócona. Wznowiono {result.ResumedCount} procesów. Błędy: {result.FailedCount}.{taskbarPart}"
+            : $"Session restored. Resumed {result.ResumedCount} processes. Failed: {result.FailedCount}.{taskbarPart}";
     }
 
     private async Task TestDetectionAsync()
     {
         if (SelectedGame == null)
         {
-            SetStatus(IsPolish ? "Wybierz grę." : "Select a game.", "Warn");
+            SetStatus(Localized("Wybierz grę.", "Select a game."), "Warn");
             return;
         }
 
-        await _processScanGate.WaitAsync();
-        IReadOnlySet<string> runningGameIds;
-        try
-        {
-            runningGameIds = await _runtime.ProcessScanner.FindRunningLibraryItemIdsAsync(new[] { SelectedGame.Item });
-        }
-        finally
-        {
-            _processScanGate.Release();
-        }
+        var runningGameIds = await FindRunningGameIdsAsync(new[] { SelectedGame.Item });
         bool detected = runningGameIds.Contains(SelectedGame.Id);
         RefreshCandidates();
 
         if (detected)
         {
-            SetStatus(IsPolish
-                ? $"Wykryto proces gry: {SelectedGame.ProcessName}."
-                : $"Detected game process: {SelectedGame.ProcessName}.", "Info");
+            SetStatus(Localized($"Wykryto proces gry: {SelectedGame.ProcessName}.", $"Detected game process: {SelectedGame.ProcessName}."), "Info");
         }
         else
         {
-            SetStatus(IsPolish
-                ? $"Nie wykryto procesu gry: {SelectedGame.ProcessName}."
-                : $"Game process not detected: {SelectedGame.ProcessName}.", "Warn");
+            SetStatus(Localized($"Nie wykryto procesu gry: {SelectedGame.ProcessName}.", $"Game process not detected: {SelectedGame.ProcessName}."), "Warn");
+        }
+    }
+
+    private async Task<IReadOnlySet<string>> FindRunningGameIdsAsync(IEnumerable<LibraryItem> items)
+    {
+        await _processScanGate.WaitAsync();
+        try
+        {
+            return await _runtime.ProcessScanner.FindRunningLibraryItemIdsAsync(items);
+        }
+        finally
+        {
+            _processScanGate.Release();
         }
     }
 
@@ -1117,47 +1142,46 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         _autoDetectionBusy = true;
         try
         {
-            if (!AutoModeEnabled)
+            if (AutoModeEnabled)
             {
-                if (_activeSession?.IsActive == true
-                    && _activeSession.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase)
-                    && !_activeSession.IsRecoveryPending)
-                {
-                    StopSession();
-                }
-                return;
+                await ApplyAutoDetectionAsync();
             }
-
-            var autoGames = Games.Where(game => game.AutoEnabled).ToList();
-            await _processScanGate.WaitAsync();
-            IReadOnlySet<string> runningGameIds;
-            try
+            else if (IsRestorableAutoSession())
             {
-                runningGameIds = await _runtime.ProcessScanner.FindRunningLibraryItemIdsAsync(autoGames.Select(game => game.Item));
+                StopSession();
             }
-            finally
-            {
-                _processScanGate.Release();
-            }
-
-            if (_activeSession?.IsActive == true)
-            {
-                if (_activeSession.Trigger.Equals("Auto", StringComparison.OrdinalIgnoreCase)
-                    && !_activeSession.IsRecoveryPending
-                    && (string.IsNullOrWhiteSpace(_activeSession.GameId) || !runningGameIds.Contains(_activeSession.GameId)))
-                {
-                    StopSession();
-                }
-                return;
-            }
-
-            var game = autoGames.FirstOrDefault(candidate => runningGameIds.Contains(candidate.Id));
-            if (game != null) await StartSessionAsync("Auto", game);
         }
         finally
         {
             _autoDetectionBusy = false;
         }
+    }
+
+    private async Task ApplyAutoDetectionAsync()
+    {
+        var autoGames = Games.Where(game => game.AutoEnabled).ToList();
+        var runningGameIds = await FindRunningGameIdsAsync(autoGames.Select(game => game.Item));
+
+        if (IsSessionActive)
+        {
+            if (IsRestorableAutoSession() && !IsSessionGameRunning(runningGameIds)) StopSession();
+            return;
+        }
+
+        var game = autoGames.FirstOrDefault(candidate => runningGameIds.Contains(candidate.Id));
+        if (game != null) await StartSessionAsync(AutoTrigger, game);
+    }
+
+    private bool IsAutoSession()
+        => IsSessionActive && _activeSession!.Trigger.Equals(AutoTrigger, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsRestorableAutoSession()
+        => IsAutoSession() && !_activeSession!.IsRecoveryPending;
+
+    private bool IsSessionGameRunning(IReadOnlySet<string> runningGameIds)
+    {
+        string? gameId = _activeSession?.GameId;
+        return !string.IsNullOrWhiteSpace(gameId) && runningGameIds.Contains(gameId);
     }
 
     private async Task<SessionProcessSnapshot> CaptureSessionProcessSnapshotAsync(CancellationToken cancellationToken)
