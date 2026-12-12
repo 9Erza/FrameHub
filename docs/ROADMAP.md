@@ -58,6 +58,16 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
+## Pull requests waiting for a manual check
+
+Check in this order; each PR states the steps.
+
+1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. Owner decision first: a session
+   then no longer survives either. Until it merges, exiting with an active session leaves processes
+   suspended.
+2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
+3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
+
 ## Open code and test items
 
 Verify an item against the code before acting on it.
@@ -65,6 +75,9 @@ Verify an item against the code before acting on it.
 | Priority | Item | Note |
 |---|---|---|
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
+| P3 | Live telemetry reads at most 256 frames per 250 ms | Above about 1,000 FPS the live values lag |
+| P3 | A session journal whose two copies are both unreadable counts as no session | Keep a copy and tell the user |
+| P3 | The setup is not code-signed | Owner decision; Windows SmartScreen warns on download |
 | P3 | Benchmark test temp cleanup can hit a transient `raw-frames.json` lock | Shared bounded-retry temp scope if it recurs |
 
 ## Known limitations
