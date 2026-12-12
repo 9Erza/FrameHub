@@ -51,4 +51,57 @@ public sealed class UiThreadDispatchTests
             Assert.IsTrue(uiThread.Join(TimeSpan.FromSeconds(5)));
         }
     }
+
+    [TestMethod]
+    public void Post_AfterDispatcherShutdown_DoesNotRunOnTheCallingThread()
+    {
+        Dispatcher target = OwnedByAnotherThread(dispatcher => dispatcher.InvokeShutdown());
+        bool ran = false;
+
+        UiThreadDispatch.Post(() => ran = true, target);
+
+        Assert.IsFalse(ran, "A view update must never run off the UI thread.");
+    }
+
+    [TestMethod]
+    public void Post_OnTheDispatcherThreadDuringShutdown_StillRunsInline()
+    {
+        bool ran = false;
+        var uiThread = new Thread(() =>
+        {
+            Dispatcher own = Dispatcher.CurrentDispatcher;
+            own.InvokeShutdown();
+            UiThreadDispatch.Post(() => ran = true, own);
+        });
+        uiThread.SetApartmentState(ApartmentState.STA);
+        uiThread.Start();
+
+        Assert.IsTrue(uiThread.Join(TimeSpan.FromSeconds(5)));
+        Assert.IsTrue(ran);
+    }
+
+    [TestMethod]
+    public void Post_WithAnAbandonedDispatcher_RunsInline()
+    {
+        Dispatcher target = OwnedByAnotherThread(_ => { });
+        bool ran = false;
+
+        UiThreadDispatch.Post(() => ran = true, target);
+
+        Assert.IsTrue(ran);
+    }
+
+    private static Dispatcher OwnedByAnotherThread(Action<Dispatcher> beforeThreadEnds)
+    {
+        Dispatcher? dispatcher = null;
+        var uiThread = new Thread(() =>
+        {
+            dispatcher = Dispatcher.CurrentDispatcher;
+            beforeThreadEnds(dispatcher);
+        });
+        uiThread.SetApartmentState(ApartmentState.STA);
+        uiThread.Start();
+        Assert.IsTrue(uiThread.Join(TimeSpan.FromSeconds(5)));
+        return dispatcher!;
+    }
 }
