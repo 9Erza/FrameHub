@@ -105,7 +105,7 @@ mutation or a visual check is reported as `NOT TESTED` or `UI NOT VERIFIED`, nev
 dotnet build --configuration Release
 dotnet test FrameHub.Tests/FrameHub.Tests.csproj --configuration Release --no-build
 dotnet test FrameHub.Companion.Tests/FrameHub.Companion.Tests.csproj --configuration Release --no-build
-Get-ChildItem -Path "FrameHub.Companion/wwwroot/js" -Filter *.js -Recurse | ForEach-Object { node --check $_.FullName }
+node --test "FrameHub.Companion.Tests/js/*.test.mjs"
 git diff --check
 git status --short --untracked-files=all
 git diff --stat

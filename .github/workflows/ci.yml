@@ -20,3 +20,7 @@ jobs:
       - run: dotnet restore .\FrameHub.slnx
       - run: dotnet build .\FrameHub.slnx --configuration Release --no-restore
       - run: dotnet test .\FrameHub.slnx --configuration Release --no-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "FrameHub.Companion.Tests/js/*.test.mjs"
