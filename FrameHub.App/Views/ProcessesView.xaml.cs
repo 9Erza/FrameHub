@@ -45,9 +45,9 @@ public partial class ProcessesView : WpfUserControl
 
     private void UpdateProcessColumns(double width)
     {
-        ProcessRuleColumn.Visibility = ColumnVisibility(width, 760);
-        ProcessInstancesColumn.Visibility = ColumnVisibility(width, 690);
-        ProcessPidColumn.Visibility = ColumnVisibility(width, 630);
+        ProcessRuleColumn.Visibility = ColumnVisibility(width, 700);
+        ProcessInstancesColumn.Visibility = ColumnVisibility(width, 620);
+        ProcessPidColumn.Visibility = ColumnVisibility(width, 560);
     }
 
     private static System.Windows.Visibility ColumnVisibility(double width, double threshold) =>
@@ -61,9 +61,8 @@ public partial class ProcessesView : WpfUserControl
         bool sideBySide = selected && !stacked;
         ProcessWorkspace.Height = stacked ? Math.Max(680, ActualHeight - 120) : double.NaN;
         ProcessWorkspaceScroller.VerticalScrollBarVisibility = stacked ? System.Windows.Controls.ScrollBarVisibility.Auto : System.Windows.Controls.ScrollBarVisibility.Disabled;
-        ProcessWorkspace.ColumnDefinitions[0].Width = new System.Windows.GridLength(sideBySide ? 1.7 : 1, System.Windows.GridUnitType.Star);
-        ProcessWorkspace.ColumnDefinitions[1].Width = new System.Windows.GridLength(sideBySide ? 16 : 0);
-        ProcessWorkspace.ColumnDefinitions[2].Width = new System.Windows.GridLength(sideBySide ? 1 : 0, System.Windows.GridUnitType.Star);
+        ProcessWorkspace.ColumnDefinitions[1].Width = new System.Windows.GridLength(sideBySide ? 14 : 0);
+        ProcessWorkspace.ColumnDefinitions[2].Width = new System.Windows.GridLength(sideBySide ? 420 : 0);
         ProcessWorkspace.RowDefinitions[0].Height = new System.Windows.GridLength(stacked ? 1.3 : 1, System.Windows.GridUnitType.Star);
         ProcessWorkspace.RowDefinitions[1].Height = new System.Windows.GridLength(stacked ? 12 : 0);
         ProcessWorkspace.RowDefinitions[2].Height = new System.Windows.GridLength(stacked ? 1 : 0, System.Windows.GridUnitType.Star);

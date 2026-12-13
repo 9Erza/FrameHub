@@ -99,6 +99,9 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
 
     public string SelectedProcessExecutableText => SelectedProcess?.ExecutablePath ?? _localization.T("Processes.ExecutableUnknown");
 
+    public string SelectedProcessRunningText => SelectedProcess == null ? string.Empty
+        : string.Format(_localization.T("Processes.RunningPid"), SelectedProcess.Id);
+
     public string SelectedProcessTopologyText => BuildTopologyText();
 
     /// <summary>
@@ -141,6 +144,7 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(ApplyDisabledReason));
             OnPropertyChanged(nameof(IsApplyDisabledReasonVisible));
             OnPropertyChanged(nameof(SelectedProcessExecutableText));
+            OnPropertyChanged(nameof(SelectedProcessRunningText));
             OnPropertyChanged(nameof(SelectedProcessTopologyText));
         }
     }
@@ -317,6 +321,7 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ApplyDisabledReason));
         OnPropertyChanged(nameof(IsApplyDisabledReasonVisible));
         OnPropertyChanged(nameof(SelectedProcessExecutableText));
+        OnPropertyChanged(nameof(SelectedProcessRunningText));
         OnPropertyChanged(nameof(SelectedProcessTopologyText));
         RefreshRowStatuses();
     }

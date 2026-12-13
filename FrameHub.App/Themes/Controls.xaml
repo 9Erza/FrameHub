@@ -1040,6 +1040,14 @@
     </Style>
 
     <!-- Dense table used inside a panel: 30 px header, 28 px rows, hairlines only. -->
+    <!-- The page's one main action where the accent already marks the global one. -->
+    <Style x:Key="ContrastButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource BrushTextPrimary}" />
+        <Setter Property="Foreground" Value="{StaticResource BrushBackground}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BrushTextPrimary}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
     <Style x:Key="CompactGridHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="12" />
@@ -1064,6 +1072,9 @@
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSubtle}" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource BrushAccentSoft}" /></Trigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="CompactGridCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
         <Setter Property="Padding" Value="12,0,4,0" />

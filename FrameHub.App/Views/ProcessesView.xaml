@@ -6,136 +6,126 @@
     <UserControl.Resources>
         <helpers:BindingProxy x:Key="VmProxy" Data="{Binding}" />
         <Style x:Key="ProcessMetricCell" TargetType="TextBlock" BasedOn="{StaticResource TableNumericText}">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style x:Key="ProcessCellText" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+        </Style>
     </UserControl.Resources>
-    <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <StackPanel Margin="0,4,0,16">
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
-        </StackPanel>
-        <ScrollViewer x:Name="ProcessWorkspaceScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" MinHeight="36" Margin="0,0,0,14">
+            <Grid DockPanel.Dock="Right" Width="220" Margin="10,0,0,0">
+                <TextBox Style="{StaticResource HintTextBox}" Tag="{Binding SearchPlaceholderText}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Background="Transparent" MinHeight="36" Padding="32,7,10,7" AutomationProperties.Name="{Binding SearchPlaceholderText}" />
+                <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconSearch}" Foreground="{StaticResource BrushTextMuted}"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}"
+                    Command="{Binding RefreshCommand}" Content="{Binding RefreshButtonText}" AutomationProperties.Name="{Binding RefreshButtonText}" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Subtitle}" />
+            <TextBlock Text="{Binding SelectedProcessTopologyText}" Style="{StaticResource PageHeaderNote}" ToolTip="{Binding SelectedProcessTopologyText}" />
+        </DockPanel>
+
+        <ScrollViewer x:Name="ProcessWorkspaceScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
         <Grid x:Name="ProcessWorkspace">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="0.8*" /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="420" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="0" /><RowDefinition Height="0" /></Grid.RowDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource DataPanel}">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Grid Margin="16,14,14,8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding ProcessListTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding FilteredCountText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding SelectedProcessTopologyText}" TextWrapping="Wrap" Margin="0,4,0,0">
-                            <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                    <Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Command="{Binding RefreshCommand}" Content="{Binding RefreshButtonText}" VerticalAlignment="Center" AutomationProperties.Name="{Binding RefreshButtonText}" />
-                </Grid>
-                <Grid Grid.Row="1" Margin="16,0,14,10">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" MinHeight="30" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding SearchPlaceholderText}" ToolTip="{Binding SearchPlaceholderText}" />
-                    <TextBlock Grid.Column="0" Text="{Binding SearchPlaceholderText}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SearchText}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                    </TextBlock>
-                </Grid>
+        <Border Grid.Column="0" Style="{StaticResource FlatPanel}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,10,14,6">
+                    <TextBlock Text="{Binding ProcessListTitle}" Style="{StaticResource PanelTitle}" />
+                    <TextBlock Text="{Binding FilteredCountText}" Style="{StaticResource FaintText}" Margin="10,2,0,0" />
+                </StackPanel>
 
-                <!-- QA E C3 (F8): DataGrid owns its scroll viewport directly. The previous
-                     outer ScrollViewer (Horizontal=Auto) measured the grid with infinite
-                     width, so star columns collapsed to 20 px on first navigation.
-                     QA E4 (N2): NO MinWidth on the grid itself. A grid-level MinWidth
-                     forces ActualWidth past the card column at narrow windows; the
-                     overflow (incl. the scrollbar) is clipped by the parent, so CPU/RAM
-                     stay unreachable even at HPercent=100. The grid now fills its finite
-                     cell and scrolls its columns internally (column MinWidths define
-                     the extent). -->
-                <DataGrid x:Name="ProcessGrid" Grid.Row="2" Margin="1"
+                <!-- QA E C3 (F8): the DataGrid owns its scroll viewport directly; no grid-level MinWidth, so
+                     columns scroll inside the grid instead of being clipped by the card. -->
+                <DataGrid x:Name="ProcessGrid" Style="{StaticResource CompactGrid}" RowHeight="36"
                           ItemsSource="{Binding ProcessesView}" SelectedItem="{Binding SelectedProcess, Mode=TwoWay}"
                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
-                          HeadersVisibility="Column" SelectionMode="Single" EnableRowVirtualization="True" EnableColumnVirtualization="False" CanUserSortColumns="True"
+                          SelectionMode="Single" EnableRowVirtualization="True" EnableColumnVirtualization="False" CanUserSortColumns="True"
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                           ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           AutomationProperties.Name="{Binding ProcessListTitle}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="{Binding Data.NameHeader, Source={StaticResource VmProxy}}" Width="2.2*" MinWidth="200" SortMemberPath="Name"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                        <DataGridTextColumn x:Name="ProcessPidColumn" Header="{Binding Data.PidHeader, Source={StaticResource VmProxy}}" Binding="{Binding Id}" Width="64" MinWidth="64" ElementStyle="{StaticResource TableNumericText}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" />
-                        <DataGridTextColumn x:Name="ProcessInstancesColumn" Header="{Binding Data.InstancesHeader, Source={StaticResource VmProxy}}" Binding="{Binding InstanceCount}" Width="58" MinWidth="58" ElementStyle="{StaticResource TableNumericText}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" />
-                        <DataGridTextColumn Header="{Binding Data.ModeHeader, Source={StaticResource VmProxy}}" Binding="{Binding ModeDisplay}" Width="78" MinWidth="78">
+                        <DataGridTemplateColumn Header="{Binding Data.NameHeader, Source={StaticResource VmProxy}}" Width="*" MinWidth="140" SortMemberPath="Name"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                        <DataGridTextColumn x:Name="ProcessPidColumn" Header="{Binding Data.PidHeader, Source={StaticResource VmProxy}}" Binding="{Binding Id}" Width="64" MinWidth="64" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" />
+                        <DataGridTextColumn x:Name="ProcessInstancesColumn" Header="{Binding Data.InstancesHeader, Source={StaticResource VmProxy}}" Binding="{Binding InstanceCount}" Width="52" MinWidth="52" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" />
+                        <DataGridTextColumn Header="{Binding Data.ModeHeader, Source={StaticResource VmProxy}}" Binding="{Binding ModeDisplay}" Width="86" MinWidth="78">
                             <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellText}"><Setter Property="ToolTip" Value="{Binding ModeDisplay}" /></Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ProcessCellText}"><Setter Property="ToolTip" Value="{Binding ModeDisplay}" /></Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn x:Name="ProcessRuleColumn" Header="{Binding Data.RuleHeader, Source={StaticResource VmProxy}}" Binding="{Binding StatusDisplay}" Width="88" MinWidth="88">
+                        <DataGridTextColumn x:Name="ProcessRuleColumn" Header="{Binding Data.RuleHeader, Source={StaticResource VmProxy}}" Binding="{Binding StatusDisplay}" Width="84" MinWidth="70">
                             <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellText}"><Setter Property="ToolTip" Value="{Binding StatusDisplay}" /></Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ProcessCellText}"><Setter Property="ToolTip" Value="{Binding StatusDisplay}" /></Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="{Binding Data.PriorityHeader, Source={StaticResource VmProxy}}" Binding="{Binding Priority}" Width="SizeToCells" MinWidth="100">
+                        <DataGridTextColumn Header="{Binding Data.PriorityHeader, Source={StaticResource VmProxy}}" Binding="{Binding Priority}" Width="104" MinWidth="90">
                             <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellText}"><Setter Property="ToolTip" Value="{Binding Priority}" /></Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ProcessCellText}"><Setter Property="ToolTip" Value="{Binding Priority}" /></Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="{Binding Data.CpuHeader, Source={StaticResource VmProxy}}" Binding="{Binding CpuUsage}" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" Width="64" MinWidth="64" />
-                        <DataGridTextColumn Header="{Binding Data.RamHeader, Source={StaticResource VmProxy}}" Binding="{Binding RamUsageMB}" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" Width="78" MinWidth="78" />
+                        <DataGridTextColumn Header="{Binding Data.CpuHeader, Source={StaticResource VmProxy}}" Binding="{Binding CpuUsage}" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" Width="60" MinWidth="60" />
+                        <DataGridTextColumn Header="{Binding Data.RamHeader, Source={StaticResource VmProxy}}" Binding="{Binding RamUsageMB}" ElementStyle="{StaticResource ProcessMetricCell}" CellStyle="{StaticResource TableNumericCell}" HeaderStyle="{StaticResource TableNumericHeader}" Width="82" MinWidth="78" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </Grid>
+            </DockPanel>
         </Border>
 
-        <Border x:Name="ProcessInspector" Grid.Column="2" Padding="20">
-            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource SectionSurface}"><Style.Triggers><DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                    <StackPanel Margin="0,0,0,16">
-                        <TextBlock Text="{Binding DetailsTitle}" Style="{StaticResource SectionTitleText}" />
-                        <!-- QA E F3: hint wraps instead of clipping past the window edge. -->
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                        <Border Style="{StaticResource InlineRow}" Margin="0,10,0,0" Padding="10">
-                            <StackPanel>
-                                <TextBlock Text="{Binding ExecutableLabel}" Style="{StaticResource TinyCapsText}" />
-                                <TextBlock Text="{Binding SelectedProcessExecutableText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding TopologyLabel}" Style="{StaticResource TinyCapsText}" Margin="0,10,0,0" />
-                                <TextBlock Text="{Binding SelectedProcessTopologyText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Margin="0,10,0,0" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding IsApplyDisabledReasonVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <TextBlock Text="{Binding ApplyDisabledReason}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                        </Border>
-                    </StackPanel>
-                    <StackPanel Margin="0,0,0,16">
-                        <TextBlock Text="{Binding SettingsTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding SettingsSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    </StackPanel>
-
-                    <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                    <ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" />
-                    <TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource TinyCapsText}" Margin="0,16,0,6" />
-                    <ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" />
-
-                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,24,0,16" />
-                    <DockPanel Margin="0,0,0,8">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding CoreMap.SelectionText}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{Binding CoreSelectionTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
+        <Border x:Name="ProcessInspector" Grid.Column="2">
+            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Panel}"><Style.Triggers><DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding SelectedProcessRunningText}" Style="{StaticResource CaptionText}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding SelectedProcess.DisplayName}" Style="{StaticResource DataTitleText}" FontSize="18" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <WrapPanel Margin="0,0,0,8">
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.AllText}" ToolTip="{Binding SelectAllText}" Command="{Binding SelectAllCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.ClearText}" ToolTip="{Binding ClearAllText}" Command="{Binding ClearAllCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoSmtText}" ToolTip="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoECoresText}" ToolTip="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" />
-                    </WrapPanel>
-                    <views:CpuCoreMap DataContext="{Binding CoreMap}" />
-
-                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,24,0,16" />
-                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding ApplyButtonText}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApplyToSelection}" Margin="0,0,0,8" AutomationProperties.Name="{Binding ApplyButtonText}" />
-                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding SaveProfileButtonText}" Command="{Binding SaveProfileCommand}" IsEnabled="{Binding CanApplyToSelection}" AutomationProperties.Name="{Binding SaveProfileButtonText}" />
+                    <TextBlock Text="{Binding SelectedProcessExecutableText}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,4,0,10"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedProcessExecutableText}" />
                 </StackPanel>
-            </ScrollViewer>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <Border Margin="0,0,0,10" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding IsApplyDisabledReasonVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="{Binding ApplyDisabledReason}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource ContrastButton}" helpers:ButtonIcon.Data="{StaticResource IconCheck}" Content="{Binding ApplyButtonText}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApplyToSelection}" AutomationProperties.Name="{Binding ApplyButtonText}" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconSave}" Content="{Binding SaveProfileButtonText}" Command="{Binding SaveProfileCommand}" IsEnabled="{Binding CanApplyToSelection}" AutomationProperties.Name="{Binding SaveProfileButtonText}" />
+                    </Grid>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" AutomationProperties.Name="{Binding ModeLabel}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" AutomationProperties.Name="{Binding PriorityLabel}" />
+                            </StackPanel>
+                        </Grid>
+                        <UniformGrid Columns="4" Margin="0,0,-6,8">
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.AllText}" ToolTip="{Binding SelectAllText}" Command="{Binding SelectAllCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.ClearText}" ToolTip="{Binding ClearAllText}" Command="{Binding ClearAllCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoSmtText}" ToolTip="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoECoresText}" ToolTip="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" />
+                        </UniformGrid>
+                        <views:CpuCoreMap DataContext="{Binding CoreMap}" />
+                        <TextBlock Text="{Binding CoreMap.SelectionText}" Style="{StaticResource CaptionText}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
         </Grid>
         </ScrollViewer>
-    </Grid>
+    </DockPanel>
 </UserControl>

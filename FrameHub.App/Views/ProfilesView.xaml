@@ -4,86 +4,59 @@
              xmlns:views="clr-namespace:FrameHub.App.Views"
              xmlns:helpers="clr-namespace:FrameHub.App.Helpers">
     <UserControl.Resources><helpers:BindingProxy x:Key="VmProxy" Data="{Binding}" /></UserControl.Resources>
-    <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <StackPanel Margin="0,4,0,16">
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
-        </StackPanel>
-        <ScrollViewer x:Name="ProfilesWorkspaceScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+    <DockPanel>
+        <!-- With zero saved profiles refresh and search stay inert; a filter that matches nothing keeps search usable. -->
+        <DockPanel DockPanel.Dock="Top" MinHeight="36" Margin="0,0,0,14">
+            <Grid DockPanel.Dock="Right" Width="220" Margin="10,0,0,0" IsEnabled="{Binding HasStoredProfiles}">
+                <TextBox Style="{StaticResource HintTextBox}" Tag="{Binding SearchPlaceholderText}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Background="Transparent" MinHeight="36" Padding="32,7,10,7" AutomationProperties.Name="{Binding SearchPlaceholderText}" />
+                <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconSearch}" Foreground="{StaticResource BrushTextMuted}"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}"
+                    Content="{Binding RefreshText}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{Binding RefreshText}" IsEnabled="{Binding HasStoredProfiles}" />
+            <TextBlock DockPanel.Dock="Right" Text="{Binding ProfilesCountText}" Style="{StaticResource FaintText}" Margin="10,0" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageHeaderNote}" ToolTip="{Binding Subtitle}" />
+        </DockPanel>
+
+        <ScrollViewer x:Name="ProfilesWorkspaceScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
         <Grid x:Name="ProfilesWorkspace">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="1.1*" /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="420" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="0" /><RowDefinition Height="0" /></Grid.RowDefinitions>
 
-        <Border x:Name="ProfilesListPanel" Grid.Column="0" Style="{StaticResource DataPanel}">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Grid Margin="16,14,14,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding SavedProfilesTitle}" Style="{StaticResource SectionTitleText}" /><TextBlock Text="{Binding ProfilesCountText}" Style="{StaticResource CaptionText}" Margin="0,3,0,0" /><TextBlock Text="{Binding SelectProfileDescription}" TextWrapping="Wrap" Margin="0,4,0,0"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsProfileSelected}" Value="False" /><Condition Binding="{Binding HasItems, ElementName=ProfilesGrid}" Value="True" /></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel><!-- QA E F7: refresh is inert with zero rows; it enables with the first profile. --><!-- Refresh and search key off stored profiles (not the filtered view):
-                     with zero saved profiles both stay inert; a filter that
-                     matches nothing keeps search enabled so it can be cleared. -->
-                <Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshText}" Command="{Binding RefreshCommand}" VerticalAlignment="Center" AutomationProperties.Name="{Binding RefreshText}" IsEnabled="{Binding HasStoredProfiles}" /></Grid>
-                <Grid Grid.Row="1" Margin="16,0,14,10" IsEnabled="{Binding HasStoredProfiles}">
-                    <!-- QA E F7: nothing to filter with zero rows; the search enables with the first profile. -->
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" MinHeight="30" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding SearchPlaceholderText}" ToolTip="{Binding SearchPlaceholderText}" />
-                    <TextBlock Grid.Column="0" Text="{Binding SearchPlaceholderText}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SearchText}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                    </TextBlock>
-                </Grid>
-
-                <Border Grid.Row="2" Margin="16,0,14,10" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding HasConflictWarning, Converter={StaticResource BoolToVisibilityConverter}}">
+        <Border x:Name="ProfilesListPanel" Grid.Column="0" Style="{StaticResource FlatPanel}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Margin="14,10,14,0" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding HasConflictWarning, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="{Binding ConflictWarningText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </Border>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding FirstProfileHintText}" Style="{StaticResource FaintText}" FontSize="12" TextWrapping="Wrap" Margin="14,8,14,10" />
+                <Grid>
+                    <!-- QA E C3/E4: the grid owns its scroll viewport, has no grid-level MinWidth and uses proportional
+                         columns, so every header stays reachable at every width, empty or populated. -->
+                    <DataGrid x:Name="ProfilesGrid" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True" EnableColumnVirtualization="False" CanUserSortColumns="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding SavedProfilesTitle}">
+                        <!-- With zero (filtered) rows the grid collapses and the starter or no-results card owns the cell. -->
+                        <DataGrid.Style>
+                            <Style TargetType="DataGrid" BasedOn="{StaticResource CompactGrid}">
+                                <Setter Property="RowHeight" Value="48" />
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems, RelativeSource={RelativeSource Self}}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.Style>
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="{Binding Data.NameHeader, Source={StaticResource VmProxy}}" Width="231*" MinWidth="120" SortMemberPath="ProcessName"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding ProcessName}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="{Binding Data.ModeHeader, Source={StaticResource VmProxy}}" Binding="{Binding DisplayOptimizationMode}" Width="150*" MinWidth="80" />
+                            <DataGridTextColumn Header="{Binding Data.PriorityHeader, Source={StaticResource VmProxy}}" Binding="{Binding DisplayPriority}" Width="105*" MinWidth="60" />
+                            <DataGridTemplateColumn Header="{Binding Data.EnabledHeader, Source={StaticResource VmProxy}}" Width="76*" MinWidth="44" SortMemberPath="IsEnabled"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Checked="ProfileEnabledCheckBox_Changed" Unchecked="ProfileEnabledCheckBox_Changed" AutomationProperties.Name="{Binding ProcessName}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
 
-                <!-- QA E C3 (F9): DataGrid owns its scroll viewport directly. The previous
-                     outer ScrollViewer (Horizontal=Auto) measured the grid with infinite
-                     width, so Mode/Priority/Enabled collapsed to 20 px.
-                    QA E4 (N1): NO MinWidth on the grid itself. A grid-level MinWidth
-                    forces ActualWidth past the card column at narrow windows; the
-                    overflow is clipped by the parent (HScrollable=False, Priority and
-                    Enabled unreachable). The grid now always fills its finite cell and
-                    scrolls its columns internally (column MinWidths define the extent).
-                     QA E4 (N1): NO MinWidth on the grid itself + PROPORTIONAL star
-                     columns (231*/150*/105*/76*). A grid-level MinWidth forced
-                     ActualWidth past the card column at narrow windows, and an EMPTY
-                     DataGrid can never horizontal-scroll (its internal ScrollViewer
-                     scrolls the rows presenter; zero rows = zero scroll extent, so
-                     Priority/Enabled headers were unreachable). Star columns always
-                     fill exactly the available viewport, so every header stays
-                     visible and clickable at 880/1024/1100/1280/1540, empty or
-                     populated. At 1540 the weights resolve to exactly 231/150/105/76
-                     (F9 preserved); column MinWidths (120/80/60/44) only guard a
-                     degenerate measure pass and narrow floors, never the layout. -->
-                <DataGrid x:Name="ProfilesGrid" Grid.Row="3" Margin="1" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True" EnableColumnVirtualization="False" CanUserSortColumns="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding SavedProfilesTitle}">
-                    <!-- UI 3.0: the grid is a replacement, not an underlay. With zero
-                         (filtered) rows it collapses so the starter / no-results card
-                         below owns the cell — no overlay, no obscured focus.
-                         BasedOn keeps the implicit DataGrid theme (Controls.xaml):
-                         without it this local Style would replace dark Background /
-                         RowBackground, RowHeight=40, GridLinesVisibility=None and
-                         Foreground (QA t_ca0f6d2d P1). -->
-                    <DataGrid.Style>
-                        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
-                            <Setter Property="Visibility" Value="Visible" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasItems, RelativeSource={RelativeSource Self}}" Value="False">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.Style>
-                    <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="{Binding Data.NameHeader, Source={StaticResource VmProxy}}" Width="231*" MinWidth="120" SortMemberPath="ProcessName"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding ProcessName}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{Binding Data.ModeHeader, Source={StaticResource VmProxy}}" Binding="{Binding DisplayOptimizationMode}" Width="150*" MinWidth="80" />
-                        <DataGridTextColumn Header="{Binding Data.PriorityHeader, Source={StaticResource VmProxy}}" Binding="{Binding DisplayPriority}" Width="105*" MinWidth="60" />
-                        <DataGridTemplateColumn Header="{Binding Data.EnabledHeader, Source={StaticResource VmProxy}}" Width="76*" MinWidth="44" SortMemberPath="IsEnabled"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Checked="ProfileEnabledCheckBox_Changed" Unchecked="ProfileEnabledCheckBox_Changed" AutomationProperties.Name="{Binding ProcessName}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-
-                <!-- UI 3.0: starter REPLACES the grid (same cell, grid collapses above),
-                     so zero profiles read as onboarding, not as a dominated empty table.
-                     Zero filter matches show a distinct no-results card instead. -->
-                <Border Grid.Row="3" Margin="16">
+                    <!-- Zero profiles read as onboarding, not as an empty table; zero filter matches are distinct. -->
+                <Border Margin="16">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource EmptyStateBorder}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -118,47 +91,56 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-            </Grid>
+                </Grid>
+            </DockPanel>
         </Border>
 
-        <Border x:Name="ProfileEditorPanel" Grid.Column="2" Style="{StaticResource SectionSurface}" Visibility="{Binding IsProfileSelected, Converter={StaticResource BoolToVisibilityConverter}}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid MinHeight="420">
-                    <StackPanel Visibility="{Binding IsProfileSelected, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="{Binding ProfileDetailsTitle}" Style="{StaticResource SectionTitleText}" />
-                    <TextBlock Text="{Binding ProfileDetailsHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,12" />
-                    <Border Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Margin="0,0,0,12" Visibility="{Binding IsEditorNoticeVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding EditorNoticeText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    </Border>
-                    <Border Background="{StaticResource BrushAccentSoft}" CornerRadius="8" Padding="12" Margin="0,0,0,16"><TextBlock Text="{Binding SelectedProfileDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" /></Border>
+        <Border x:Name="ProfileEditorPanel" Grid.Column="2" Style="{StaticResource Panel}" Visibility="{Binding IsProfileSelected, Converter={StaticResource BoolToVisibilityConverter}}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" Content="{Binding IsEnabledLabel}" IsChecked="{Binding IsProfileEnabled}" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding EditorTitle}" Style="{StaticResource PanelTitle}" ToolTip="{Binding EditorHint}" />
+                    <TextBlock Text="{Binding SelectedProfile.ProcessName}" Style="{StaticResource FaintText}" Margin="10,2,10,0" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
 
-                    <TextBlock Text="{Binding EditorTitle}" Style="{StaticResource DataTitleText}" />
-                    <TextBlock Text="{Binding EditorHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,10" />
-                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding ModeLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" /><ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" /></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" /><ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" /></StackPanel></Grid>
-                    <CheckBox Content="{Binding IsEnabledLabel}" IsChecked="{Binding IsProfileEnabled}" Margin="0,12,0,0" />
-
-                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16" />
-                    <DockPanel Margin="0,0,0,8">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding CoreMap.SelectionText}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{Binding CoreSelectionTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
-                    </DockPanel>
-                    <WrapPanel Margin="0,0,0,8">
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.AllText}" ToolTip="{Binding SelectAllText}" Command="{Binding SelectAllCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.ClearText}" ToolTip="{Binding ClearAllText}" Command="{Binding ClearAllCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoSmtText}" ToolTip="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" />
-                        <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoECoresText}" ToolTip="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" />
-                    </WrapPanel>
-                    <views:CpuCoreMap DataContext="{Binding CoreMap}" />
-
-                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12"><Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" Margin="0,0,7,0" VerticalAlignment="Center" /><TextBlock Text="{Binding WatcherInfoText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" /></StackPanel>
-                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Button Style="{StaticResource PrimaryButton}" Content="{Binding SaveChangesButtonText}" Command="{Binding SaveProfileChangesCommand}" IsEnabled="{Binding IsEditorValid}" Margin="0,0,5,0" AutomationProperties.Name="{Binding SaveChangesButtonText}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding ApplyButtonText}" Command="{Binding ApplyProfileCommand}" IsEnabled="{Binding IsEditorValid}" Margin="5,0,0,0" AutomationProperties.Name="{Binding ApplyButtonText}" /></Grid>
-                    <Button Style="{StaticResource DangerButton}" Content="{Binding DeleteButtonText}" Command="{Binding DeleteProfileCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding WatcherInfoText}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextMuted}" TextWrapping="Wrap" MaxWidth="360" />
                     </StackPanel>
-                </Grid>
-            </ScrollViewer>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Background="Transparent" BorderBrush="{StaticResource BrushBorderStrong}" helpers:ButtonIcon.Data="{StaticResource IconTrash}" Content="{Binding DeleteButtonText}" Command="{Binding DeleteProfileCommand}" />
+                        <WrapPanel>
+                            <Button Style="{StaticResource ContrastButton}" helpers:ButtonIcon.Data="{StaticResource IconSave}" Content="{Binding SaveChangesButtonText}" Command="{Binding SaveProfileChangesCommand}" IsEnabled="{Binding IsEditorValid}" Margin="0,0,8,0" AutomationProperties.Name="{Binding SaveChangesButtonText}" />
+                            <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconCheck}" Content="{Binding ApplyButtonText}" Command="{Binding ApplyProfileCommand}" IsEnabled="{Binding IsEditorValid}" AutomationProperties.Name="{Binding ApplyButtonText}" />
+                        </WrapPanel>
+                    </DockPanel>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Border Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Margin="0,0,0,10" Visibility="{Binding IsEditorNoticeVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="{Binding EditorNoticeText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </Border>
+                        <TextBlock Text="{Binding SelectedProfileDescription}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="{Binding ModeLabel}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,0,0,4" /><ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" AutomationProperties.Name="{Binding ModeLabel}" /></StackPanel>
+                            <StackPanel Grid.Column="2"><TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,0,0,4" /><ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" AutomationProperties.Name="{Binding PriorityLabel}" /></StackPanel>
+                        </Grid>
+                        <UniformGrid Columns="4" Margin="0,0,-6,8">
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.AllText}" ToolTip="{Binding SelectAllText}" Command="{Binding SelectAllCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.ClearText}" ToolTip="{Binding ClearAllText}" Command="{Binding ClearAllCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoSmtText}" ToolTip="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" />
+                            <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoECoresText}" ToolTip="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" />
+                        </UniformGrid>
+                        <views:CpuCoreMap DataContext="{Binding CoreMap}" />
+                        <TextBlock Text="{Binding CoreMap.SelectionText}" Style="{StaticResource CaptionText}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
         </Grid>
         </ScrollViewer>
-    </Grid>
+    </DockPanel>
 </UserControl>

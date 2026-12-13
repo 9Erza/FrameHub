@@ -162,12 +162,8 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="CaptureStartButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Style x:Key="CaptureStartButton" TargetType="Button" BasedOn="{StaticResource ContrastButton}">
             <Setter Property="MinHeight" Value="44"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="{StaticResource BrushTextPrimary}"/>
-            <Setter Property="Foreground" Value="{StaticResource BrushBackground}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrushTextPrimary}"/>
         </Style>
         <DataTemplate x:Key="CaptureHotkeys">
             <ItemsControl ItemsSource="{Binding HotkeyTokens}" ToolTip="{Binding HotkeyStatusText}">
