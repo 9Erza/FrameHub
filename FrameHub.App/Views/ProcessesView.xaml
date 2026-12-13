@@ -21,10 +21,21 @@
                 <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconSearch}" Foreground="{StaticResource BrushTextMuted}"
                                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
             </Grid>
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}"
-                    Command="{Binding RefreshCommand}" Content="{Binding RefreshButtonText}" AutomationProperties.Name="{Binding RefreshButtonText}" />
+            <Button x:Name="RefreshButton" DockPanel.Dock="Right" helpers:ButtonIcon.Data="{StaticResource IconRefresh}"
+                    Command="{Binding RefreshCommand}" AutomationProperties.Name="{Binding RefreshButtonText}" ToolTip="{Binding RefreshButtonText}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+                        <Setter Property="Content" Value="{Binding RefreshButtonText}" />
+                        <Style.Triggers>
+                            <!-- In a compact window the icon alone stands for the action. -->
+                            <Trigger Property="Tag" Value="Compact"><Setter Property="Content" Value="{x:Null}" /></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Subtitle}" />
-            <TextBlock Text="{Binding SelectedProcessTopologyText}" Style="{StaticResource PageHeaderNote}" ToolTip="{Binding SelectedProcessTopologyText}" />
+            <TextBlock x:Name="TopologyNote" Text="{Binding SelectedProcessTopologyText}" Style="{StaticResource PageHeaderNote}" ToolTip="{Binding SelectedProcessTopologyText}" />
         </DockPanel>
 
         <ScrollViewer x:Name="ProcessWorkspaceScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
@@ -34,7 +45,7 @@
 
         <Border Grid.Column="0" Style="{StaticResource FlatPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,10,14,6">
+                <StackPanel x:Name="ProcessListHeader" DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,10,14,6">
                     <TextBlock Text="{Binding ProcessListTitle}" Style="{StaticResource PanelTitle}" />
                     <TextBlock Text="{Binding FilteredCountText}" Style="{StaticResource FaintText}" Margin="10,2,0,0" />
                 </StackPanel>
@@ -79,15 +90,16 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="RunningState" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBlock Text="{Binding SelectedProcessRunningText}" Style="{StaticResource CaptionText}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding SelectedProcess.DisplayName}" Style="{StaticResource DataTitleText}" FontSize="18" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SelectedProcess.DisplayName}" ToolTip="{Binding SelectedProcessExecutableText}" Style="{StaticResource DataTitleText}" FontSize="18" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <TextBlock Text="{Binding SelectedProcessExecutableText}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,4,0,10"
+                    <TextBlock x:Name="ExecutablePath" Text="{Binding SelectedProcessExecutableText}" Style="{StaticResource FaintText}" FontSize="12" Margin="0,4,0,0"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedProcessExecutableText}" />
                 </StackPanel>
+                <Border DockPanel.Dock="Top" Height="10" />
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                     <Border Margin="0,0,0,10" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding IsApplyDisabledReasonVisible, Converter={StaticResource BoolToVisibilityConverter}}">

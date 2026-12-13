@@ -65,7 +65,6 @@
     <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
-    <SolidColorBrush x:Key="BrushBenchmarkOverlay" Color="#65AAF9" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorFocus}" />
     <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />
@@ -91,6 +90,8 @@
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
     <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
+    <!-- The fill alone marks a selected thread; high contrast adds a check mark. -->
+    <Visibility x:Key="ThreadCheckVisibility">Collapsed</Visibility>
     <LinearGradientBrush x:Key="BrushDashboardArtScrim" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FF17191E" Offset="0.2" />
         <GradientStop Color="#C017191E" Offset="0.5" />

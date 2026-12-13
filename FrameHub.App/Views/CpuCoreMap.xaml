@@ -28,7 +28,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="ThreadCheck" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="ThreadCheck" Property="Visibility" Value="{DynamicResource ThreadCheckVisibility}" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushBorderStrong}" /></Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
