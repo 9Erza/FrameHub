@@ -143,6 +143,22 @@ public sealed class OverhaulCLogsTests
                 Assert.IsNotNull(list, "ActivityList must exist for virtualization assertions.");
                 Assert.IsTrue(System.Windows.Controls.VirtualizingPanel.GetIsVirtualizing(list));
                 Assert.AreEqual(4, list.Items.Count);
+
+                var detail = (System.Windows.Controls.Border)view.FindName("LogDetail");
+                var message = (System.Windows.Controls.TextBox)view.FindName("LogDetailText");
+                Assert.AreEqual(System.Windows.Visibility.Collapsed, detail.Visibility);
+
+                list.SelectedIndex = 1;
+                view.UpdateLayout();
+                Assert.AreEqual(System.Windows.Visibility.Visible, detail.Visibility);
+                Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumn(detail));
+                Assert.AreEqual("Temporary optimization for 'cs2' did not apply.", message.Text);
+
+                view.Measure(new System.Windows.Size(780, 400));
+                view.Arrange(new System.Windows.Rect(0, 0, 780, 400));
+                view.UpdateLayout();
+                Assert.AreEqual(3, System.Windows.Controls.Grid.GetRow(detail));
+                Assert.IsTrue(message.IsReadOnly);
             }
             catch (Exception ex) { failure = ex; }
         });
