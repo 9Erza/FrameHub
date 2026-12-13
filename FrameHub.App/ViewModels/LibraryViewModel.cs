@@ -150,7 +150,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
 
     private string _searchText = string.Empty;
     private int _selectedFilterIndex;
-    private bool _rebuildingFilterLabels;
     private bool _showManageLibrary;
 
     /// <summary>
@@ -161,7 +160,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         get => _selectedFilterIndex;
         set
         {
-            if (_rebuildingFilterLabels) return;
             if (SetProperty(ref _selectedFilterIndex, value))
             {
                 RefreshFilteredItems();
@@ -181,7 +179,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public ObservableCollection<string> FilterLabels { get; } = new();
+    /// <summary>The filter chips, in the order of <see cref="SelectedFilterIndex"/>.</summary>
+    public ObservableCollection<LibraryFilterChip> FilterLabels { get; } = new();
     public ObservableCollection<LibraryItemViewModel> FilteredItems { get; } = new();
     public bool HasFilteredItems => FilteredItems.Count > 0;
     public bool HasNoFilteredItems => FilteredItems.Count == 0;
@@ -207,6 +206,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string EmptyFilteredText => _localization.T("Library.EmptyFiltered");
     public string ClearFilterText => _localization.T("Library.ClearFilter");
     public ICommand ClearLibraryFilterCommand { get; }
+    public ICommand CloseManageLibraryCommand { get; }
+    public string CloseText => _localization.T("Library.CloseForm");
     public string SourcesNoteText => _localization.T("Library.SourcesNote");
     /// <summary>FH-100-007: visible hint that selecting a row opens CPU configuration; selection never launches.</summary>
     public string SelectHintText => _localization.T("Library.SelectHint");
@@ -218,10 +219,22 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public void RefreshFilteredItems()
     {
         var filtered = Items.Where(MatchesFilter).ToList();
-        FilteredItems.Clear();
-        foreach (var item in filtered)
+        // Rebuilding an unchanged list would throw the scroll position away on every status refresh.
+        if (!filtered.SequenceEqual(FilteredItems))
         {
-            FilteredItems.Add(item);
+            FilteredItems.Clear();
+            foreach (var item in filtered)
+            {
+                FilteredItems.Add(item);
+            }
+
+            // Clearing the list clears its selection, so the selected game is announced again.
+            OnPropertyChanged(nameof(SelectedItem));
+        }
+
+        for (int filter = 0; filter < FilterLabels.Count; filter++)
+        {
+            FilterLabels[filter].Count = Items.Count(item => Matches(filter, item));
         }
 
         OnPropertyChanged(nameof(HasFilteredItems));
@@ -241,11 +254,11 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
 
     private bool MatchesFilter(LibraryItemViewModel item)
     {
-        return MatchesSelectedFilter(item) && MatchesSearchText(item);
+        return Matches(_selectedFilterIndex, item) && MatchesSearchText(item);
     }
 
-    private bool MatchesSelectedFilter(LibraryItemViewModel item) =>
-        _selectedFilterIndex switch
+    private bool Matches(int filter, LibraryItemViewModel item) =>
+        filter switch
         {
             1 => item.IsReady,
             2 => item.IsRunning,
@@ -263,28 +276,17 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
             || item.ExecutablePath.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Renames the chips in place, so the selected one stays selected.</summary>
     private void RebuildFilterLabels()
     {
         string[] keys = ["Library.Filter.All", "Library.Filter.Ready", "Library.Filter.Running", "Library.Filter.Cs2", "Library.Filter.MissingExe"];
-        int selectedIndex = _selectedFilterIndex;
-        _rebuildingFilterLabels = true;
-        try
+        for (int filter = 0; filter < keys.Length; filter++)
         {
-            _selectedFilterIndex = -1;
-            OnPropertyChanged(nameof(SelectedFilterIndex));
-            FilterLabels.Clear();
-            foreach (string key in keys)
-            {
-                FilterLabels.Add(_localization.T(key));
-            }
+            if (filter == FilterLabels.Count) FilterLabels.Add(new LibraryFilterChip());
+            FilterLabels[filter].Label = _localization.T(keys[filter]);
         }
-        finally
-        {
-            _selectedFilterIndex = selectedIndex;
-            _rebuildingFilterLabels = false;
-        }
-        OnPropertyChanged(nameof(SelectedFilterIndex));
     }
+
     public ObservableCollection<CoreInfo> Cores { get; } = new();
     public IEnumerable<CoreInfo> PhysicalCores => Cores.Where(core => !core.IsThread);
     public IEnumerable<CoreInfo> ThreadCores => Cores.Where(core => core.IsThread);
@@ -455,6 +457,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         // accidentally close it again, so both entry buttons only open.
         OpenManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = true);
         ClearLibraryFilterCommand = new RelayCommand(_ => ClearLibraryFilter());
+        CloseManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = false);
         RemoveItemCommand = new RelayCommand(parameter => RemoveItem(parameter as LibraryItemViewModel));
         SelectItemCommand = new RelayCommand(parameter => SelectedItem = parameter as LibraryItemViewModel);
         LaunchSelectedCommand = new RelayCommand(_ => LaunchSelected(), _ => SelectedItem != null && IsSelectedItemLaunchable());

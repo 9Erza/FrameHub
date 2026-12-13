@@ -116,8 +116,9 @@ public sealed class Ui30BoundedRefinementTests
     public void LibraryXaml_RefreshStatusEmbeddedInPopulatedCatalog()
     {
         string xaml = ReadView("LibraryView.xaml");
-        AssertGatedBy(xaml, "Content=\"{Binding RefreshStatusText}\"", "HasLibraryItems",
+        AssertGatedBy(xaml, "x:Name=\"LibraryHeaderActions\"", "HasLibraryItems",
             "RefreshStatus must live with the populated catalog actions, not in a detached empty-state row.");
+        StringAssert.Contains(xaml, "Command=\"{Binding RefreshStatusCommand}\"", "Refresh must stay available from the catalog header.");
     }
 
     [TestMethod]

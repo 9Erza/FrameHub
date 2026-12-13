@@ -94,6 +94,23 @@ public sealed class LibraryItemViewModel : ViewModelBase
         private set => SetProperty(ref _isOptimized, value);
     }
 
+    public string Initials => GameArt.Initials(DisplayName);
+
+    /// <summary>The one fact a cover tile states under the name, with the tone it is drawn in.</summary>
+    public string TileNote => _localization.T(TileState.Key);
+    public string TileTone => TileState.Tone;
+
+    private (string Key, string Tone) TileState
+    {
+        get
+        {
+            if (IsExecutableMissing) return ("Library.Tile.Missing", "Warning");
+            if (Item.Source == LibrarySource.Riot) return ("Library.Tile.Riot", "Muted");
+            if (IsRunning) return ("Library.Status.Running", "Good");
+            return HasLinkedProfile ? ("Library.Tile.Profile", "Good") : ("Library.Tile.NoProfile", "Muted");
+        }
+    }
+
     public ImageSource? IconSource
     {
         get
@@ -123,6 +140,13 @@ public sealed class LibraryItemViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(ProfileText));
+        RaiseTileState();
+    }
+
+    private void RaiseTileState()
+    {
+        OnPropertyChanged(nameof(TileNote));
+        OnPropertyChanged(nameof(TileTone));
     }
 
     public void RefreshTexts()
@@ -133,5 +157,6 @@ public sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(ExecutablePath));
         OnPropertyChanged(nameof(ProfileText));
         OnPropertyChanged(nameof(StatusText));
+        RaiseTileState();
     }
 }

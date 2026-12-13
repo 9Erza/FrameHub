@@ -104,6 +104,10 @@ trusted executable. Stored executable paths of store items are observation-only.
 `LibraryLaunchReservationService` is one shared three-second per-item cooldown for both remote
 launch providers. `GamingQuickActionService` only composes existing launch and Session owners.
 
+The Library grid creates tiles only for the rows in view (`VirtualizingTilePanel`). Game art is read
+from local files only (Steam's library cache, else the executable icon) into `GameIconCache`, which is
+bounded by decoded bytes; views attach it with `GameArt.Item` and keep no reference of their own.
+
 ## Hardware monitoring and live telemetry
 
 `HardwareMonitorService` is the only sensor backend. Sensors open only while `HardwareMonitorEnabled`

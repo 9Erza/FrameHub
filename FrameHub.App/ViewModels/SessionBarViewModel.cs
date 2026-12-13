@@ -186,18 +186,8 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
 
     /// <summary>Cover or icon of the shown game; null until loaded or when there is none.</summary>
     public ImageSource? GameArt => _gameArt;
-    public string GameInitials => Initials(GameName);
+    public string GameInitials => Helpers.GameArt.Initials(GameName);
 
-    /// <summary>Up to two initials, for a game without any local picture.</summary>
-    internal static string Initials(string? name)
-    {
-        var letters = (name ?? string.Empty)
-            .Split([' ', '-', ':', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
-            .Where(word => char.IsLetterOrDigit(word[0]))
-            .Take(2)
-            .Select(word => char.ToUpperInvariant(word[0]));
-        return string.Concat(letters);
-    }
 
     /// <summary>Re-reads the library and the current session; no scan of its own.</summary>
     public async Task RefreshAsync()

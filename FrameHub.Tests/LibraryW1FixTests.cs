@@ -351,6 +351,45 @@ public sealed class LibraryW1FixTests
         Assert.IsNull(host.ViewModel.SelectedItem);
         Assert.AreEqual(0, host.Launcher.LaunchCalls);
     }
+    [TestMethod]
+    public void FilterChips_CountTheirGames_AndAnUnchangedRefreshKeepsTheList()
+    {
+        using var host = CreateHost();
+        var vm = host.ViewModel;
+        int all = vm.Items.Count;
+
+        Assert.AreEqual(all, vm.FilterLabels[0].Count);
+        Assert.AreEqual(vm.Items.Count(item => item.IsExecutableMissing), vm.FilterLabels[4].Count);
+        StringAssert.Contains(vm.FilterLabels[0].Text, $"· {all}");
+
+        int resets = 0;
+        vm.FilteredItems.CollectionChanged += (_, _) => resets++;
+        vm.RefreshFilteredItems();
+        Assert.AreEqual(0, resets, "A status refresh must not rebuild the grid and lose the scroll position.");
+
+        vm.SearchText = "doom";
+        Assert.AreEqual(1, vm.FilteredItems.Count);
+        Assert.AreEqual(all, vm.FilterLabels[0].Count, "Chip counts describe the library, not the search.");
+    }
+
+    [TestMethod]
+    public void CoverTile_StatesTheOneFactThatMatters()
+    {
+        using var host = CreateHost();
+        var doom = host.Items.Single(item => item.Id == "doom");
+        var riot = host.Items.Single(item => item.Id == "riot-lol");
+
+        Assert.AreEqual(("File missing", "Warning"), (doom.TileNote, doom.TileTone));
+        Assert.AreEqual("DE", doom.Initials);
+        Assert.AreEqual("Warning", riot.TileTone);
+
+        doom.Item.ExecutablePath = null;
+        Assert.AreEqual(("No profile", "Muted"), (doom.TileNote, doom.TileTone));
+        riot.Item.ExecutablePath = null;
+        riot.Item.LaunchPath = null;
+        Assert.AreEqual(("Riot Client", "Muted"), (riot.TileNote, riot.TileTone));
+    }
+
     private static int CountOccurrences(string text, string value)
     {
         int count = 0;
