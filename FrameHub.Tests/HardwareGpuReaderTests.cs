@@ -39,6 +39,31 @@ public sealed class HardwareGpuReaderTests
     }
 
     [TestMethod]
+    public void TheNameShownBelongsToTheAdapterWhoseValuesAreShown()
+    {
+        HardwareMetrics metrics = Read(
+            Adapter(HardwareType.GpuNvidia, load: 87, totalMb: 12288) with { Name = "Card" },
+            Adapter(HardwareType.GpuIntel, load: 1, totalMb: 128) with { Name = "Integrated" });
+
+        Assert.AreEqual("Card", metrics.GpuName);
+    }
+
+    [DataTestMethod]
+    [DataRow("P-Core #1: 62,0°C", "P0")]
+    [DataRow("E-Core #9: 49,0°C", "E8")]
+    [DataRow("CPU Core #3: --", "C2")]
+    [DataRow("Core Max: 70,0°C", "Max")]
+    [DataRow("Core (Tctl/Tdie): 55,0°C", "Tctl/Tdie")]
+    public void CoreReadingsAreNumberedLikeTheCpuCoreMap(string reading, string label)
+    {
+        var core = FrameHub.App.ViewModels.HardwareViewModel.ToCoreReading(reading);
+
+        Assert.AreEqual(label, core.Label);
+        Assert.AreEqual(reading[..reading.LastIndexOf(':')], core.Sensor);
+        Assert.AreEqual(reading.EndsWith("--", StringComparison.Ordinal), core.Value == "—");
+    }
+
+    [TestMethod]
     public void SingleAdapter_MapsItsSensors()
     {
         HardwareMetrics metrics = Read(new GpuSensors(HardwareType.GpuAmd,

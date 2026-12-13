@@ -179,6 +179,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _dashboardViewModel.NavigationRequested = key => Navigate(key);
         _dashboardViewModel.Hero.BenchmarkRequested = OnLibraryBenchmarkRequested;
         _dashboardViewModel.Hero.SettingsRequested = OnGameSettingsRequested;
+        _hardwareViewModel.StorageSettingsRequested = OnStorageSettingsRequested;
         _dashboardViewModel.IsBenchmarkEngineReady = _benchmarkViewModel.EngineReady;
 
         _currentViewModel = _dashboardViewModel;
@@ -288,6 +289,13 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         _benchmarkViewModel.Preselect(item);
         Navigate("Benchmarks");
+    }
+
+    // The storage sensor switch lives with the other advanced settings.
+    private void OnStorageSettingsRequested()
+    {
+        _settingsViewModel.SelectedSettingsCategoryIndex = 5;
+        Navigate("Settings");
     }
 
     private void OnGameSettingsRequested(FrameHub.Core.Models.Library.LibraryItem item)
