@@ -91,6 +91,21 @@ public sealed class BenchmarkStorageService
             ?? throw new InvalidDataException("Raw benchmark data contained no frame samples.");
     }
 
+    /// <summary>
+    /// The raw frames one at a time, for readers that keep only a reduction of them. The sequence holds
+    /// the file open while it is enumerated.
+    /// </summary>
+    public IEnumerable<BenchmarkFrameSample> StreamRawFrames(string sessionDirectory)
+    {
+        BenchmarkSessionMetadata metadata = LoadSessionMetadata(sessionDirectory);
+        string path = Path.Combine(ValidateSessionDirectory(sessionDirectory), metadata.RawDataFile);
+        using FileStream stream = File.OpenRead(path);
+        foreach (BenchmarkFrameSample? frame in JsonSerializer.DeserializeAsyncEnumerable<BenchmarkFrameSample>(stream, JsonOptions).ToBlockingEnumerable())
+        {
+            if (frame is not null) yield return frame;
+        }
+    }
+
     public BenchmarkHistoryResult EnumerateSessions()
     {
         if (!Directory.Exists(_rootDirectory)) return new BenchmarkHistoryResult();

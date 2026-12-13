@@ -61,8 +61,60 @@ Common jobs the interface must make clear:
 ## Resume here
 
 The owner approved the redesign plan and authorised merging each stage once review and required checks
-pass, without a manual check per pull request. Continue with the first stage below that is not merged.
-No release or tag without the owner's approval.
+pass, without a manual check per pull request. No release or tag without the owner's approval. Do not
+run FrameHub on the owner's system, touch processes or real user data, or install software.
+
+### State on 2026-12-13 (stage 7 in validation)
+
+| Stage | State |
+|---|---|
+| Earlier fixes (PRs 89, 91, 98, 102, 106, 107) | Merged |
+| 0–4 | Merged (PRs 108–112) |
+| 5 Library: grid, table, game panel | Merged (PRs 113–115) |
+| 6 CPU core map | Control merged with PR 115, used by Library only; Processes and Profiles still to move |
+| 7 Dashboard | Implementation in review; visual validation open |
+| 8–12 | Not started |
+
+- Dashboard work is on `feat/redesign-dashboard`, fast-forwarded to `origin/main` (`a372fb1`, PR 115).
+  Branch subsequent stages from the updated `origin/main`.
+- The Steam artwork lookup now shares one typed cover/banner selection. See [CodeHealth](CODEHEALTH.md).
+
+### To finish stage 7
+
+1. Compare the populated Dashboard, active session (05), and game without a completed benchmark
+   (11), including the compact layout. The active hero uses the smaller height from mockup 05 and
+   hides the game picker. High contrast replaces the banner overlay with a solid surface.
+2. The CPU cost of streaming a long capture for the chart still needs measurement. The new condensed
+   fonts affect the other pages, which need a visual check as each stage is finished.
+3. Rerun the required checks for any follow-up edits and merge when review and CI pass.
+
+### Remaining stages
+
+Numbers are mockup exports. One branch and pull request per stage.
+
+| Stage | Mockups | Notes |
+|---|---|---|
+| 8 Benchmarks | 15–18 | Overlaid comparison charts; `FrametimeChart` already draws the millisecond scale |
+| 9 Session, Processes, Profiles | 04, 06, 07, 19, 20, 39b | Reuse `CpuCoreMap` with `CpuCoreMapViewModel` (finishes stage 6); keep recovery reachable |
+| 10 Hardware | 21, 22 | Show collected clocks, power, hot spot, core temperatures; missing reads "—" |
+| 11 Settings, Logs, wizard, dialogs | 12, 23–36 | One dialog style replacing system message boxes: Cancel focused for irreversible actions, red only for delete, amber for overwrite |
+| 12 Accessibility, DPI, performance | 40–42 | Also compare 09, 10, 13, 14 (Library without covers, empty, CS2 tabs; never compared); remove unused styles, color aliases and `CurrentSubtitle`; user guide, release notes, final summary to the owner |
+
+### Design source and decisions
+
+- Mockups: `C:\FrameHubDesign\FrameHub.pen` (read with the Pencil MCP only); PNG exports, numbered as
+  above, in `C:\FrameHubDesign\Export`. Frame `QGDmK` (export 42) states the design rules. The design
+  system in code is `FrameHub.App/Themes` (`Colors`, `Typography`, `Controls`); there is no separate
+  design document.
+- WPF files Barlow Condensed under `Barlow`: display and metric styles also need
+  `FontStretch="Condensed"`. A margin on a `TabItem` clips its header; space it inside the template.
+- Owners: the session bar holds the chosen game, the session coordinator builds suspend rules,
+  `ProfileService.FindLinked` resolves a game's profile, `GameIconCache` holds all art (32 MB).
+- Offscreen renders: `LedgerPrototypeRenders` writes to `%TEMP%\FrameHub-Shell-Screens`. To show games,
+  seed synthetic library and benchmark data in that test temporarily (it then fails only on the shot
+  count, 40 instead of 20) and restore the file.
+
+### Testing beside an installed FrameHub
 
 Before starting a test build beside an installed FrameHub, point `FRAMEHUB_DATA_DIR` and
 `FRAMEHUB_LOCAL_DATA_DIR` to a temporary folder and put `{"OnboardingCompletedVersion":1}` in its

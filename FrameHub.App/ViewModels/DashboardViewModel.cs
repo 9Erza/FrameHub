@@ -2,24 +2,25 @@ using FrameHub.App.Helpers;
 using FrameHub.App.Services;
 using FrameHub.Core.Models.SessionOptimization;
 using FrameHub.Core.Services.SessionOptimization;
-using FrameHub.Core.Services.Library;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Windows.Input;
 using System.Windows.Threading;
-using FrameHub.Core.Models.Benchmarking;
-using FrameHub.Core.Services.Benchmarking;
 
 namespace FrameHub.App.ViewModels;
+
+/// <summary>One line of the dashboard status strip; it opens the page it describes.</summary>
+public sealed record DashboardStatusItem(string Text, bool IsOn, string TargetKey);
+
+/// <summary>How many processes one rule holds suspended in the running session.</summary>
+public sealed record DashboardSuspendedRule(string Name, int Count);
 
 public sealed class DashboardViewModel : ViewModelBase, IDisposable
 {
     private readonly LocalizationService _localization;
     private readonly AppRuntimeService _runtime;
     private readonly SessionOptimizationSettingsService _sessionSettingsService = new();
-    private readonly LibraryService _libraryService = new();
-    private readonly BenchmarkStorageService _benchmarkStorage = new();
     private ActiveSessionState? _gamingSession;
     private readonly Dispatcher _uiDispatcher;
     private bool _disposed;
@@ -34,20 +35,18 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public ICommand NavigateLogsCommand { get; }
 
     public string Title => _localization.T("Dashboard.Title");
-    public string Subtitle => _localization.T("Dashboard.Subtitle");
     public string RecentActivityTitle => _localization.T("Dashboard.RecentActivity.Title");
 
-    public string SystemOverviewTitle => _localization.T("Dashboard.SystemOverview.Title");
-    public string SessionStateValue { get; private set; } = string.Empty;
-    public string SessionStateDetail { get; private set; } = string.Empty;
-    public string SessionAutomationText { get; private set; } = string.Empty;
-    public string ProfileMonitorText { get; private set; } = string.Empty;
-    public string LastProfileText { get; private set; } = string.Empty;
-    public string LoggingText { get; private set; } = string.Empty;
-    public string LoggingTitle => _localization.T("Dashboard.Logging.Title");
-    public string LatestBenchmarkTitle => _localization.T("Dashboard.Benchmark.Title");
-    public string LatestBenchmarkGame { get; private set; } = string.Empty;
-    public string LatestBenchmarkResult { get; private set; } = string.Empty;
+    public DashboardHeroViewModel Hero { get; }
+    public DashboardCaptureViewModel Capture { get; internal init; }
+    public IReadOnlyList<DashboardStatusItem> StatusItems { get; private set; } = [];
+    public IReadOnlyList<DashboardSuspendedRule> SuspendedRules { get; private set; } = [];
+    public string SuspendedTitle => _localization.T("Dashboard.Suspended.Title");
+    public string SuspendedRuleColumn => _localization.T("Dashboard.Suspended.Rule");
+    public string SuspendedCountColumn => _localization.T("Dashboard.Suspended.Processes");
+    public string SuspendedNote => _localization.T("Dashboard.Suspended.Note");
+    public string FullListText => _localization.T("Dashboard.Suspended.FullList");
+    public string OpenText => _localization.T("Dashboard.Benchmark.OpenShort");
     public string OpenBenchmarksText => _localization.T("Dashboard.Benchmark.Open");
 
     private bool _isBenchmarkEngineReady = true;
@@ -63,6 +62,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
             if (SetProperty(ref _isBenchmarkEngineReady, value))
             {
                 OnPropertyChanged(nameof(BenchmarkEngineBadgeText));
+                RefreshStatusItems(CaptureDashboardSnapshot());
             }
         }
     }
@@ -74,23 +74,12 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public string OpenLibraryText => _localization.T("Dashboard.Empty.OpenLibrary");
     public string ConfigureSessionText => _localization.T("Dashboard.Empty.ConfigureSession");
     public string TopProcessesTitle => _localization.T("Dashboard.TopProcesses.Title");
-    public string TopProcessesHint => _localization.T("Dashboard.TopProcesses.Hint");
     public string TopProcessesEmpty => _localization.T("Dashboard.TopProcesses.Empty");
     public string TopProcessesOpenText => _localization.T("Dashboard.TopProcesses.Open");
     public string OpenLogsText => _localization.T("Dashboard.OpenLogs");
     public string OpenEngineLogText => _localization.T("Dashboard.OpenEngineLog");
     public string OpenActivityLogText => _localization.T("Dashboard.OpenActivityLog");
-    public string RecentActivityCountText => string.Format(_localization.T("Dashboard.RecentActivity.Count"), Activity.Count);
-
-    /// <summary>Neutral dot for metrics that are idle or empty (matches BrushTextMuted).</summary>
-    private const string MutedAccent = "#A8B8BB";
-
     public bool IsLiveActive => _gamingSession?.IsActive == true;
-    public string ActivityLiveBadgeText => IsLiveActive
-        ? _localization.T("Status.Live")
-        : string.Format(_localization.T("Dashboard.Monitor.IdleBadge"), _runtime.Profiles.Count(p => p.IsEnabled));
-
-    public ObservableCollection<MetricCardViewModel> Metrics { get; } = new();
     public ObservableCollection<ActivityItemViewModel> Activity => _runtime.Activity;
 
     /// <summary>
@@ -115,7 +104,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
 
     /// <summary>The chosen game and its state come from the session bar; the dashboard only shows them.</summary>
     public SessionBarViewModel SessionBar { get; }
-    public string RunningText => _localization.T("Dashboard.Gaming.Running");
 
     public DashboardViewModel(LocalizationService localization, AppRuntimeService runtime, SessionBarViewModel? sessionBar = null)
     {
@@ -123,6 +111,8 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         _runtime = runtime;
         _ownsSessionBar = sessionBar is null;
         SessionBar = sessionBar ?? new SessionBarViewModel(localization, runtime);
+        Hero = new DashboardHeroViewModel(localization, runtime, SessionBar, _sessionSettingsService.Load);
+        Capture = new DashboardCaptureViewModel(localization);
         _uiDispatcher = Dispatcher.CurrentDispatcher;
         OpenBenchmarksCommand = new RelayCommand(_ => BenchmarkNavigationRequested?.Invoke());
         NavigateLibraryCommand = new RelayCommand(_ =>
@@ -146,9 +136,13 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public void ActivateGamingSection()
     {
         RefreshSessionPresentation();
+        Hero.Activate();
         _ = SessionBar.RefreshAsync();
+        _ = Capture.RefreshAsync();
         _ = RefreshTopProcessesAsync();
     }
+
+    public void DeactivateGamingSection() => Hero.Deactivate();
 
     private void OnCoordinatorSessionStateChanged(object? sender, ActiveSessionState? session)
     {
@@ -159,7 +153,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
             _gamingSession = session;
             RefreshSessionPresentation();
             OnPropertyChanged(nameof(IsLiveActive));
-            OnPropertyChanged(nameof(ActivityLiveBadgeText));
         });
     }
 
@@ -198,11 +191,9 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
                 .Select(group => new TopProcessRow
                 {
                     Name = group.Name,
-                    Detail = string.Format(
-                        _localization.UiCulture,
-                        _localization.T("Dashboard.TopProcesses.RowDetail"),
-                        group.FirstProcessId,
-                        group.InstanceCount),
+                    Detail = group.InstanceCount > 1
+                        ? "×" + group.InstanceCount
+                        : string.Format(_localization.UiCulture, _localization.T("Dashboard.TopProcesses.RowDetail"), group.FirstProcessId),
                     CpuText = string.Format(_localization.UiCulture, "{0:N1}%", group.CpuUsagePercent),
                     MemoryText = FormatMegabytes(group.TotalMemoryBytes),
                     CpuRatio = Math.Clamp(group.CpuUsagePercent / 100.0, 0.0, 1.0)
@@ -234,10 +225,8 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
 
     public void RefreshTexts()
     {
-        var snapshot = CaptureDashboardSnapshot();
-        RefreshLatestBenchmark();
-        RefreshStatusTexts(snapshot);
-        RebuildMetrics(snapshot);
+        RefreshSessionLists(CaptureDashboardSnapshot());
+        Capture.RefreshTexts();
 
         foreach (string property in LocalizedProperties)
         {
@@ -245,151 +234,78 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Session state and automation lines, which change while the dashboard is alive.</summary>
-    private void RefreshSessionPresentation()
+    /// <summary>Session state and automation, which change while the dashboard is alive.</summary>
+    private void RefreshSessionPresentation() => RefreshSessionLists(CaptureDashboardSnapshot());
+
+    private void RefreshSessionLists(DashboardSnapshot snapshot)
     {
-        var snapshot = CaptureDashboardSnapshot();
-        RefreshStatusTexts(snapshot);
-        RebuildMetrics(snapshot);
-        OnPropertyChanged(nameof(SessionStateValue));
-        OnPropertyChanged(nameof(SessionStateDetail));
-        OnPropertyChanged(nameof(SessionAutomationText));
+        RefreshStatusItems(snapshot);
+        SuspendedRules = (snapshot.ActiveSession?.SuspendedProcesses ?? [])
+            .GroupBy(record => (record.RuleId, record.RuleName))
+            .Select(rule => new DashboardSuspendedRule(
+                SessionDisplayText.RuleName(rule.Key.RuleId, rule.Key.RuleName, _localization), rule.Count()))
+            .OrderByDescending(rule => rule.Count)
+            .ToList();
+        OnPropertyChanged(nameof(SuspendedRules));
     }
 
     private DashboardSnapshot CaptureDashboardSnapshot()
     {
         SessionOptimizationSettings sessionSettings = _sessionSettingsService.Load();
-        ActiveSessionState? activeSession = _runtime.SessionOptimizationCoordinator.ActiveSession;
         return new DashboardSnapshot(
-            activeSession,
+            _runtime.SessionOptimizationCoordinator.ActiveSession,
             sessionSettings.AutoModeEnabled,
             sessionSettings.AutoEnabledGameIds.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             _runtime.Profiles.Count(p => p.IsEnabled),
-            _runtime.Profiles.Count,
-            _libraryService.LoadItems().Count);
+            _runtime.Profiles.Count);
     }
 
-    private void RefreshLatestBenchmark()
+    private void RefreshStatusItems(DashboardSnapshot snapshot)
     {
-        BenchmarkHistoryEntry? latestBenchmark = _benchmarkStorage.EnumerateSessions().Sessions
-            .FirstOrDefault(entry => entry.Metadata.Status == BenchmarkSessionStatus.Completed && entry.Summary?.PrimaryPresentedMetrics is not null);
-        LatestBenchmarkGame = latestBenchmark?.Metadata.Game.DisplayName ?? _localization.T("Dashboard.Benchmark.Empty");
-        LatestBenchmarkResult = latestBenchmark?.Summary?.PrimaryPresentedMetrics is { } metrics
-            ? string.Format(_localization.UiCulture, _localization.T("Dashboard.Benchmark.Result"), metrics.AverageFps, metrics.OnePercentLowFps, latestBenchmark.Metadata.StartUtc.ToLocalTime())
-            : _localization.T("Dashboard.Benchmark.EmptyDetail");
+        bool watching = _runtime.IsProfileWatcherActive && snapshot.EnabledProfiles > 0;
+        bool automating = snapshot.AutoModeEnabled && snapshot.AutoGames > 0;
+        var items = new List<DashboardStatusItem>
+        {
+            new(watching ? Format("Dashboard.Status.MonitorOn", snapshot.EnabledProfiles, snapshot.TotalProfiles)
+                : _localization.T("Dashboard.Status.MonitorOff"), watching, "Profiles"),
+            new(automating ? Format("Dashboard.Status.AutomationOn", snapshot.AutoGames)
+                : _localization.T("Dashboard.Status.AutomationOff"), automating, "Session"),
+            new(BenchmarkEngineBadgeText, IsBenchmarkEngineReady, IsBenchmarkEngineReady ? "Benchmarks" : "Logs")
+        };
+        if (!string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile))
+        {
+            items.Add(new(Format("Dashboard.LastProfile.Value", _runtime.LastAppliedProfile), false, "Profiles"));
+        }
+
+        StatusItems = items;
+        OnPropertyChanged(nameof(StatusItems));
     }
 
-    private void RefreshStatusTexts(DashboardSnapshot snapshot)
-    {
-        SessionStateValue = snapshot.IsSessionActive
-            ? _localization.T("Dashboard.SessionState.ValueActive")
-            : _localization.T("Dashboard.SessionState.ValueInactive");
-
-        SessionStateDetail = snapshot.IsSessionActive
-            ? string.Format(
-                _localization.T("Dashboard.SessionState.DetailActive"),
-                string.IsNullOrWhiteSpace(snapshot.ActiveSession?.GameName) ? _localization.T("Dashboard.UnknownGame") : snapshot.ActiveSession!.GameName,
-                snapshot.ActiveSession?.SuspendedProcesses.Count ?? 0)
-            : _localization.T("Dashboard.SessionState.DetailInactive");
-
-        SessionAutomationText = snapshot.AutoModeEnabled
-            ? string.Format(_localization.T("Dashboard.SessionAutomation.Enabled"), snapshot.AutoGames)
-            : _localization.T("Dashboard.SessionAutomation.Disabled");
-
-        ProfileMonitorText = _runtime.IsProfileWatcherActive
-            ? string.Format(_localization.T("Dashboard.ProfileMonitor.Active"), snapshot.EnabledProfiles)
-            : _localization.T("Dashboard.ProfileMonitor.Disabled");
-
-        LastProfileText = string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile)
-            ? _localization.T("Dashboard.LastProfile.None")
-            : string.Format(_localization.T("Dashboard.LastProfile.Value"), _runtime.LastAppliedProfile);
-
-        LoggingText = _runtime.Settings.LogEnabled
-            ? _localization.T("Dashboard.Logging.Enabled")
-            : _localization.T("Dashboard.Logging.Disabled");
-    }
-
-    private void RebuildMetrics(DashboardSnapshot snapshot)
-    {
-        Metrics.Clear();
-        Metrics.Add(CreateWatcherMetric(snapshot));
-        Metrics.Add(CreateSessionMetric(snapshot));
-        Metrics.Add(CreateProfilesMetric(snapshot));
-        Metrics.Add(CreateLibraryMetric(snapshot));
-    }
-
-    private MetricCardViewModel CreateWatcherMetric(DashboardSnapshot snapshot) => new()
-    {
-        Title = _localization.T("Metric.BackgroundWatcher.Title"),
-        Value = !_runtime.IsProfileWatcherActive ? _localization.T("Metric.BackgroundWatcher.ValueOff")
-            : snapshot.EnabledProfiles > 0 ? _localization.T("Metric.BackgroundWatcher.ValueActive") : _localization.T("Metric.BackgroundWatcher.ValueIdle"),
-        Detail = string.Format(_localization.T("Metric.BackgroundWatcher.Detail"), snapshot.EnabledProfiles, snapshot.TotalProfiles),
-        Accent = _runtime.IsProfileWatcherActive && snapshot.EnabledProfiles > 0 ? "#48C998" : MutedAccent,
-        TargetKey = "Profiles"
-    };
-
-    private MetricCardViewModel CreateSessionMetric(DashboardSnapshot snapshot) => new()
-    {
-        Title = _localization.T("Metric.SessionOptimization.Title"),
-        Value = snapshot.IsSessionActive ? _localization.T("Metric.SessionOptimization.ValueActive") : _localization.T("Metric.SessionOptimization.ValueReady"),
-        Detail = snapshot.AutoModeEnabled
-            ? string.Format(_localization.T("Metric.SessionOptimization.DetailAuto"), snapshot.AutoGames)
-            : _localization.T("Metric.SessionOptimization.DetailManual"),
-        // Amber is the action colour; an inactive session is a neutral state, not a warning.
-        Accent = snapshot.IsSessionActive ? "#48C998" : MutedAccent,
-        TargetKey = "Session"
-    };
-
-    private MetricCardViewModel CreateProfilesMetric(DashboardSnapshot snapshot) => new()
-    {
-        Title = _localization.T("Metric.Profiles.Title"),
-        Value = snapshot.TotalProfiles.ToString(_localization.UiCulture),
-        Detail = string.IsNullOrWhiteSpace(_runtime.LastAppliedProfile) ? _localization.T("Metric.Profiles.Detail") : _runtime.LastAppliedProfile,
-        Accent = snapshot.TotalProfiles > 0 ? "#7FA8D9" : MutedAccent,
-        TargetKey = "Profiles"
-    };
-
-    private MetricCardViewModel CreateLibraryMetric(DashboardSnapshot snapshot) => new()
-    {
-        Title = _localization.T("Dashboard.LibraryMetric.Title"),
-        Value = snapshot.LibraryGames.ToString(_localization.UiCulture),
-        Detail = _localization.T("Dashboard.LibraryMetric.Detail"),
-        Accent = snapshot.LibraryGames > 0 ? "#7FA8D9" : MutedAccent,
-        TargetKey = "Library"
-    };
+    private string Format(string key, params object[] values) =>
+        string.Format(_localization.UiCulture, _localization.T(key), values);
 
     private static readonly string[] LocalizedProperties =
     {
         nameof(Title),
-        nameof(Subtitle),
         nameof(RecentActivityTitle),
-        nameof(SystemOverviewTitle),
-        nameof(SessionStateValue),
-        nameof(SessionStateDetail),
-        nameof(SessionAutomationText),
-        nameof(ProfileMonitorText),
-        nameof(LastProfileText),
-        nameof(LoggingText),
-        nameof(LoggingTitle),
-        nameof(LatestBenchmarkTitle),
-        nameof(LatestBenchmarkGame),
-        nameof(LatestBenchmarkResult),
+        nameof(SuspendedTitle),
+        nameof(SuspendedRuleColumn),
+        nameof(SuspendedCountColumn),
+        nameof(SuspendedNote),
+        nameof(FullListText),
+        nameof(OpenText),
         nameof(OpenBenchmarksText),
         nameof(BenchmarkEngineBadgeText),
         nameof(HeroNoGamesDetail),
         nameof(OpenLibraryText),
         nameof(ConfigureSessionText),
         nameof(TopProcessesTitle),
-        nameof(TopProcessesHint),
         nameof(TopProcessesEmpty),
         nameof(TopProcessesOpenText),
         nameof(OpenLogsText),
         nameof(OpenEngineLogText),
         nameof(OpenActivityLogText),
-        nameof(RecentActivityCountText),
         nameof(IsLiveActive),
-        nameof(ActivityLiveBadgeText),
-        nameof(RunningText),
     };
 
     private sealed record DashboardSnapshot(
@@ -397,11 +313,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         bool AutoModeEnabled,
         int AutoGames,
         int EnabledProfiles,
-        int TotalProfiles,
-        int LibraryGames)
-    {
-        public bool IsSessionActive => ActiveSession?.IsActive == true;
-    }
+        int TotalProfiles);
 
     public void Dispose()
     {
@@ -412,6 +324,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         _runtime.ProfilesChanged -= OnRuntimePresentationChanged;
         _runtime.Activity.CollectionChanged -= OnActivityCollectionChanged;
         _runtime.SessionOptimizationCoordinator.SessionStateChanged -= OnCoordinatorSessionStateChanged;
+        Hero.Dispose();
         if (_ownsSessionBar) SessionBar.Dispose();
     }
 
@@ -436,7 +349,5 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         {
             RecentActivity.Add(item);
         }
-
-        OnPropertyChanged(nameof(RecentActivityCountText));
     }
 }

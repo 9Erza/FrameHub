@@ -25,10 +25,12 @@
     <sys:Double x:Key="TypeSizeStatus">12</sys:Double>
     <sys:Double x:Key="TypeSizeCard">15</sys:Double>
     <sys:Double x:Key="TypeSizeDefault">14</sys:Double>
-    <!-- Barlow and Barlow Condensed are bundled (Assets/Fonts, OFL); Segoe UI covers missing glyphs. -->
+    <!-- Barlow and Barlow Condensed are bundled (Assets/Fonts, OFL); Segoe UI covers missing glyphs.
+         WPF files the condensed faces under "Barlow" with a condensed stretch, so styles that use
+         the display or metric family must also set FontStretch. -->
     <FontFamily x:Key="FrameHubFontFamily">/FrameHub.App;component/Assets/Fonts/#Barlow, Segoe UI</FontFamily>
-    <FontFamily x:Key="FrameHubDisplayFontFamily">/FrameHub.App;component/Assets/Fonts/#Barlow Condensed, Segoe UI</FontFamily>
-    <FontFamily x:Key="FrameHubMetricFontFamily">/FrameHub.App;component/Assets/Fonts/#Barlow Condensed, Segoe UI</FontFamily>
+    <FontFamily x:Key="FrameHubDisplayFontFamily">/FrameHub.App;component/Assets/Fonts/#Barlow, Segoe UI</FontFamily>
+    <FontFamily x:Key="FrameHubMetricFontFamily">/FrameHub.App;component/Assets/Fonts/#Barlow, Segoe UI</FontFamily>
     <FontFamily x:Key="FrameHubMonoFontFamily">Consolas, Segoe UI</FontFamily>
 
     <Style TargetType="TextBlock">
@@ -42,6 +44,7 @@
 
     <Style x:Key="PageTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubDisplayFontFamily}" />
+        <Setter Property="FontStretch" Value="Condensed" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizePageTitle}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeLinePageTitle}" />
@@ -51,6 +54,7 @@
     <!-- View title: one per screen. -->
     <Style x:Key="ChapterTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubDisplayFontFamily}" />
+        <Setter Property="FontStretch" Value="Condensed" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizePageTitle}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeLinePageTitle}" />
@@ -98,6 +102,7 @@
     </Style>
     <Style x:Key="MetricText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubMetricFontFamily}" />
+        <Setter Property="FontStretch" Value="Condensed" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizeMetric}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeLineMetric}" />
@@ -107,6 +112,7 @@
     </Style>
     <Style x:Key="SecondaryMetricText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubMetricFontFamily}" />
+        <Setter Property="FontStretch" Value="Condensed" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizeMetricSecondary}" />
         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />

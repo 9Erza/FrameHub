@@ -8,6 +8,12 @@ using System.Text.RegularExpressions;
 
 namespace FrameHub.Core.Services.Library;
 
+internal enum SteamLibraryArt
+{
+    Cover,
+    Hero
+}
+
 public sealed class SteamLibraryScanner
 {
     private static readonly Regex KeyValueRegex = new("\"(?<key>[^\"]+)\"\\s+\"(?<value>[^\"]*)\"", RegexOptions.Compiled);
@@ -94,35 +100,42 @@ public sealed class SteamLibraryScanner
     /// The portrait cover the Steam client already keeps on disk for a game, or null. Read only;
     /// nothing is downloaded.
     /// </summary>
-    public static string? FindCoverPath(string? appId) => FindCoverPath(appId, FindSteamRoots());
+    public static string? FindCoverPath(string? appId) => FindArtPath(appId, FindSteamRoots(), SteamLibraryArt.Cover);
 
-    internal static string? FindCoverPath(string? appId, IEnumerable<string> steamRoots)
+    private static readonly string[] CoverNames = ["library_600x900.jpg", "library_capsule.jpg"];
+    private static readonly string[] HeroNames = ["library_hero.jpg"];
+
+    /// <summary>The wide banner of a game in Steam's local library cache, if Steam has downloaded one.</summary>
+    public static string? FindHeroPath(string? appId) => FindArtPath(appId, FindSteamRoots(), SteamLibraryArt.Hero);
+
+    internal static string? FindArtPath(string? appId, IEnumerable<string> steamRoots, SteamLibraryArt art)
     {
         // The id becomes part of a path, so only a plain number is accepted.
         if (string.IsNullOrEmpty(appId) || !appId.All(char.IsAsciiDigit)) return null;
 
+        string[] names = art == SteamLibraryArt.Hero ? HeroNames : CoverNames;
         return steamRoots
-            .SelectMany(root => CoverCandidates(Path.Combine(root, "appcache", "librarycache"), appId))
+            .SelectMany(ArtCandidates)
             .FirstOrDefault(File.Exists);
-    }
 
-    // Current clients keep "<appid>\library_600x900.jpg" or put the image one hashed folder lower
-    // (newer games as library_capsule.jpg); older clients used "<appid>_library_600x900.jpg".
-    private static IEnumerable<string> CoverCandidates(string cache, string appId)
-    {
-        string appDirectory = Path.Combine(cache, appId);
-        yield return Path.Combine(appDirectory, "library_600x900.jpg");
-
-        if (Directory.Exists(appDirectory))
+        // Current clients keep "<appid>\<file>" or put the image one hashed folder lower (newer games use
+        // library_capsule.jpg for the cover); older clients used "<appid>_<file>".
+        IEnumerable<string> ArtCandidates(string root)
         {
-            foreach (string directory in Directory.EnumerateDirectories(appDirectory))
-            {
-                yield return Path.Combine(directory, "library_600x900.jpg");
-                yield return Path.Combine(directory, "library_capsule.jpg");
-            }
-        }
+            string cache = Path.Combine(root, "appcache", "librarycache");
+            string appDirectory = Path.Combine(cache, appId);
+            yield return Path.Combine(appDirectory, names[0]);
 
-        yield return Path.Combine(cache, appId + "_library_600x900.jpg");
+            if (Directory.Exists(appDirectory))
+            {
+                foreach (string directory in Directory.EnumerateDirectories(appDirectory))
+                {
+                    foreach (string name in names) yield return Path.Combine(directory, name);
+                }
+            }
+
+            yield return Path.Combine(cache, appId + "_" + names[0]);
+        }
     }
 
     private static IEnumerable<string> FindSteamLibraries()
