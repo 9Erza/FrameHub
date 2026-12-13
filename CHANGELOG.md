@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The button that closes a game's details in the Library was blank and did nothing.
 - Exiting or restarting FrameHub restores an active optimization session and temporary CPU overrides.
   Before, the suspended processes stayed frozen and the next run could not resume them. A failed
   restore is shown, blocks the restart and asks before exiting.
@@ -33,6 +34,10 @@
   navigation.
 - Games show the cover your Steam client already stores, otherwise the large icon of the game, otherwise
   initials. Nothing is downloaded.
+- The Library is a grid of covers with filter chips that count their games. Selecting a game opens its
+  settings beside the grid, or over it in a narrow window.
+- The Library is a grid of covers with filter chips that count their games. Selecting a game opens its
+  settings beside the grid, or over it in a narrow window.
 - Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.

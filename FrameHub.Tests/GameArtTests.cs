@@ -1,7 +1,6 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FrameHub.App.Helpers;
-using FrameHub.App.ViewModels;
 using FrameHub.Core.Models.Library;
 using FrameHub.Core.Services.Library;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -105,13 +104,50 @@ public sealed class GameArtTests
     }
 
     [TestMethod]
+    public void AttachedArt_AppearsOnTheElement_AndFillsOnlyWithAPortraitCover()
+    {
+        string cover = CacheFile("attached.png");
+        WritePng(cover, 600, 900);
+        string icon = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new System.Windows.Threading.DispatcherSynchronizationContext());
+                var image = new System.Windows.Controls.Image();
+                GameArt.SetIconInset(image, new System.Windows.Thickness(10));
+                GameArt.SetItem(image, new LibraryItem { Source = LibrarySource.Manual, ExecutablePath = icon });
+
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                timer.Tick += (_, _) => frame.Continue = image.Source is null && waited.Elapsed < TimeSpan.FromSeconds(10);
+                timer.Start();
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                timer.Stop();
+
+                Assert.IsNotNull(image.Source);
+                Assert.AreEqual(Stretch.Uniform, image.Stretch);
+                Assert.AreEqual(new System.Windows.Thickness(10), image.Margin);
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)));
+        if (failure is not null) Assert.Fail(failure.ToString());
+    }
+
+    [TestMethod]
     public void Initials_TakeTheFirstTwoWords()
     {
-        Assert.AreEqual("CS", SessionBarViewModel.Initials("Counter-Strike 2"));
-        Assert.AreEqual("P", SessionBarViewModel.Initials("portal"));
-        Assert.AreEqual("W3", SessionBarViewModel.Initials("Witcher 3: Wild Hunt"));
-        Assert.AreEqual(string.Empty, SessionBarViewModel.Initials("  "));
-        Assert.AreEqual(string.Empty, SessionBarViewModel.Initials(null));
+        Assert.AreEqual("CS", GameArt.Initials("Counter-Strike 2"));
+        Assert.AreEqual("P", GameArt.Initials("portal"));
+        Assert.AreEqual("W3", GameArt.Initials("Witcher 3: Wild Hunt"));
+        Assert.AreEqual(string.Empty, GameArt.Initials("  "));
+        Assert.AreEqual(string.Empty, GameArt.Initials(null));
     }
 
     private string CacheFile(string relative)

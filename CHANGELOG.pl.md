@@ -6,6 +6,7 @@
 
 ### Naprawiono
 
+- Przycisk zamykający szczegóły gry w Bibliotece był pusty i nie działał.
 - Zamknięcie lub restart FrameHub przywraca aktywną sesję optymalizacji i tymczasowe ustawienia CPU.
   Wcześniej zawieszone procesy pozostawały zamrożone, a kolejne uruchomienie ich nie wznawiało.
   Nieudane przywracanie jest pokazywane, blokuje restart i wymaga zgody na zamknięcie.
@@ -33,6 +34,10 @@
   optymalizuj albo przywróć. Zastępuje szybki start na panelu głównym i linie stanu w nawigacji.
 - Gry pokazują okładkę, którą klient Steam już przechowuje na dysku, w innym razie dużą ikonę gry, a bez
   niej inicjały. Nic nie jest pobierane.
+- Biblioteka to siatka okładek z filtrami, które pokazują liczbę gier. Wybór gry otwiera jej ustawienia
+  obok siatki, a w wąskim oknie w jej miejscu.
+- Biblioteka to siatka okładek z filtrami, które pokazują liczbę gier. Wybór gry otwiera jej ustawienia
+  obok siatki, a w wąskim oknie w jej miejscu.
 - Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
 
 ## [1.1.1] — 2026-11-22
