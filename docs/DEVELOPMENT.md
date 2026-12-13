@@ -76,3 +76,23 @@ compare only like with like. Reference points from 2026-10/11 builds (not curren
 about 185–330 MB with a visible window and about 100 MB minimized; idle CPU at or below 0.25%;
 warm start about 1.2 s. Live PresentMon cost, hardware sensors and long real-game sessions have never
 been measured.
+
+### Overhead procedure
+
+Run by the owner, who decides when FrameHub may start; agents do not run it. Compare two Release
+builds on the same machine with the same data, no game running, no FrameHub already open and
+Hardware monitor switched off. Start-up, from process start until the window accepts input:
+
+```powershell
+$t = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process .\FrameHub.App\bin\Release\net10.0-windows\FrameHub.App.exe -PassThru; $null = $p.WaitForInputIdle(); "{0:N0} ms" -f $t.ElapsedMilliseconds
+```
+
+After 60 s of warm-up, sample memory and CPU over 60 s, once on the Dashboard and once minimized:
+
+```powershell
+$p = Get-Process FrameHub.App; $c = $p.CPU; Start-Sleep 60; $p.Refresh(); "{0:N2} % CPU, {1:N0} MB working set, {2:N0} MB private" -f (($p.CPU - $c) / 60 / $env:NUMBER_OF_PROCESSORS * 100), ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB)
+```
+
+Repeat each measurement three times and report the median. Impact on a game is measured with a
+FrameHub benchmark of the same scene, with the window minimized and then visible, at least three
+runs of each.
