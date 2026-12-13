@@ -85,6 +85,7 @@ namespace FrameHub.Core.Services
             var metrics = new HardwareMetrics();
             if (_computer == null) return metrics;
 
+            var gpus = new List<GpuSensors>();
             foreach (var hardware in _computer.Hardware)
             {
                 hardware.Update();
@@ -115,24 +116,9 @@ namespace FrameHub.Core.Services
                     }
                 }
 
-                if (hardware.HardwareType == HardwareType.GpuNvidia || hardware.HardwareType == HardwareType.GpuAmd || hardware.HardwareType == HardwareType.GpuIntel)
+                if (hardware.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
                 {
-                    metrics.GpuLoad = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name.Contains("Core"))?.Value ?? 0;
-                    metrics.GpuTemp = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name == "GPU Core")?.Value
-                        ?? hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature)?.Value
-                        ?? 0;
-                    metrics.GpuHotSpot = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Hot Spot"))?.Value ?? 0;
-                    metrics.GpuVramTemp = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Memory"))?.Value ?? 0;
-                    metrics.GpuCoreClock = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Clock && s.Name.Contains("Core"))?.Value ?? 0;
-                    metrics.GpuMemClock = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Clock && s.Name.Contains("Memory"))?.Value ?? 0;
-                    metrics.GpuPower = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Power)?.Value ?? 0;
-
-                    var (vramUsedBytes, vramTotalBytes) = HardwareSensorReader.ReadGpuVramBytes(sensorAdapters);
-                    metrics.VramUsedBytes = vramUsedBytes;
-                    metrics.VramTotalBytes = vramTotalBytes;
-
-                    var vramLoad = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name.Contains("Memory"));
-                    metrics.VramUsagePct = HardwareSensorReader.CalculateVramUsagePercentage(vramUsedBytes, vramTotalBytes, vramLoad?.Value);
+                    gpus.Add(new GpuSensors(hardware.HardwareType, sensorAdapters));
                 }
 
                 if (hardware.HardwareType == HardwareType.Memory)
@@ -150,6 +136,7 @@ namespace FrameHub.Core.Services
                 }
             }
 
+            HardwareGpuReader.ApplyPrimary(metrics, gpus);
             FillRamFallback(metrics);
             return metrics;
         }
