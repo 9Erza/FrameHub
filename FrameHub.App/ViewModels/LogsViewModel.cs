@@ -22,6 +22,10 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
     public string ActivityTitle => _localization.T("Logs.ActivityTitle");
     public string OpenFolderText => _localization.T("Logs.OpenFolder");
     public string ClearText => _localization.T("Logs.Clear");
+    public string TimeColumnText => _localization.T("Logs.Column.Time");
+    public string LevelColumnText => _localization.T("Logs.Column.Level");
+    public string MessageColumnText => _localization.T("Logs.Column.Message");
+    public string SelectedEntryText => _localization.T("Logs.SelectedEntry");
     public string FilterLabel => _localization.T("Logs.FilterLabel");
     public string SearchPlaceholderText => _localization.T("Logs.SearchPlaceholder");
     public string CountText => string.Format(_localization.T("Logs.Count"), VisibleCount(), _runtime.Activity.Count);
@@ -104,6 +108,10 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActivityTitle));
         OnPropertyChanged(nameof(OpenFolderText));
         OnPropertyChanged(nameof(ClearText));
+        OnPropertyChanged(nameof(TimeColumnText));
+        OnPropertyChanged(nameof(LevelColumnText));
+        OnPropertyChanged(nameof(MessageColumnText));
+        OnPropertyChanged(nameof(SelectedEntryText));
         OnPropertyChanged(nameof(FilterLabel));
         OnPropertyChanged(nameof(SearchPlaceholderText));
         OnPropertyChanged(nameof(CountText));
