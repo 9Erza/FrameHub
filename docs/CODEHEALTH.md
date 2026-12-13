@@ -38,6 +38,9 @@ Primitive Obsession finding in `SteamLibraryScanner.cs`. Cover and banner lookup
 typed artwork selection and one lookup path. The file review scores 8.99 and the staged safeguard
 reports no degraded files.
 
+The shared CPU map keeps the Processes and Profiles editor state in their current owners. Local
+reviews score 9.53 for `ProcessesViewModel.cs` and 9.68 for `ProfilesViewModel.cs`, unchanged.
+
 ## Below 9.0
 
 Local values of the large files. None is below 7.0. Change one only together with real work in it,

@@ -114,6 +114,7 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<ProcessItem> Processes { get; } = new();
     public ObservableCollection<CoreInfo> Cores { get; } = new();
+    public CpuCoreMapViewModel CoreMap { get; }
     public ObservableCollection<CoreInfo> PhysicalCores { get; } = new();
     public ObservableCollection<CoreInfo> ThreadCores { get; } = new();
     public ObservableCollection<string> AvailablePriorities { get; } = new();
@@ -190,6 +191,8 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
                 PhysicalCores.Add(core);
             }
         }
+
+        CoreMap = new CpuCoreMapViewModel(Cores, localization);
 
         RefreshOptimizationModes();
         RefreshPriorities();
@@ -275,6 +278,7 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
 
     public void RefreshTexts()
     {
+        CoreMap.RefreshTexts();
         RefreshOptimizationModes();
         RefreshPriorities();
         OnPropertyChanged(nameof(Title));

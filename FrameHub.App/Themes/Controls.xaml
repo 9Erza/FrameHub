@@ -791,6 +791,13 @@
         <Setter Property="Padding" Value="32" />
     </Style>
 
+    <Style x:Key="CpuPresetButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+
     <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}">
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Padding" Value="10,6" />
