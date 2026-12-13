@@ -27,6 +27,16 @@ public sealed class FrametimeChart : FrameworkElement
         set => SetValue(PointsProperty, value);
     }
 
+    public static readonly DependencyProperty OverlayPointsProperty = DependencyProperty.Register(
+        nameof(OverlayPoints), typeof(IReadOnlyList<BenchmarkChartPoint>), typeof(FrametimeChart),
+        new FrameworkPropertyMetadata(Array.Empty<BenchmarkChartPoint>(), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public IReadOnlyList<BenchmarkChartPoint> OverlayPoints
+    {
+        get => (IReadOnlyList<BenchmarkChartPoint>)GetValue(OverlayPointsProperty);
+        set => SetValue(OverlayPointsProperty, value);
+    }
+
     public FrametimeChart()
     {
         MinHeight = 220;
@@ -48,12 +58,38 @@ public sealed class FrametimeChart : FrameworkElement
 
         WpfBrush line = Resource("BrushAccentPrimary", WpfBrushes.DeepSkyBlue);
         Rect plot = PlotArea();
-        double maxX = Points[^1].ElapsedSeconds;
-        double step = GridStep(Points.Max(point => point.FrameTimeMs));
+        double maxX = Math.Max(LastSecond(Points), LastSecond(OverlayPoints));
+        double step = GridStep(Math.Max(Slowest(Points), Slowest(OverlayPoints)));
         double maxY = step * GridSteps;
         DrawGrid(drawingContext, plot, step);
 
-        IReadOnlyList<BenchmarkChartPoint> rendered = BenchmarkChartData.DownsampleMinMax(Points, Math.Max(1, (int)plot.Width));
+        drawingContext.PushClip(new RectangleGeometry(plot));
+        drawingContext.DrawGeometry(null, new WpfPen(line, 1.5), BuildLine(Points, plot, maxX, maxY));
+        if (OverlayPoints.Count > 0)
+        {
+            var overlayPen = new WpfPen(Resource("BrushBenchmarkOverlay", WpfBrushes.DeepSkyBlue), 1.5)
+            {
+                DashStyle = DashStyles.Dash
+            };
+            drawingContext.DrawGeometry(null, overlayPen, BuildLine(OverlayPoints, plot, maxX, maxY));
+        }
+        if (_hoverPoint is BenchmarkChartPoint hoverPoint)
+        {
+            WpfPoint marker = Map(hoverPoint, plot, maxX, maxY);
+            drawingContext.DrawEllipse(Resource("BrushSurface", WpfBrushes.Black), new WpfPen(line, 2), marker, 4.5, 4.5);
+        }
+        drawingContext.Pop();
+    }
+
+    private static double LastSecond(IReadOnlyList<BenchmarkChartPoint> points) =>
+        points.Count > 0 ? points[^1].ElapsedSeconds : 0;
+
+    private static double Slowest(IReadOnlyList<BenchmarkChartPoint> points) =>
+        points.Count > 0 ? points.Max(point => point.FrameTimeMs) : 0;
+
+    private static StreamGeometry BuildLine(IReadOnlyList<BenchmarkChartPoint> points, Rect plot, double maxX, double maxY)
+    {
+        IReadOnlyList<BenchmarkChartPoint> rendered = BenchmarkChartData.DownsampleMinMax(points, Math.Max(1, (int)plot.Width));
         var geometry = new StreamGeometry();
         using (StreamGeometryContext context = geometry.Open())
         {
@@ -65,14 +101,7 @@ public sealed class FrametimeChart : FrameworkElement
         }
 
         geometry.Freeze();
-        drawingContext.PushClip(new RectangleGeometry(plot));
-        drawingContext.DrawGeometry(null, new WpfPen(line, 1.5), geometry);
-        if (_hoverPoint is BenchmarkChartPoint hoverPoint)
-        {
-            WpfPoint marker = Map(hoverPoint, plot, maxX, maxY);
-            drawingContext.DrawEllipse(Resource("BrushSurface", WpfBrushes.Black), new WpfPen(line, 2), marker, 4.5, 4.5);
-        }
-        drawingContext.Pop();
+        return geometry;
     }
 
     private const int GridSteps = 3;
@@ -100,7 +129,7 @@ public sealed class FrametimeChart : FrameworkElement
     {
         if (Points.Count == 0 || ActualWidth < 80) return;
         Rect plot = PlotArea();
-        double x = Math.Clamp((e.GetPosition(this).X - plot.Left) / plot.Width, 0, 1) * Points[^1].ElapsedSeconds;
+        double x = Math.Clamp((e.GetPosition(this).X - plot.Left) / plot.Width, 0, 1) * Math.Max(LastSecond(Points), LastSecond(OverlayPoints));
         BenchmarkChartPoint nearest = Points.MinBy(point => Math.Abs(point.ElapsedSeconds - x));
         _hoverPoint = nearest;
         ToolTip = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.000} s  ·  {1:0.00} ms", nearest.ElapsedSeconds, nearest.FrameTimeMs);
