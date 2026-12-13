@@ -63,6 +63,33 @@ public partial class SettingsView : WpfUserControl
         }
     }
 
+    private void FactoryResetButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel viewModel) return;
+
+        viewModel.FactoryResetConfirmationText = string.Empty;
+        var text = new ConfirmationDialogText(
+            viewModel.FactoryResetTitle,
+            viewModel.FactoryResetDescription + Environment.NewLine + viewModel.FactoryResetInventory,
+            viewModel.FactoryResetButton,
+            viewModel.ResetCancelText);
+        var entry = new ConfirmationEntry(viewModel.FactoryResetConfirmHint, value =>
+        {
+            viewModel.FactoryResetConfirmationText = value;
+            return viewModel.FactoryResetCommand.CanExecute(null);
+        });
+
+        try
+        {
+            if (ModernDialogService.ShowTypedDelete(Window.GetWindow(this), text, entry))
+                viewModel.FactoryResetCommand.Execute(null);
+        }
+        finally
+        {
+            viewModel.FactoryResetConfirmationText = string.Empty;
+        }
+    }
+
     private void OnSetupWizardRequested()
     {
         if (DataContext is not SettingsViewModel viewModel) return;

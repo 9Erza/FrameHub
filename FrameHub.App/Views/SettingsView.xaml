@@ -476,9 +476,18 @@
                         <TextBlock Text="{Binding FactoryResetTitle}" Style="{StaticResource DataTitleText}" Foreground="{StaticResource BrushError}" />
                         <TextBlock Text="{Binding FactoryResetDescription}" Style="{StaticResource SettingDescriptionText}" TextWrapping="Wrap" Margin="0,4,0,8" />
                         <TextBlock Text="{Binding FactoryResetInventory}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <TextBlock Text="{Binding FactoryResetConfirmHint}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,4" />
-                        <TextBox Text="{Binding FactoryResetConfirmationText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{Binding FactoryResetConfirmHint}" />
-                        <Button Style="{StaticResource DangerButton}" Content="{Binding FactoryResetButton}" Command="{Binding FactoryResetCommand}" AutomationProperties.Name="{Binding FactoryResetButton}" HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{Binding IsFactoryResetArmed}" />
+                        <Button Content="{Binding FactoryResetButton}" Click="FactoryResetButton_Click"
+                                AutomationProperties.Name="{Binding FactoryResetButton}" HorizontalAlignment="Left">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource DangerButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFactoryResetBusy}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <TextBlock Text="{Binding DataResetStatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding DataResetStatusMessage, Converter={StaticResource NonEmptyToVisibilityConverter}}" />
                         <Border Height="1" Background="{StaticResource BrushBorderSoft}" Margin="0,12,0,12" />
                         <TextBlock Text="{Binding ReopenWizardTitle}" Style="{StaticResource DataTitleText}" />
