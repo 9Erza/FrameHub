@@ -1,0 +1,102 @@
+name: Installer
+
+# Builds the release installer from the chosen commit on a clean runner and checks a fresh
+# install, an upgrade from the previous release and an uninstall. It publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Previous release tag used for the upgrade check
+        required: true
+        default: v1.1.1
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Build installer
+        shell: pwsh
+        run: .\installer\Build-Installer.ps1
+      - name: Verify package, fresh install, upgrade and uninstall
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content version.txt -Raw).Trim()
+          $setup = Resolve-Path "artifacts\installer\FrameHub-Setup-$version.exe"
+          $publish = Resolve-Path artifacts\publish\win-x64
+          $app = "$env:ProgramFiles\FrameHub"
+          $silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS="!presentmon,!desktopicon"'
+
+          function Install($path) {
+            $p = Start-Process $path -ArgumentList $silent -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Setup $path exited with $($p.ExitCode)" }
+          }
+          function Uninstall {
+            $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Uninstall exited with $($p.ExitCode)" }
+            for ($i = 0; $i -lt 30 -and (Test-Path "$app\FrameHub.App.exe"); $i++) { Start-Sleep 1 }
+            if (Test-Path "$app\FrameHub.App.exe") { throw 'The application is still present after uninstall' }
+          }
+          function CheckInstalled {
+            $info = (Get-Item "$app\FrameHub.App.exe").VersionInfo
+            "installed product version: $($info.ProductVersion), file version: $($info.FileVersion)"
+            if ($info.ProductVersion -notlike "$version*") { throw "Expected $version" }
+            $missing = Get-ChildItem $publish -Recurse -File | Where-Object {
+              $target = Join-Path $app $_.FullName.Substring($publish.Path.Length + 1)
+              -not (Test-Path $target) -or (Get-FileHash $target).Hash -ne (Get-FileHash $_.FullName).Hash
+            }
+            if ($missing) { throw "Installed files differ: $($missing.Name -join ', ')" }
+            foreach ($f in 'THIRD-PARTY-NOTICES.md', 'licenses\PresentMon-LICENSE.txt', 'licenses\Barlow-OFL.txt') {
+              if (-not (Test-Path "$app\$f")) { throw "Missing $f" }
+            }
+            $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A073F5F3-E7D0-45C7-A233-8A98B033385B}_is1'
+            if ($entry.DisplayVersion -ne $version) { throw "Registered version is $($entry.DisplayVersion)" }
+          }
+          function CheckStart {
+            $env:FRAMEHUB_DATA_DIR = "$env:RUNNER_TEMP\data"
+            $env:FRAMEHUB_LOCAL_DATA_DIR = "$env:RUNNER_TEMP\local"
+            New-Item -ItemType Directory -Force $env:FRAMEHUB_DATA_DIR | Out-Null
+            Set-Content "$env:FRAMEHUB_DATA_DIR\settings.json" '{"OnboardingCompletedVersion":1,"CheckForUpdates":false}'
+            $p = Start-Process "$app\FrameHub.App.exe" -PassThru
+            if ($p.WaitForExit(15000)) { throw "FrameHub exited on start with $($p.ExitCode)" }
+            $p.Kill(); $p.WaitForExit()
+            Get-Content "$env:FRAMEHUB_DATA_DIR\FrameHub.log" -Tail 8
+          }
+
+          'fresh install'; Install $setup; CheckInstalled; CheckStart; Uninstall
+
+          "upgrade from $env:PREVIOUS"
+          gh release download $env:PREVIOUS --pattern 'FrameHub-Setup-*.exe' --dir previous
+          Install (Get-ChildItem previous\*.exe).FullName
+          New-Item -ItemType Directory -Force "$env:APPDATA\FrameHub" | Out-Null
+          Set-Content "$env:APPDATA\FrameHub\upgrade-marker.json" 'kept'
+          Install $setup; CheckInstalled
+          if ((Get-Content "$env:APPDATA\FrameHub\upgrade-marker.json") -ne 'kept') { throw 'User data changed by the upgrade' }
+          Uninstall
+          if (-not (Test-Path "$env:APPDATA\FrameHub\upgrade-marker.json")) { throw 'Uninstall removed user data' }
+
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          "SHA-256 $hash  $((Get-Item $setup).Length) bytes"
+          Set-Content artifacts\installer\SHA256.txt "$hash  FrameHub-Setup-$version.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: artifacts/installer/
+          if-no-files-found: error
+          compression-level: 0

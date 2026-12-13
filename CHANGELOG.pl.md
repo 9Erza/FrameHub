@@ -2,7 +2,9 @@
 
 [English changelog — pełna historia wydań](CHANGELOG.md) · [Opis wydania v1.1.1 (PL/EN)](docs/RELEASE_NOTES_1.1.1.md)
 
-## [Niewydane]
+## [1.2.0] — 2026-12-13
+
+Redesign, Performance & Reliability Update. Opis wydania (po angielsku i polsku): [FrameHub v1.2.0](docs/RELEASE_NOTES_1.2.0.md). Instalator: `FrameHub-Setup-1.2.0.exe` w **Assets** na [GitHub Releases](https://github.com/9Erza/FrameHub/releases); aktualizacja zachowuje tożsamość instalatora i wszystkie dane.
 
 ### Naprawiono
 
@@ -25,6 +27,13 @@
 - Przechwytywanie bez czasu wyświetlania nie oznacza już wszystkich klatek jako niewyświetlonych.
 - Esc zamyka okna dialogowe FrameHub, a „O programie” ma przycisk zamknięcia.
 - Nagłówki i duże liczby używają zwężonych krojów Barlow, które były dołączone, ale nie były rysowane.
+- Monitor sprzętu pokazuje kartę graficzną, a nie układ zintegrowany.
+- Odinstalowanie usuwa wpisy autostartu utworzone przez FrameHub.
+- Zatrzymany pomiar pozostaje anulowany, a opuszczenie ekranu Procesy kończy jego automatyczne odświeżanie.
+- Przywracanie priorytetu zakończonej gry nie ściga się już z inną zmianą.
+- Zestaw z najnowszej kopii CS2 pokazuje zapisane w niej wartości.
+- Odwołane i zajęte połączenia telemetrii Companion zamykają się poprawnie.
+
 ### Zmieniono
 
 - Nowy wygląd w ramach przebudowy interfejsu: grafitowe powierzchnie z jednym akcentem, dołączona
@@ -63,6 +72,10 @@
 - Wysoki kontrast ma własny projekt: cyjanowy akcent, wypełnioną wybraną pozycję menu i obramowane
   panele.
 - Narożniki logo FrameHub i ikony aplikacji są pomarańczowe, zgodnie z nowym wyglądem.
+
+### Usunięto
+
+- Nieużywany kod, zasoby i teksty, deweloperskie narzędzie benchmarkowe, niewykorzystana koncepcja GameData i prototyp edycji Supporter.
 
 ## [1.1.1] — 2026-11-22
 

@@ -9,7 +9,7 @@ namespace FrameHub.Tests;
 [TestClass]
 public sealed class ReleaseDocsTests
 {
-    private static readonly string[] PublishedReleases = ["1.1.1", "1.1.0", "1.0.1", "1.0.0"];
+    private static readonly string[] PublishedReleases = ["1.2.0", "1.1.1", "1.1.0", "1.0.1", "1.0.0"];
 
     private static string FindRepoRoot()
     {
@@ -37,7 +37,7 @@ public sealed class ReleaseDocsTests
     public void CurrentVersion_IsDeclaredByReadmesGuidesAndCompanion()
     {
         string version = CurrentVersion();
-        Assert.AreEqual("1.1.1", version, "version.txt is the single source for the current release.");
+        Assert.AreEqual("1.2.0", version, "version.txt is the single source for the current release.");
 
         foreach (string name in new[] { "README.md", "README.pl.md" })
         {
