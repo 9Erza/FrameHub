@@ -19,8 +19,42 @@ LAN Companion server, CS2 configuration and hardware monitoring in one desktop a
 
 </div>
 
-> [!NOTE]
-> **Version: v1.2.0.** Get the official Windows installer from [GitHub Releases](https://github.com/9Erza/FrameHub/releases) when the release asset is available. See the [changelog](CHANGELOG.md) for what changed.
+<div align="center">
+
+### [⬇ Download FrameHub-Setup-1.2.0.exe](https://github.com/9Erza/FrameHub/releases/download/v1.2.0/FrameHub-Setup-1.2.0.exe)
+
+[**Website**](https://erza.studio/framehub/) · [Release notes](https://github.com/9Erza/FrameHub/releases/tag/v1.2.0) · [Changelog](CHANGELOG.md)
+
+<a href="docs/screenshots/dashboard-en.webp"><img src="docs/screenshots/dashboard-en.webp" alt="FrameHub dashboard with the Counter-Strike 2 banner, the latest benchmark and the session bar" width="100%"></a>
+
+</div>
+
+---
+
+## What's new in 1.2.0
+
+- **A completely redesigned desktop app** with one clear visual language.
+- **Game covers and a new Dashboard** built around the game you play.
+- **A new CPU core map** showing cores and their threads, shared across the app.
+- **A global session bar:** launch and optimize, or restore, from any page.
+- **Better benchmarks:** history and two captures on one chart.
+- **Stability and safety fixes**, including restoring a session before FrameHub exits.
+- **Leaner code and lower resource use**, such as streaming long benchmark captures to disk.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/library-en.webp"><img src="docs/screenshots/library-en.webp" alt="Your games with the covers Steam already stores, as a grid or a table."></a><br><sub><b>Library</b> — Your games with the covers Steam already stores, as a grid or a table.</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/library-cpu-en.webp"><img src="docs/screenshots/library-cpu-en.webp" alt="Pick the cores and threads a game may use."></a><br><sub><b>CPU core map</b> — Pick the cores and threads a game may use.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/session-en.webp"><img src="docs/screenshots/session-en.webp" alt="See exactly what would be suspended before you start."></a><br><sub><b>Session Optimization</b> — See exactly what would be suspended before you start.</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/benchmarks-en.webp"><img src="docs/screenshots/benchmarks-en.webp" alt="Frame-time capture with FPS lows, percentiles and a chart."></a><br><sub><b>Benchmarks</b> — Frame-time capture with FPS lows, percentiles and a chart.</sub></td>
+</tr>
+</table>
+
+Screens are from the released 1.2.0 application. The full gallery, including processes, profiles and hardware monitoring, is on [erza.studio/framehub](https://erza.studio/framehub/).
 
 ---
 
