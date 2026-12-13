@@ -151,7 +151,7 @@
                                         <Button Style="{StaticResource GhostButton}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding RefreshProcessListButtonText}"
                                                 Command="{Binding RefreshRunningProcessesCommand}" HorizontalAlignment="Right" Margin="0,8,0,4" />
                                         <Grid>
-                                            <DataGrid Style="{StaticResource CompactGrid}" ItemsSource="{Binding RunningProcesses}" IsReadOnly="False" Height="190"
+                                            <DataGrid Style="{StaticResource CompactGrid}" ItemsSource="{Binding RunningProcesses}" IsReadOnly="False" Height="190" AutomationProperties.Name="{Binding RunningProcessesTitle}"
                                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                                                 <DataGrid.Columns>
                                                     <DataGridTemplateColumn Header="{Binding Data.SuspendColumnHeader, Source={StaticResource VmProxy}}" Width="90">

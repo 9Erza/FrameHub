@@ -101,12 +101,12 @@
                                 <StackPanel AutomationProperties.Name="{Binding CpuTempText}">
                                     <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource FaintText}" />
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding CpuTempValue}" Style="{StaticResource Figure}" /><TextBlock Text="°C" Style="{StaticResource FigureUnit}" /></StackPanel>
-                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuTempBar, Mode=OneWay}" />
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuTempBar, Mode=OneWay}" AutomationProperties.Name="{Binding TemperatureLabel}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding CpuLoadText}">
                                     <TextBlock Text="{Binding CpuLoadLabel}" Style="{StaticResource FaintText}" />
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding CpuLoadValue}" Style="{StaticResource Figure}" /><TextBlock Text="%" Style="{StaticResource FigureUnit}" /></StackPanel>
-                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuLoad, Mode=OneWay}" />
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuLoad, Mode=OneWay}" AutomationProperties.Name="{Binding CpuLoadLabel}" />
                                 </StackPanel>
                             </Grid>
                             <ItemsControl ItemsSource="{Binding CpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Focusable="False" />
@@ -139,12 +139,12 @@
                                 <StackPanel AutomationProperties.Name="{Binding GpuTempText}">
                                     <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource FaintText}" />
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding GpuTempValue}" Style="{StaticResource Figure}" /><TextBlock Text="°C" Style="{StaticResource FigureUnit}" /></StackPanel>
-                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuTemp, Mode=OneWay}" />
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuTemp, Mode=OneWay}" AutomationProperties.Name="{Binding TemperatureLabel}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding GpuLoadText}">
                                     <TextBlock Text="{Binding GpuLoadLabel}" Style="{StaticResource FaintText}" />
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding GpuLoadValue}" Style="{StaticResource Figure}" /><TextBlock Text="%" Style="{StaticResource FigureUnit}" /></StackPanel>
-                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuLoad, Mode=OneWay}" />
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuLoad, Mode=OneWay}" AutomationProperties.Name="{Binding GpuLoadLabel}" />
                                 </StackPanel>
                             </Grid>
                             <ItemsControl ItemsSource="{Binding GpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Focusable="False" />
@@ -159,7 +159,7 @@
                         <StackPanel AutomationProperties.Name="{Binding RamUsedTotalText}">
                             <TextBlock Text="{Binding RamLabel}" Style="{StaticResource FaintText}" />
                             <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding RamUsedValue}" Style="{StaticResource Figure}" /><TextBlock Text="{Binding RamTotalValueText}" Style="{StaticResource FigureUnit}" /></StackPanel>
-                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding RamUsage, Mode=OneWay}" />
+                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding RamUsage, Mode=OneWay}" AutomationProperties.Name="{Binding RamLabel}" />
                             <TextBlock Text="{Binding RamShareText}" Style="{StaticResource DimText}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
@@ -167,7 +167,7 @@
                         <StackPanel AutomationProperties.Name="{Binding VramUsedTotalText}">
                             <TextBlock Text="{Binding VramLabel}" Style="{StaticResource FaintText}" />
                             <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding VramUsedValue}" Style="{StaticResource Figure}" /><TextBlock Text="{Binding VramTotalValueText}" Style="{StaticResource FigureUnit}" /></StackPanel>
-                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding VramUsage, Mode=OneWay}" />
+                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding VramUsage, Mode=OneWay}" AutomationProperties.Name="{Binding VramLabel}" />
                             <TextBlock Text="{Binding VramShareText}" Style="{StaticResource DimText}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>

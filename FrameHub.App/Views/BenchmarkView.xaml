@@ -441,7 +441,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Expander.Style>
-                                    <TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
+                                    <TextBox x:Name="DiagnosticsTextBox" AutomationProperties.Name="{Binding DiagnosticsText}" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
                                 </Expander>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Margin="0,16,0,0">
