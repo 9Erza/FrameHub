@@ -111,6 +111,9 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     public event Action? NormalRestartRequested;
 
+    /// <summary>The window restores the session first, then restarts elevated.</summary>
+    public event Action? AdminRestartRequested;
+
     public ObservableCollection<string> SettingsCategories { get; } = new();
 
     public string CategoryGeneral => _localization.T("Settings.Category.General");
@@ -551,7 +554,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         Dns = new DnsDiagnosticsPanelViewModel(localization);
         RefreshSettingsCategories();
 
-        RestartAsAdminCommand = new RelayCommand(_ => _runtime.SettingsService.RestartAsAdmin());
+        RestartAsAdminCommand = new RelayCommand(_ => AdminRestartRequested?.Invoke());
         RestartCommand = new RelayCommand(_ => NormalRestartRequested?.Invoke());
         CheckUpdatesCommand = new RelayCommand(_ => _ = CheckUpdatesAsync());
         OpenAppDataCommand = new RelayCommand(_ => OpenFolder(AppPaths.UserDataDirectory));

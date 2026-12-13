@@ -133,6 +133,11 @@ public sealed partial class SessionOptimizationCoordinator
             IDisposable? benchmarkLease = null;
             try
             {
+                if (_closing)
+                {
+                    return Refused(SessionCpuOutcome.CoordinatorStopping);
+                }
+
                 if (_benchmarkArbiter != null && !_benchmarkArbiter.TryAcquireExternalMutation(out benchmarkLease))
                 {
                     return Refused(benchmarkActive);
@@ -390,9 +395,40 @@ public sealed partial class SessionOptimizationCoordinator
     {
         lock (_sessionCpuLock)
         {
-            if (_sessionCpuState is { } state && RestorePriorityIfStillOverridden(state))
+            if (_sessionCpuState is not { } state) return;
+            if (RestorePriorityIfStillOverridden(state) && !PriorityStillOverridden(state))
             {
                 state.PriorityOverride = null;
+            }
+        }
+    }
+
+    private bool PriorityStillOverridden(SessionCpuOverrideState state) =>
+        state.PriorityOverride != state.PriorityBaseline
+        && _sessionCpuBackend?.GetCurrentPriority(state.Identity) == state.PriorityOverride;
+
+    /// <summary>True while the overridden game instance is still running with a recorded override.</summary>
+    private bool HasSessionCpuOverride()
+    {
+        lock (_sessionCpuLock)
+        {
+            return _sessionCpuState is { } state
+                && (state.Override is not null || state.PriorityOverride is not null)
+                && _sessionCpuBackend?.ResolveFreshIdentity(state.Identity) is not null;
+        }
+    }
+
+    /// <summary>Puts the captured CPU selection back while the same game instance is still running.</summary>
+    private void EndSessionSelectionOverride()
+    {
+        lock (_sessionCpuLock)
+        {
+            if (_sessionCpuState is not { Override: not null, Baseline: { } baseline } state) return;
+            if (_sessionCpuBackend?.ResolveFreshIdentity(state.Identity) is null) return;
+
+            if (_sessionCpuBackend.ApplySelection(state.Identity, baseline).StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+            {
+                state.Override = null;
             }
         }
     }

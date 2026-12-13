@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Exiting or restarting FrameHub restores an active optimization session and temporary CPU overrides.
+  Before, the suspended processes stayed frozen and the next run could not resume them. A failed
+  restore is shown, blocks the restart and asks before exiting.
 - The LAN Companion ignores ASP.NET environment settings on the PC, which could add listeners or
   return internal error details.
 - A Stop arriving just as a benchmark finished no longer leaves FrameHub refusing every optimization.

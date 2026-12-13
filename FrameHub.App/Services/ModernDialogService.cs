@@ -95,7 +95,9 @@ public static class ModernDialogService
         var confirmButton = CreateButton(confirmText, "DangerButton");
         confirmButton.Click += (_, _) => { confirmed = true; dialog.Close(); };
         var cancelButton = CreateButton(cancelText, "SecondaryButton");
+        cancelButton.IsCancel = true;
         cancelButton.Click += (_, _) => dialog.Close();
+        cancelButton.IsDefault = true;
 
         var rootStack = new WpfStackPanel();
         rootStack.Children.Add(CreateHeader(title, message, new HeaderStyle("!", DangerBrush, SecondaryTextBrush)));
@@ -141,7 +143,7 @@ public static class ModernDialogService
     private static MediaSolidColorBrush Solid(byte red, byte green, byte blue) => new(MediaColor.FromRgb(red, green, blue));
 
     private static MediaBrush Brush(string resourceKey, MediaBrush fallback)
-        => (MediaBrush)(WpfApplication.Current.TryFindResource(resourceKey) ?? fallback);
+        => (MediaBrush)(WpfApplication.Current?.TryFindResource(resourceKey) ?? fallback);
 
     private static WpfWindow CreateDialog(WpfWindow? owner, string title) => new()
     {
@@ -159,10 +161,13 @@ public static class ModernDialogService
         UseLayoutRounding = true
     };
 
+    /// <summary>Replaced by tests, which inspect a dialog instead of showing it.</summary>
+    internal static Action<WpfWindow> ShowModal { get; set; } = static dialog => dialog.ShowDialog();
+
     private static void Present(WpfWindow dialog, WpfBorder frame)
     {
         dialog.Content = frame;
-        dialog.ShowDialog();
+        ShowModal(dialog);
     }
 
     private static WpfBorder CreateFrame(WpfStackPanel content) => new()

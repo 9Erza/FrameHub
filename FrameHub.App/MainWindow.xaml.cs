@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     private ShutdownState _shutdownState = ShutdownState.NotStarted;
     private WindowState _lastNonMinimizedWindowState = WindowState.Normal;
     private GlobalHotkeyService? _globalHotkeyService;
+    private readonly SessionCloseGate _closeGate;
+    private readonly SessionCloseDialogs _closeDialogs;
 
     private ShellViewModel? ViewModel => DataContext as ShellViewModel;
 
@@ -62,6 +64,18 @@ public partial class MainWindow : Window
         shellViewModel.UserNotificationRequested += _trayIcon.ShowNotification;
         shellViewModel.AboutRequested += ShowAboutDialog;
         shellViewModel.Settings.NormalRestartRequested += RestartApplication;
+        _closeDialogs = new SessionCloseDialogs(this, shellViewModel, RestoreAndActivate);
+        _closeGate = new SessionCloseGate(
+            () => shellViewModel.Runtime.EndSessionForCloseAsync(),
+            () =>
+            {
+                _isExitRequested = false;
+                shellViewModel.Runtime.SessionOptimizationCoordinator.CancelClose();
+            });
+        shellViewModel.Settings.AdminRestartRequested += async () => await _closeGate.RestartElevatedAsync(
+            shellViewModel.Runtime.SettingsService.IsRunAsAdmin(),
+            shellViewModel.Runtime.SettingsService.RestartAsAdmin,
+            _closeDialogs.ReportRestartRefused);
         shellViewModel.UpdateAvailableRequested += ShowUpdateDialog;
         shellViewModel.Runtime.RuntimeStateChanged += (_, _) => ApplyBenchmarkHotkeyRegistration();
         Loaded += MainWindow_Loaded;
@@ -587,8 +601,10 @@ public partial class MainWindow : Window
         return settings?.MinimizeToTray == true || settings?.CloseToTray == true || IsVisible == false;
     }
 
-    private void ExitApplication()
+    private async void ExitApplication()
     {
+        if (!await _closeGate.MayExitAsync(_closeDialogs.ConfirmExit)) return;
+
         _isExitRequested = true;
         _trayIcon.Hide();
         _ = PerformGracefulShutdownAsync();
@@ -600,13 +616,16 @@ public partial class MainWindow : Window
     /// result aborts the restart — the running instance is never exited on a
     /// failed start, and a shutdown timeout is a loud error, never a blind kill.
     /// </summary>
-    private void RestartApplication()
+    private async void RestartApplication()
     {
         if (ViewModel?.Runtime.SettingsService is not { } settingsService)
         {
             LoggerService.Instance.Warn("Restart unavailable: settings service is not initialized.");
             return;
         }
+
+        // Restored before the successor starts: it must not load a journal this instance is about to clear.
+        if (!await _closeGate.MayRestartAsync(_closeDialogs.ReportRestartRefused)) return;
 
         string[] forwarded = SettingsService.BuildRestartForwardedArgs(
             Environment.GetCommandLineArgs().Skip(1));
@@ -617,6 +636,7 @@ public partial class MainWindow : Window
             LoggerService.Instance.Warn($"Restart aborted: {reason}.");
             try { ViewModel?.Runtime.AddActivity(string.Format(ViewModel.Localization.T("Shell.Restart.Aborted"), reason), "Warn"); }
             catch { }
+            _closeGate.Reopen();
             return;
         }
 
@@ -746,7 +766,9 @@ public partial class MainWindow : Window
         if (_shutdownState == ShutdownState.NotStarted)
         {
             e.Cancel = true;
-            _ = PerformGracefulShutdownAsync();
+            // Windows logging off or shutting down leaves no time for a dialog; only the teardown runs.
+            if ((System.Windows.Application.Current as App)?.IsWindowsSessionEnding == true) _ = PerformGracefulShutdownAsync();
+            else ExitApplication();
             return;
         }
 
