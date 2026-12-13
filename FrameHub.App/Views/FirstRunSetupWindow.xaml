@@ -7,10 +7,27 @@
         ShowInTaskbar="False"
         WindowStyle="None"
         AllowsTransparency="False"
-        Background="Transparent"
+        Background="{StaticResource BrushAppBackground}"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
-    <Border Background="{StaticResource BrushAppBackground}" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" Margin="6">
+    <Window.Resources>
+        <Style x:Key="ProgressStep" TargetType="Border">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+        </Style>
+        <Style x:Key="OptionRow" TargetType="Border" BasedOn="{StaticResource RowDivider}">
+            <Setter Property="Padding" Value="0,13" />
+        </Style>
+        <Style x:Key="SummaryValue" TargetType="TextBlock" BasedOn="{StaticResource RowLabel}">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAlwaysOn}" Value="True"><Setter Property="Foreground" Value="{StaticResource BrushSuccess}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Border BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -19,150 +36,150 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" Margin="24,20,24,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Width="44" Height="44" CornerRadius="10" Background="{StaticResource BrushAccentSoft}" Margin="0,0,14,0" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" ClipToBounds="True" VerticalAlignment="Top">
-                    <Image Source="/FrameHub.App;component/Assets/FrameHubLogo.png" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                </Border>
-                <StackPanel Grid.Column="1" Margin="0,2,0,0">
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleText}" />
-                    <TextBlock Text="{Binding StepIndicator}" Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
-                </StackPanel>
-                <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Content="{Binding SkipText}" AutomationProperties.Name="{Binding SkipText}" VerticalAlignment="Top" IsCancel="True" Click="SkipButton_Click" />
-            </Grid>
+            <Border Grid.Row="0" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1" Padding="24,20,24,18">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}" Content="{Binding SkipText}"
+                            AutomationProperties.Name="{Binding SkipText}" VerticalAlignment="Center" IsCancel="True" Click="SkipButton_Click" />
+                    <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{StaticResource BrushAccentPrimary}" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Path Width="20" Height="20" Data="{StaticResource IconFrameMark}" Stretch="Uniform" Stroke="{StaticResource BrushAccentInk}"
+                              StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" FontSize="22" />
+                        <TextBlock Text="{Binding StepIndicator}" Style="{StaticResource FaintText}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
 
             <UniformGrid Grid.Row="1" Columns="3" Margin="24,12,18,0" Focusable="False">
-                <Border Height="4" Margin="0,0,6,0" CornerRadius="2" Background="{DynamicResource BrushAccentPrimary}" />
-                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
+                <Border Style="{StaticResource ProgressStep}" Background="{DynamicResource BrushAccentPrimary}" />
+                <Border>
                     <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                        <Style TargetType="Border" BasedOn="{StaticResource ProgressStep}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsWelcomeVisible}" Value="False">
-                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
-                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsWelcomeVisible}" Value="False"><Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" /></DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
                 </Border>
-                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
+                <Border>
                     <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                        <Style TargetType="Border" BasedOn="{StaticResource ProgressStep}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsSummaryVisible}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
-                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsSummaryVisible}" Value="True"><Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" /></DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
                 </Border>
             </UniformGrid>
 
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="24,16,24,0">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="24,18,24,0">
                 <StackPanel>
                     <StackPanel Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding WelcomeTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding WelcomeText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0">
+                        <TextBlock Text="{Binding WelcomeTitle}" Style="{StaticResource PageHeaderTitle}" FontSize="26" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding WelcomeText}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="16" Margin="0,12,0,0">
                             <StackPanel>
-                                <TextBlock Text="{Binding CoreTitle}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding CoreText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <DockPanel>
+                                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource LineIcon}" Content="{StaticResource IconShieldCheck}"
+                                                    Foreground="{StaticResource BrushSuccess}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding CoreTitle}" Style="{StaticResource RowLabel}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding CoreText}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding LanguageTitle}" Style="{StaticResource DataTitleText}" Margin="0,16,0,0" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <RadioButton Content="{Binding EnglishLabel}" IsChecked="{Binding IsEnglish}" Margin="0,0,16,0" AutomationProperties.Name="{Binding EnglishLabel}" />
+                        <TextBlock Text="{Binding LanguageTitle}" Style="{StaticResource RowLabel}" Margin="0,16,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <RadioButton Content="{Binding EnglishLabel}" IsChecked="{Binding IsEnglish}" Margin="0,0,24,0" AutomationProperties.Name="{Binding EnglishLabel}" />
                             <RadioButton Content="{Binding PolishLabel}" IsChecked="{Binding IsPolish}" AutomationProperties.Name="{Binding PolishLabel}" />
                         </StackPanel>
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsOptionsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding OptionsTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding OptionsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding OptionsTitle}" Style="{StaticResource PageHeaderTitle}" FontSize="26" />
+                        <TextBlock Text="{Binding OptionsText}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="14,0" Margin="0,12,0,0">
                             <StackPanel>
-                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                <Border Style="{StaticResource OptionRow}">
                                     <DockPanel>
-                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
-                                                  IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding HardwareEnableLabel}"
-                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding HardwareEnableLabel}" VerticalAlignment="Center" Margin="14,0,0,0" />
                                         <StackPanel>
-                                            <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource DataTitleText}" />
-                                            <TextBlock Text="{Binding HardwareText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource RowLabel}" />
+                                            <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
-                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                <Border Style="{StaticResource OptionRow}">
                                     <DockPanel>
-                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
-                                                  IsChecked="{Binding CompanionEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding CompanionEnableLabel}"
-                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CompanionEnabled, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding CompanionEnableLabel}" VerticalAlignment="Center" Margin="14,0,0,0" />
                                         <StackPanel>
-                                            <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource DataTitleText}" />
-                                            <TextBlock Text="{Binding CompanionText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource RowLabel}" />
+                                            <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
-                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
-                                    <DockPanel>
-                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
-                                                  IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding LiveFpsEnableLabel}" IsEnabled="{Binding CompanionEnabled}"
-                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                <Border Style="{StaticResource OptionRow}">
+                                    <DockPanel IsEnabled="{Binding CompanionEnabled}">
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
+                                                <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55" /></Trigger></Style.Triggers>
+                                            </Style>
+                                        </DockPanel.Style>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding LiveFpsEnableLabel}" VerticalAlignment="Center" Margin="14,0,0,0" />
                                         <StackPanel>
-                                            <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource DataTitleText}" />
-                                            <TextBlock Text="{Binding LiveFpsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding LiveFpsRequiresCompanionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Visibility="{Binding CompanionEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                            <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource RowLabel}" />
+                                            <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
-                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                <Border Padding="0,13">
                                     <DockPanel>
-                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
-                                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}" AutomationProperties.Name="{Binding StartupEnableLabel}"
-                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding StartupEnableLabel}" VerticalAlignment="Center" Margin="14,0,0,0" />
                                         <StackPanel>
-                                            <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource DataTitleText}" />
-                                            <TextBlock Text="{Binding StartupText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource RowLabel}" />
+                                            <TextBlock Text="{Binding StartupText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
                             </StackPanel>
                         </Border>
+                        <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsSummaryVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock Text="{Binding SummaryTitle}" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="{Binding SummaryHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0">
-                            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" LineHeight="24" />
+                        <TextBlock Text="{Binding SummaryTitle}" Style="{StaticResource PageHeaderTitle}" FontSize="26" />
+                        <TextBlock Text="{Binding SummaryHint}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="14,0" Margin="0,12,0,0">
+                            <ItemsControl ItemsSource="{Binding SummaryRows}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource OptionRow}" Padding="0,11">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource SummaryValue}" Margin="12,0,0,0" />
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource DimText}" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Border>
                         <TextBlock Text="{Binding StartupStatus}" Style="{StaticResource StatusText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding StartupStatus, Converter={StaticResource NonEmptyToVisibilityConverter}}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid Grid.Row="3" Margin="24,16,24,22">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText}" MinWidth="110"
-                        Visibility="{Binding IsWelcomeVisible, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <Button Grid.Column="2" x:Name="NextButton" Style="{StaticResource PrimaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource InverseBoolToVisibilityConverter}}" IsDefault="True" />
-                <Button x:Name="FinishButton" Grid.Column="3" Style="{StaticResource PrimaryButton}" Content="{Binding FinishText}" Command="{Binding FinishCommand}" AutomationProperties.Name="{Binding FinishText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource BoolToVisibilityConverter}}" IsDefault="True" />
-            </Grid>
+            <Border Grid.Row="3" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0" Padding="24,14" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText}" MinWidth="110" MinHeight="36"
+                            Visibility="{Binding IsWelcomeVisible, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                    <Button x:Name="NextButton" Style="{StaticResource ContrastButton}" Content="{Binding NextText}" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextText}" MinWidth="140" MinHeight="36" Margin="8,0,0,0" Visibility="{Binding IsLastStep, Converter={StaticResource InverseBoolToVisibilityConverter}}" IsDefault="True" />
+                    <Button x:Name="FinishButton" Style="{StaticResource PrimaryButton}" Content="{Binding FinishText}" Command="{Binding FinishCommand}" AutomationProperties.Name="{Binding FinishText}" MinWidth="140" MinHeight="36" Margin="8,0,0,0" Visibility="{Binding IsLastStep, Converter={StaticResource BoolToVisibilityConverter}}" IsDefault="True" />
+                </StackPanel>
+            </Border>
         </Grid>
     </Border>
 </Window>

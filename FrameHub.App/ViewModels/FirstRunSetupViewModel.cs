@@ -4,10 +4,15 @@ using FrameHub.Core.Logging;
 using FrameHub.Core.Models;
 using FrameHub.Core.Services;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace FrameHub.App.ViewModels;
+
+/// <summary>One line of the summary step.</summary>
+public sealed record FirstRunSummaryRow(string Label, string Value, bool IsAlwaysOn = false);
 
 /// <summary>
 /// First-run setup wizard (fresh installs and interrupted onboardings only;
@@ -127,7 +132,7 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
             {
                 Draft.HardwareMonitorEnabled = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(SummaryText));
+                NotifySummary();
             }
         }
     }
@@ -141,7 +146,7 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
             {
                 Draft.LiveTelemetryEnabled = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(SummaryText));
+                NotifySummary();
             }
         }
     }
@@ -165,7 +170,7 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
                     OnPropertyChanged(nameof(LiveTelemetryEnabled));
                 }
 
-                OnPropertyChanged(nameof(SummaryText));
+                NotifySummary();
             }
         }
     }
@@ -179,21 +184,24 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
             {
                 Draft.StartWithWindows = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(SummaryText));
+                NotifySummary();
             }
         }
     }
 
-    public string SummaryText => string.Join(
-        Environment.NewLine,
-        _localization.T("FirstRun.Summary.Core"),
-        FormatChoice("FirstRun.Summary.Hardware", Draft.HardwareMonitorEnabled),
-        FormatChoice("FirstRun.Summary.LiveFps", Draft.LiveTelemetryEnabled),
-        FormatChoice("FirstRun.Summary.Companion", Draft.CompanionEnabled),
-        FormatChoice("FirstRun.Summary.Startup", Draft.StartWithWindows));
+    public IReadOnlyList<FirstRunSummaryRow> SummaryRows =>
+    [
+        new(_localization.T("FirstRun.Summary.Core"), _localization.T("FirstRun.Summary.AlwaysOn"), IsAlwaysOn: true),
+        Choice("FirstRun.Summary.Hardware", Draft.HardwareMonitorEnabled),
+        Choice("FirstRun.Summary.LiveFps", Draft.LiveTelemetryEnabled),
+        Choice("FirstRun.Summary.Companion", Draft.CompanionEnabled),
+        Choice("FirstRun.Summary.Startup", Draft.StartWithWindows)
+    ];
 
-    private string FormatChoice(string labelKey, bool enabled) =>
-        $"{_localization.T(labelKey)}: {_localization.T(enabled ? "FirstRun.Summary.On" : "FirstRun.Summary.Off")}";
+    public string SummaryText => string.Join(Environment.NewLine, SummaryRows.Select(row => $"{row.Label}: {row.Value}"));
+
+    private FirstRunSummaryRow Choice(string labelKey, bool enabled) =>
+        new(_localization.T(labelKey), _localization.T(enabled ? "FirstRun.Summary.On" : "FirstRun.Summary.Off"));
 
     /// <summary>Finish with the user's choices.</summary>
     public async Task FinishAsync() => await ApplyAndCloseAsync(lightDefaults: false);
@@ -257,54 +265,22 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
         }
     }
 
+    private void NotifySummary()
+    {
+        OnPropertyChanged(nameof(SummaryRows));
+        OnPropertyChanged(nameof(SummaryText));
+    }
+
     private void RefreshSettingsUi()
     {
         OnPropertyChanged(nameof(HardwareMonitorEnabled));
         OnPropertyChanged(nameof(LiveTelemetryEnabled));
         OnPropertyChanged(nameof(CompanionEnabled));
         OnPropertyChanged(nameof(StartWithWindows));
-        OnPropertyChanged(nameof(SummaryText));
+        NotifySummary();
     }
 
-    public void RefreshTexts()
-    {
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(StepIndicator));
-        OnPropertyChanged(nameof(WelcomeTitle));
-        OnPropertyChanged(nameof(WelcomeText));
-        OnPropertyChanged(nameof(CoreTitle));
-        OnPropertyChanged(nameof(CoreText));
-        OnPropertyChanged(nameof(LanguageTitle));
-        OnPropertyChanged(nameof(OptionsTitle));
-        OnPropertyChanged(nameof(OptionsText));
-        OnPropertyChanged(nameof(EnglishLabel));
-        OnPropertyChanged(nameof(PolishLabel));
-        OnPropertyChanged(nameof(HardwareTitle));
-        OnPropertyChanged(nameof(HardwareText));
-        OnPropertyChanged(nameof(HardwareCostText));
-        OnPropertyChanged(nameof(HardwareEnableLabel));
-        OnPropertyChanged(nameof(LiveFpsTitle));
-        OnPropertyChanged(nameof(LiveFpsText));
-        OnPropertyChanged(nameof(LiveFpsCostText));
-        OnPropertyChanged(nameof(LiveFpsEnableLabel));
-        OnPropertyChanged(nameof(LiveFpsRequiresCompanionText));
-        OnPropertyChanged(nameof(LiveFpsBenchmarkNote));
-        OnPropertyChanged(nameof(CompanionTitle));
-        OnPropertyChanged(nameof(CompanionText));
-        OnPropertyChanged(nameof(CompanionCostText));
-        OnPropertyChanged(nameof(CompanionEnableLabel));
-        OnPropertyChanged(nameof(StartupTitle));
-        OnPropertyChanged(nameof(StartupText));
-        OnPropertyChanged(nameof(StartupEnableLabel));
-        OnPropertyChanged(nameof(SummaryTitle));
-        OnPropertyChanged(nameof(SummaryHint));
-        OnPropertyChanged(nameof(BackText));
-        OnPropertyChanged(nameof(NextText));
-        OnPropertyChanged(nameof(FinishText));
-        OnPropertyChanged(nameof(SkipText));
-        OnPropertyChanged(nameof(SummaryText));
-        OnPropertyChanged(nameof(StartupStatus));
-    }
+    public void RefreshTexts() => OnPropertyChanged(string.Empty);
 
     public string Title => _localization.T("FirstRun.Title");
     public string WelcomeTitle => _localization.T("FirstRun.WelcomeTitle");
@@ -317,17 +293,13 @@ public sealed class FirstRunSetupViewModel : ViewModelBase
     public string EnglishLabel => _localization.T("FirstRun.English");
     public string PolishLabel => _localization.T("FirstRun.Polish");
     public string HardwareTitle => _localization.T("FirstRun.HardwareTitle");
-    public string HardwareText => _localization.T("FirstRun.HardwareText");
     public string HardwareCostText => _localization.T("FirstRun.HardwareCost");
     public string HardwareEnableLabel => _localization.T("FirstRun.HardwareEnable");
     public string LiveFpsTitle => _localization.T("FirstRun.LiveFpsTitle");
-    public string LiveFpsText => _localization.T("FirstRun.LiveFpsText");
     public string LiveFpsCostText => _localization.T("FirstRun.LiveFpsCost");
     public string LiveFpsEnableLabel => _localization.T("FirstRun.LiveFpsEnable");
-    public string LiveFpsRequiresCompanionText => _localization.T("FirstRun.LiveFpsRequiresCompanion");
     public string LiveFpsBenchmarkNote => _localization.T("FirstRun.LiveFpsBenchmarkNote");
     public string CompanionTitle => _localization.T("FirstRun.CompanionTitle");
-    public string CompanionText => _localization.T("FirstRun.CompanionText");
     public string CompanionCostText => _localization.T("FirstRun.CompanionCost");
     public string CompanionEnableLabel => _localization.T("FirstRun.CompanionEnable");
     public string StartupTitle => _localization.T("FirstRun.StartupTitle");
