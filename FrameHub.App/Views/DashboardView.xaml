@@ -136,7 +136,7 @@
                         </Border.Style>
                         <Grid>
                             <TextBlock Text="{Binding SessionBar.GameInitials}" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Image Visibility="{DynamicResource GameArtworkVisibility}" helpers:GameArt.Item="{Binding Hero.Game}" helpers:GameArt.IconInset="36" />
+                            <Image Visibility="{DynamicResource GameArtworkVisibility}" helpers:GameArt.TintsFrame="True" helpers:GameArt.IconInset="58" helpers:GameArt.Item="{Binding Hero.Game}" />
                         </Grid>
                     </Border>
 
@@ -330,11 +330,13 @@
                             <Grid>
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="{DynamicResource DashboardEmptyBenchmarkMargin}"
                                             Visibility="{Binding Capture.HasNoCapture, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" HorizontalAlignment="Center"
-                                               Foreground="{StaticResource BrushTextSecondary}" Visibility="{DynamicResource DashboardRoomyOnly}" />
+                                    <Border Width="64" Height="64" CornerRadius="8" Background="{StaticResource BrushSurfaceRaised}" HorizontalAlignment="Center"
+                                            Visibility="{DynamicResource DashboardRoomyOnly}">
+                                        <ContentControl Style="{StaticResource LineIcon}" Width="26" Height="26" Content="{StaticResource IconBenchmark}" Foreground="{StaticResource BrushTextSecondary}" />
+                                    </Border>
                                     <TextBlock Text="{Binding Capture.EmptyTitle}" Style="{StaticResource PageTitleText}" FontSize="22" LineHeight="Auto" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
                                     <TextBlock Text="{Binding Capture.EmptyText}" Style="{StaticResource BodyText}" Foreground="{StaticResource BrushTextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,14" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Center" />
+                                    <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconBenchmark}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <DockPanel Margin="0,4,0,0">
