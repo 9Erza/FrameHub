@@ -83,7 +83,11 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string RefreshStatusText => _localization.T("Library.RefreshStatus");
     public string SafetyNoteDescription => _localization.T("Library.SafetyDescription");
     public string RemoveText => _localization.T("Library.Remove");
-    public string ReadyCountText => string.Format(_localization.T("Library.ReadyCount"), Items.Count(x => x.IsReady), Items.Count);
+    public string ReadyCountText => $"{CountText("Library.Games.", Items.Count)} · {CountText("Library.Ready.", Items.Count(x => x.IsReady))}";
+    public string EmptyCountText => CountText("Library.Games.", 0);
+
+    private string CountText(string keyPrefix, int count) =>
+        string.Format(_localization.UiCulture, _localization.T(keyPrefix + Helpers.PluralForm.Of(count)), count);
     public string DetailsTitle => _localization.T("Library.DetailsTitle");
     public string NoSelectionText => _localization.T("Library.NoSelection");
     private bool IsSelectedItemRiot => SelectedItem?.Item.Source == LibrarySource.Riot;

@@ -36,6 +36,17 @@ public sealed class LibraryItemViewModel : ViewModelBase
             return value == key ? Item.Source.ToString() : value;
         }
     }
+    /// <summary>The source in the narrow table column; falls back to the full name.</summary>
+    public string SourceShortText
+    {
+        get
+        {
+            string key = $"Library.SourceShort.{Item.Source}";
+            string value = _localization.T(key);
+            return value == key ? SourceText : value;
+        }
+    }
+
     public string TypeText => _localization.T($"Library.Type.{Item.Type}");
     public string ProcessName => string.IsNullOrWhiteSpace(Item.ProcessName) ? _localization.T("Library.NotConfigured") : Item.ProcessName!;
     public string ExecutablePath => string.IsNullOrWhiteSpace(Item.ExecutablePath) ? _localization.T("Library.ExeMissing") : Item.ExecutablePath!;
@@ -94,7 +105,7 @@ public sealed class LibraryItemViewModel : ViewModelBase
     }
 
     public string AverageFpsText => _lastCapture is null ? "—" : _lastCapture.AverageFps.ToString("N0", _localization.UiCulture);
-    public string LastCaptureText => _lastCapture is null ? "—" : _lastCapture.StartUtc.ToLocalTime().ToString("d", _localization.UiCulture);
+    public string LastCaptureText => _lastCapture is null ? "—" : _lastCapture.StartUtc.ToLocalTime().ToString("dd.MM", _localization.UiCulture);
 
     public void SetLastCapture(LibraryLastCapture? capture)
     {
@@ -180,6 +191,7 @@ public sealed class LibraryItemViewModel : ViewModelBase
     public void RefreshTexts()
     {
         OnPropertyChanged(nameof(SourceText));
+        OnPropertyChanged(nameof(SourceShortText));
         OnPropertyChanged(nameof(TypeText));
         OnPropertyChanged(nameof(ProcessName));
         OnPropertyChanged(nameof(ExecutablePath));
