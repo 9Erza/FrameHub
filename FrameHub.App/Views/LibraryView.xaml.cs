@@ -50,7 +50,7 @@ public partial class LibraryView : WpfUserControl
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(LibraryViewModel.ShowSelectedDetail) or nameof(LibraryViewModel.ShowLibraryHome))
+        if (e.PropertyName is nameof(LibraryViewModel.ShowSelectedDetail))
         {
             UpdateInspectorLayout();
         }
@@ -72,16 +72,16 @@ public partial class LibraryView : WpfUserControl
         Dispatcher.BeginInvoke(new Action(() => ManualDisplayNameBox?.Focus()), System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>
-    /// Catalog and inspector sit side by side from 980 DIP of view width; below that the selected game
-    /// takes the whole view, with a way back. Search, filter and selection are untouched by layout.
+    /// CS2 opens on its own page. Other games sit beside the catalog from 980 DIP; below that the inspector
+    /// takes the whole view, with a way back.
     /// </summary>
     private void UpdateInspectorLayout()
     {
         if (CatalogWorkspace == null) return;
         bool selected = _viewModel?.ShowSelectedDetail == true;
         bool wide = ActualWidth <= 0 || ActualWidth >= SideBySideWidth;
-        bool sideBySide = selected && wide;
-        bool detailOnly = selected && !wide;
+        bool sideBySide = wide && _viewModel is { ShowSelectedDetail: true, IsCs2Selected: false };
+        bool detailOnly = selected && !sideBySide;
 
         CatalogWorkspace.ColumnDefinitions[1].Width = new GridLength(sideBySide ? 16 : 0);
         CatalogWorkspace.ColumnDefinitions[2].Width = new GridLength(sideBySide ? InspectorWidth() : 0);
