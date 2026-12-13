@@ -352,6 +352,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     public bool IsSessionActive => _activeSession?.IsActive == true;
     public bool IsIdle => !IsSessionActive;
     public bool IsRecoveryPending => _activeSession?.IsRecoveryPending == true;
+    private bool CanRestoreSession => !_isBusy && (IsSessionActive || IsRecoveryPending);
     public bool HasSelectedGame => SelectedGame != null;
 
     // FH-100-015: search filter over the stable Games collection (VMs keep
@@ -452,7 +453,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         RefreshCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => CanEditSession());
         RefreshRunningProcessesCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => CanEditSession());
         StartManualSessionCommand = new RelayCommand(async _ => await StartManualSessionAsync(), _ => CanStartManualSession());
-        StopSessionCommand = new RelayCommand(_ => StopSession(), _ => !_isBusy && IsSessionActive);
+        StopSessionCommand = new RelayCommand(_ => StopSession(), _ => CanRestoreSession);
         ReloadLibraryCommand = new RelayCommand(_ =>
         {
             ReloadGames();
@@ -1055,7 +1056,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     private async Task StopSessionAsync()
     {
-        if (_isBusy || !IsSessionActive) return;
+        if (!CanRestoreSession) return;
 
         _isBusy = true;
         try

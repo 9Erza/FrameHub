@@ -46,11 +46,21 @@
                         <TextBlock Text="{Binding SessionStateDisplay}" Style="{StaticResource SectionHeadingText}" />
                         <!-- Idle: the one-line workflow replaces "Session inactive.", which only repeated the state above.
                              Active: the session details (game, trigger, taskbar, priority). -->
-                        <TextBlock Text="{Binding WorkflowGuideText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding IsSessionActive, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                        <TextBlock Text="{Binding WorkflowGuideText}" TextWrapping="Wrap" Margin="0,2,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryBodyText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding RestoreFooterHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Visibility="{Binding IsRecoveryPending, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <TextBlock Text="{Binding ActiveSessionInfo}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,2,0,0"
                                    Visibility="{Binding IsSessionActive, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
                         <Button Style="{StaticResource ToolbarButton}" Content="{Binding TestDetectionButtonText}" Command="{Binding TestDetectionCommand}" />
@@ -58,12 +68,20 @@
                 </Grid>
             </Border>
 
+            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14"
+                    Visibility="{Binding HasSuspendedProcesses, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding ActiveSessionTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,12" />
+                    <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding SuspendedProcesses}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Height="160" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True"><DataGrid.Columns><DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="*" MinWidth="126" /><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="*" MinWidth="160" /><DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="72" /><DataGridTextColumn Header="{Binding Data.TimeColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding SuspendedAt}" Width="96" /></DataGrid.Columns></DataGrid>
+                </StackPanel>
+            </Border>
+
             <!-- Plan + decision console: side by side when wide, single column when narrow. -->
             <Grid x:Name="PlanWorkspace">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="380" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="0" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-                <StackPanel x:Name="SessionConsolePanel" Grid.Column="0" Grid.Row="0">
+                <StackPanel x:Name="SessionConsolePanel" Grid.Column="2" Grid.Row="0">
             <!-- Manual start leads the workspace. -->
             <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
                 <StackPanel>
@@ -73,7 +91,7 @@
                     <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding ManualGameLabel}" />
                     <Button Style="{StaticResource PrimaryButton}" Content="{Binding StartButtonText}" Command="{Binding StartManualSessionCommand}" HorizontalAlignment="Stretch" Margin="0,10,0,0" />
                     <TextBlock Text="{Binding StartNeedsGameText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource BrushWarning}" Visibility="{Binding StartNeedsGameVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <Expander Header="{Binding AdvancedOptionsTitle}" Margin="0,16,0,0">
+                    <Expander Header="{Binding AdvancedOptionsTitle}" IsExpanded="True" Margin="0,16,0,0">
                         <StackPanel Margin="0,8,0,0">
                             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding WindowsInterfaceLabel}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding WindowsInterfaceHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WindowsInterfaceEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
                             <Border Height="12" Background="Transparent" />
@@ -140,7 +158,7 @@
 
                 </StackPanel>
 
-                <StackPanel x:Name="SessionPlanPanel" Grid.Column="2" Grid.Row="0">
+                <StackPanel x:Name="SessionPlanPanel" Grid.Column="0" Grid.Row="0">
             <!-- 1. Things FrameHub may suspend -->
             <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
                 <StackPanel>
@@ -183,7 +201,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- 2. Concise preview and recovery list -->
+            <!-- Bounded preview of the next session. -->
             <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
                 <StackPanel>
                     <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding CandidateTitle}" Style="{StaticResource SectionHeadingText}" /><TextBlock Text="{Binding CandidateHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" /><TextBlock Text="{Binding CandidateSafetyNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshButtonText}" Command="{Binding RefreshCommand}" VerticalAlignment="Center" /></Grid>
@@ -192,12 +210,6 @@
                         <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding Candidates}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" MinHeight="120" MaxHeight="280" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"><DataGrid.Columns><DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="140" /><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="160" /><DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="72" /><DataGridTextColumn Header="{Binding Data.PathColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ExecutablePath}" Width="2*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ExecutablePath}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn></DataGrid.Columns></DataGrid>
                         <TextBlock Text="{Binding NoCandidatesText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoCandidatesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </Grid>
-
-                    <StackPanel Visibility="{Binding HasSuspendedProcesses, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,20,0,16" />
-                        <TextBlock Text="{Binding ActiveSessionTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,12" />
-                        <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding SuspendedProcesses}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Height="160" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True"><DataGrid.Columns><DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="*" /><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="*" /><DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="72" /><DataGridTextColumn Header="{Binding Data.TimeColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding SuspendedAt}" Width="96" /></DataGrid.Columns></DataGrid>
-                    </StackPanel>
                 </StackPanel>
             </Border>
                 </StackPanel>

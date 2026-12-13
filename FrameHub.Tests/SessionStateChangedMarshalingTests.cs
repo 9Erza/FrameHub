@@ -65,7 +65,9 @@ public sealed class SessionStateChangedMarshalingTests
     }
 
     [TestMethod]
-    public void SessionHandler_RaisedFromThreadPool_MarshalsToCreatingDispatcher()
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    public void SessionHandler_RaisedFromThreadPool_MarshalsToCreatingDispatcher(bool active, bool recovery)
     {
         RunOnSta(() =>
         {
@@ -81,6 +83,8 @@ public sealed class SessionStateChangedMarshalingTests
             Assert.AreEqual(0, vm.SuspendedProcesses.Count);
 
             ActiveSessionState state = CreateActiveSessionWithOneSuspended();
+            state.IsActive = active;
+            state.IsRecoveryPending = recovery;
             Exception? poolError = RaiseActiveSessionFromThreadPool(coordinator, state);
             Assert.IsNull(poolError, "Handler must not throw when raised off the UI thread: " + poolError);
 
@@ -90,7 +94,9 @@ public sealed class SessionStateChangedMarshalingTests
 
             PumpDispatcher();
 
-            Assert.IsTrue(vm.IsSessionActive, "Session flag must be applied after pumping the creating dispatcher.");
+            Assert.AreEqual(active, vm.IsSessionActive, "Session flag must be applied after pumping the creating dispatcher.");
+            Assert.AreEqual(recovery, vm.IsRecoveryPending);
+            Assert.IsTrue(vm.StopSessionCommand.CanExecute(null), "Active sessions and pending recovery must both allow restore.");
             Assert.AreEqual(1, vm.SuspendedProcesses.Count, "Suspended list must be rebuilt after pumping the creating dispatcher.");
         });
     }
