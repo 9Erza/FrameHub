@@ -467,7 +467,7 @@
 
                 <Grid Visibility="{Binding ShowManageLibrary, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                     <DockPanel Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectHintText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <TextBlock x:Name="CatalogHint" DockPanel.Dock="Bottom" Text="{Binding SelectHintText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <Border x:Name="LibrarySurface" CornerRadius="8">
                             <Border.Style>
                                 <Style TargetType="Border">

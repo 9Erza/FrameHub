@@ -191,6 +191,9 @@
                                     <DockPanel Style="{StaticResource Row}">
                                         <Button DockPanel.Dock="Right" Style="{StaticResource QuietAction}" helpers:ButtonIcon.Data="{StaticResource IconFolderOpen}" Content="{Binding OpenLogsText}" Command="{Binding OpenLogsCommand}" />
                                         <Button DockPanel.Dock="Right" Style="{StaticResource RowAction}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding CheckUpdatesText}" Command="{Binding CheckUpdatesCommand}" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource RowAction}" helpers:ButtonIcon.Data="{StaticResource IconInfo}"
+                                                Content="{Binding DataContext.AboutTooltip, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.OpenAboutCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource RowName}" VerticalAlignment="Center" />
                                     </DockPanel>
                                 </StackPanel>

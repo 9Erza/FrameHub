@@ -68,6 +68,8 @@ public sealed class DashboardHeroViewModel : ViewModelBase, IDisposable
 
     public string Detail { get; private set; } = string.Empty;
     public string SuspendText { get; private set; } = string.Empty;
+    /// <summary>A short window has one line for both what runs the game and how much would be suspended.</summary>
+    public string CompactDetail { get; private set; } = string.Empty;
     public bool HasSuspendText => SuspendText.Length > 0;
     public IReadOnlyList<DashboardGameTile> Tiles { get; private set; } = [];
     public bool HasTiles => Tiles.Count > 1;
@@ -98,7 +100,7 @@ public sealed class DashboardHeroViewModel : ViewModelBase, IDisposable
         LibraryItem? game = Game;
         Detail = game is null ? string.Empty : DescribeGame(game);
         NeedsProfile = game is { Source: not LibrarySource.Riot } && ProfileService.FindLinked(_runtime.Profiles, game) is null;
-        SuspendText = game is null || SessionBar.ShowSessionList ? string.Empty : DescribeSuspension(game);
+        RefreshSuspension(game);
         RefreshTiles(game);
         if (!ReferenceEquals(game, _artGame))
         {
@@ -111,6 +113,23 @@ public sealed class DashboardHeroViewModel : ViewModelBase, IDisposable
     }
 
     public void Dispose() => Deactivate();
+
+    private void RefreshSuspension(LibraryItem? game)
+    {
+        if (game is null || SessionBar.ShowSessionList)
+        {
+            SuspendText = string.Empty;
+            CompactDetail = Detail;
+            return;
+        }
+
+        IReadOnlyList<string> rules = EnabledRuleNames(game);
+        SuspendText = DescribeSuspension(rules);
+        CompactDetail = rules.Count == 0 ? Detail : $"{Detail} · {CountRules(rules.Count)}";
+    }
+
+    private string CountRules(int count) =>
+        string.Format(_localization.UiCulture, _localization.T("Dashboard.Hero.SuspendsCount." + PluralForm.Of(count)), count);
 
     private void OnSessionBarChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -157,16 +176,16 @@ public sealed class DashboardHeroViewModel : ViewModelBase, IDisposable
             PriorityService.Translate(profile.Priority, _localization.CurrentLanguage).ToLower(_localization.UiCulture));
     }
 
-    private string DescribeSuspension(LibraryItem game)
-    {
-        var rules = _runtime.SessionOptimizationCoordinator.BuildRules(_sessionSettings(), game)
+    private IReadOnlyList<string> EnabledRuleNames(LibraryItem game) =>
+        _runtime.SessionOptimizationCoordinator.BuildRules(_sessionSettings(), game)
             .Where(rule => rule.IsEnabled)
             .Select(rule => SessionDisplayText.RuleName(rule.Id, rule.DisplayName, _localization))
             .ToList();
-        return rules.Count == 0
+
+    private string DescribeSuspension(IReadOnlyList<string> rules) =>
+        rules.Count == 0
             ? _localization.T("Dashboard.Hero.SuspendsNothing")
             : string.Format(_localization.UiCulture, _localization.T("Dashboard.Hero.Suspends"), string.Join(", ", rules));
-    }
 
     private async Task LoadArtAsync(LibraryItem game)
     {

@@ -190,12 +190,16 @@ public partial class LibraryView : WpfUserControl
     private void UpdateTileSize()
     {
         bool compact = ActualHeight > 0 && ActualHeight < 420;
-        (double width, double height) = compact ? (146d, 150d) : (166d, 201d);
+        (double width, double height) = compact ? (146d, 179d) : (166d, 201d);
+        // The one line it costs is what a short window needs for the cover names.
+        CatalogHint.Visibility = VisibleWhen(!compact);
         Resources["LibraryCoverWidth"] = width;
         Resources["LibraryCoverHeight"] = height;
         Resources["LibrarySlotWidth"] = width + 12;
         // Name, note and the gap to the next row.
         Resources["LibrarySlotHeight"] = height + (compact ? 50d : 61d);
+        CpuProfileFooter.Margin = new Thickness(0, compact ? 0 : 8, 0, 0);
+        CpuPresets.Margin = new Thickness(0, 0, -6, compact ? 0 : 6);
     }
 
     private double InspectorWidth() => ActualWidth <= 0 || ActualWidth >= 1100 ? 452 : 420;

@@ -36,6 +36,13 @@
                                 <Setter Property="MinHeight" Value="34" />
                                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                             </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                    <Condition Binding="{Binding IsShortHeight, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="MinHeight" Value="30" />
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </RadioButton.Style>
@@ -159,8 +166,22 @@
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding SidebarSettingsItems}" ItemTemplate="{StaticResource NavItemTemplate}" KeyboardNavigation.TabNavigation="Once" />
 
                         <!-- Version and every project link live in the About dialog. -->
-                        <Button Grid.Row="2" x:Name="AboutButton" Style="{StaticResource QuietButton}" Command="{Binding OpenAboutCommand}"
+                        <Button Grid.Row="2" x:Name="AboutButton" Command="{Binding OpenAboutCommand}"
                                 ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" Padding="10,4" MinHeight="24" HorizontalContentAlignment="Left">
+                            <!-- A short narrow window has no room for it; Settings carries the same entry. -->
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                                <Condition Binding="{Binding IsShortHeight, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <Grid>
                                 <TextBlock Text="{Binding AboutEntryText}" Style="{StaticResource CaptionText}"
                                            Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />

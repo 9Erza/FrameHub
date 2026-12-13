@@ -78,6 +78,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     public string TopProcessesOpenText => _localization.T("Dashboard.TopProcesses.Open");
     public string OpenLogsText => _localization.T("Dashboard.OpenLogs");
     public string OpenEngineLogText => _localization.T("Dashboard.OpenEngineLog");
+    public string OpenShortText => _localization.T("Dashboard.Open");
     public string OpenActivityLogText => _localization.T("Dashboard.OpenActivityLog");
     public bool IsLiveActive => _gamingSession?.IsActive == true;
     public ObservableCollection<ActivityItemViewModel> Activity => _runtime.Activity;
@@ -304,6 +305,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         nameof(TopProcessesOpenText),
         nameof(OpenLogsText),
         nameof(OpenEngineLogText),
+        nameof(OpenShortText),
         nameof(OpenActivityLogText),
         nameof(IsLiveActive),
     };
