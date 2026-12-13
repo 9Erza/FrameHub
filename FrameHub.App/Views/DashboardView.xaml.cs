@@ -37,6 +37,7 @@ public partial class DashboardView : WpfUserControl
         Resources["DashboardRoomyOnly"] = isShort ? Visibility.Collapsed : Visibility.Visible;
         Resources["DashboardEmptyBenchmarkMargin"] = isShort ? new Thickness(0) : new Thickness(0, 24, 0, 24);
         Resources["DashboardHeroHeight"] = isShort ? 150d : compact ? 260d : 368d;
+        Resources["DashboardFallbackHeight"] = Math.Min((double)Resources["DashboardHeroHeight"], 300d);
         Resources["DashboardHeroTitleSize"] = isShort ? 32d : compact ? 44d : 56d;
     }
 }

@@ -30,8 +30,8 @@ public sealed class DashboardCaptureViewModel : ViewModelBase
     public string EmptyTitle => _localization.T("Dashboard.Benchmark.Empty");
     public string EmptyText => _localization.T("Dashboard.Benchmark.EmptyDetail");
     public string AverageLabel => _localization.T("Dashboard.Benchmark.Average");
-    public string OnePercentLabel => "1% Low";
-    public string PointOnePercentLabel => "0.1% Low";
+    public string OnePercentLabel => _localization.T("Benchmark.Metric.one_percent_low");
+    public string PointOnePercentLabel => _localization.T("Benchmark.Metric.point_one_percent_low");
     public string FrameTimeLabel => _localization.T("Dashboard.Benchmark.FrameTime");
 
     private BenchmarkMetricSet? Metrics => _latest?.Summary?.PrimaryPresentedMetrics;

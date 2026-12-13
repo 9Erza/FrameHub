@@ -8,6 +8,7 @@
     <UserControl.Resources>
         <!-- Set by the view from its size. -->
         <sys:Double x:Key="DashboardHeroHeight">320</sys:Double>
+        <sys:Double x:Key="DashboardFallbackHeight">300</sys:Double>
         <sys:Double x:Key="DashboardHeroTitleSize">52</sys:Double>
         <Visibility x:Key="DashboardRoomyOnly">Visible</Visibility>
         <Thickness x:Key="DashboardEmptyBenchmarkMargin">0,24</Thickness>
@@ -38,14 +39,28 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid MinHeight="{Binding ViewportHeight, ElementName=DashboardScroll}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <!-- The chosen game. Starting and restoring live in the session bar. -->
-            <Border x:Name="HeroCard" CornerRadius="8" Background="{StaticResource BrushSurface}" helpers:GameArt.CornerRadius="8">
+            <Border x:Name="HeroCard" CornerRadius="8" helpers:GameArt.CornerRadius="8">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="MinHeight" Value="{DynamicResource DashboardHeroHeight}" />
+                        <Setter Property="Background" Value="{StaticResource BrushSurface}" />
                         <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Background" Value="{DynamicResource BrushDashboardFallback}" />
+                                <Setter Property="MinHeight" Value="{DynamicResource DashboardFallbackHeight}" />
+                            </MultiDataTrigger>
                             <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="MinHeight" Value="176" /></DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -77,7 +92,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Width="164" Height="244" Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="8"
+                    <Border Width="180" Height="236" Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="8"
                             Background="{StaticResource BrushSurfaceRaised}" helpers:GameArt.CornerRadius="8">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -87,6 +102,7 @@
                                         <MultiDataTrigger.Conditions>
                                             <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
                                             <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                            <Condition Binding="{Binding IsLiveActive}" Value="False" />
                                             <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}" />
                                         </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
@@ -108,6 +124,7 @@
                                     <Setter Property="Visibility" Value="{DynamicResource DashboardRoomyOnly}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Hero.Art}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
@@ -142,8 +159,17 @@
                         </StackPanel>
 
                         <StackPanel HorizontalAlignment="Left" MaxWidth="640">
-                            <TextBlock x:Name="HeroGameName" Text="{Binding SessionBar.GameName}" Style="{StaticResource ChapterTitleText}" FontSize="{DynamicResource DashboardHeroTitleSize}"
-                                       LineHeight="Auto" TextTrimming="CharacterEllipsis" ToolTip="{Binding SessionBar.GameName}" />
+                            <TextBlock x:Name="HeroGameName" Text="{Binding SessionBar.GameName}"
+                                       LineHeight="Auto" TextTrimming="CharacterEllipsis" ToolTip="{Binding SessionBar.GameName}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ChapterTitleText}">
+                                        <Setter Property="FontSize" Value="{DynamicResource DashboardHeroTitleSize}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="FontSize" Value="36" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <StackPanel Orientation="Horizontal" Visibility="{Binding SessionBar.IsSelectedGameRunning, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <Ellipse Width="8" Height="8" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -173,7 +199,23 @@
                 </Grid>
             </Border>
 
-            <ItemsControl ItemsSource="{Binding StatusItems}" Margin="0,8,0,8" Focusable="False">
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding StatusItems}" Focusable="False">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding Capture.HasNoCapture}" Value="True" />
+                                    <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -197,11 +239,12 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Grid x:Name="MainGrid">
+            <Grid x:Name="MainGrid" Grid.Row="2" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.9*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-                <StackPanel x:Name="LeftStack">
+                <Grid x:Name="LeftStack">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <Border x:Name="SuspendedCard" Style="{StaticResource DashboardCard}" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,8">
@@ -228,47 +271,49 @@
                         </StackPanel>
                     </Border>
 
-                    <Border x:Name="BenchmarkCard" Style="{StaticResource DashboardCard}">
-                        <StackPanel>
-                            <DockPanel Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Border x:Name="BenchmarkCard" Grid.Row="1" Style="{StaticResource DashboardCard}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource CardLink}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" />
                                 <TextBlock Text="{Binding Capture.Title}" Style="{StaticResource SectionTitleText}" />
                             </DockPanel>
-                            <WrapPanel Margin="0,4,0,0" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,0" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                                 <Button Style="{StaticResource CardLink}" Content="{Binding OpenEngineLogText}" Command="{Binding NavigateLogsCommand}" />
                             </WrapPanel>
-                            <StackPanel HorizontalAlignment="Center" MaxWidth="420" Margin="{DynamicResource DashboardEmptyBenchmarkMargin}"
-                                        Visibility="{Binding Capture.HasNoCapture, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" HorizontalAlignment="Center"
-                                           Foreground="{StaticResource BrushTextSecondary}" Visibility="{DynamicResource DashboardRoomyOnly}" />
-                                <TextBlock Text="{Binding Capture.EmptyTitle}" Style="{StaticResource PageTitleText}" FontSize="22" LineHeight="Auto" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
-                                <TextBlock Text="{Binding Capture.EmptyText}" Style="{StaticResource BodyText}" Foreground="{StaticResource BrushTextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,14" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Center" />
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <WrapPanel Margin="0,4,0,0">
-                                    <TextBlock Text="{Binding Capture.Average}" Style="{StaticResource FigureText}" />
-                                    <TextBlock Text="{Binding Capture.AverageLabel}" Style="{StaticResource FigureLabel}" />
-                                    <TextBlock Text="{Binding Capture.OnePercentLow}" Style="{StaticResource FigureText}" />
-                                    <TextBlock Text="{Binding Capture.OnePercentLabel}" Style="{StaticResource FigureLabel}" />
-                                    <TextBlock Text="{Binding Capture.PointOnePercentLow}" Style="{StaticResource FigureText}" />
-                                    <TextBlock Text="{Binding Capture.PointOnePercentLabel}" Style="{StaticResource FigureLabel}" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding Capture.Caption}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                                <StackPanel Visibility="{DynamicResource DashboardRoomyOnly}">
-                                    <StackPanel Visibility="{Binding Capture.HasChart, Converter={StaticResource BoolToVisibilityConverter}}">
-                                        <controls:FrametimeChart Points="{Binding Capture.Points}" Height="180" MinHeight="0" Margin="0,8,0,4" AutomationProperties.Name="{Binding Capture.FrameTimeLabel}" />
-                                        <TextBlock Text="{Binding Capture.FrameTimeLabel}" Style="{StaticResource CaptionText}" />
+                            <Grid>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="{DynamicResource DashboardEmptyBenchmarkMargin}"
+                                            Visibility="{Binding Capture.HasNoCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource BrushTextSecondary}" Visibility="{DynamicResource DashboardRoomyOnly}" />
+                                    <TextBlock Text="{Binding Capture.EmptyTitle}" Style="{StaticResource PageTitleText}" FontSize="22" LineHeight="Auto" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                    <TextBlock Text="{Binding Capture.EmptyText}" Style="{StaticResource BodyText}" Foreground="{StaticResource BrushTextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,14" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Capture.Average}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.AverageLabel}" Style="{StaticResource FigureLabel}" />
+                                        <TextBlock Text="{Binding Capture.OnePercentLow}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.OnePercentLabel}" Style="{StaticResource FigureLabel}" />
+                                        <TextBlock Text="{Binding Capture.PointOnePercentLow}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.PointOnePercentLabel}" Style="{StaticResource FigureLabel}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding Capture.Caption}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Visibility="{DynamicResource DashboardRoomyOnly}">
+                                        <StackPanel Visibility="{Binding Capture.HasChart, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <controls:FrametimeChart Points="{Binding Capture.Points}" Height="180" MinHeight="0" Margin="0,8,0,4" AutomationProperties.Name="{Binding Capture.FrameTimeLabel}" />
+                                            <TextBlock Text="{Binding Capture.FrameTimeLabel}" Style="{StaticResource CaptionText}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
-                        </StackPanel>
+                            </Grid>
+                        </DockPanel>
                     </Border>
-                </StackPanel>
+                </Grid>
 
                 <!-- Idle: CPU load above activity. In a session, or in a short window, activity comes first. -->
                 <Grid x:Name="RightStack" Grid.Column="2">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
                     <Border x:Name="CpuCard">
                         <Border.Style>
@@ -332,6 +377,6 @@
                     </Border>
                 </Grid>
             </Grid>
-        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>
