@@ -19,6 +19,7 @@
 - Przywrócenie kopii CS2 najpierw zachowuje zastępowane pliki w `Backups\CS2\before-restore`.
 - Uszkodzone ustawienia, profile, biblioteka i ustawienia sesji są odtwarzane z kopii zapasowej.
 - Przechwytywanie bez czasu wyświetlania nie oznacza już wszystkich klatek jako niewyświetlonych.
+- Esc zamyka okna dialogowe FrameHub, a „O programie” ma przycisk zamknięcia.
 
 ### Zmieniono
 

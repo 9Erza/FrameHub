@@ -17,6 +17,7 @@
 - Restoring a CS2 backup first keeps the files it replaces, under `Backups\CS2\before-restore`.
 - Damaged settings, profiles, library or session settings are restored from their backup copy.
 - A capture without display timing no longer reports every frame as not displayed.
+- Esc closes FrameHub's dialogs, and About has a close button.
 
 ### Changed
 
