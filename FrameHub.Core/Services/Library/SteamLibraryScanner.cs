@@ -73,7 +73,8 @@ public sealed class SteamLibraryScanner
         return result;
     }
 
-    private static IEnumerable<string> FindSteamLibraries()
+    /// <summary>Steam installation folders, without the extra library folders.</summary>
+    private static IEnumerable<string> FindSteamRoots()
     {
         var steamRoots = new List<string>();
 
@@ -86,7 +87,47 @@ public sealed class SteamLibraryScanner
 
         // HKCU SteamPath is stored with forward slashes ("c:/program files (x86)/steam"), so the same
         // install appeared twice next to the Program Files fallback and every library was scanned twice.
-        foreach (string root in steamRoots.Select(NormalizeDirectory).Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
+        return steamRoots.Select(NormalizeDirectory).Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The portrait cover the Steam client already keeps on disk for a game, or null. Read only;
+    /// nothing is downloaded.
+    /// </summary>
+    public static string? FindCoverPath(string? appId) => FindCoverPath(appId, FindSteamRoots());
+
+    internal static string? FindCoverPath(string? appId, IEnumerable<string> steamRoots)
+    {
+        // The id becomes part of a path, so only a plain number is accepted.
+        if (string.IsNullOrEmpty(appId) || !appId.All(char.IsAsciiDigit)) return null;
+
+        return steamRoots
+            .SelectMany(root => CoverCandidates(Path.Combine(root, "appcache", "librarycache"), appId))
+            .FirstOrDefault(File.Exists);
+    }
+
+    // Current clients keep "<appid>\library_600x900.jpg" or put the image one hashed folder lower
+    // (newer games as library_capsule.jpg); older clients used "<appid>_library_600x900.jpg".
+    private static IEnumerable<string> CoverCandidates(string cache, string appId)
+    {
+        string appDirectory = Path.Combine(cache, appId);
+        yield return Path.Combine(appDirectory, "library_600x900.jpg");
+
+        if (Directory.Exists(appDirectory))
+        {
+            foreach (string directory in Directory.EnumerateDirectories(appDirectory))
+            {
+                yield return Path.Combine(directory, "library_600x900.jpg");
+                yield return Path.Combine(directory, "library_capsule.jpg");
+            }
+        }
+
+        yield return Path.Combine(cache, appId + "_library_600x900.jpg");
+    }
+
+    private static IEnumerable<string> FindSteamLibraries()
+    {
+        foreach (string root in FindSteamRoots())
         {
             yield return root;
 
