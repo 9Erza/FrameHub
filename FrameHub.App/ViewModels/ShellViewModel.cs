@@ -27,7 +27,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     private readonly AppRuntimeService _runtime;
     private object _currentViewModel;
     private string _currentTitle = string.Empty;
-    private string _currentSubtitle = string.Empty;
     private string _currentKey = "Dashboard";
     private bool _disposed;
     private readonly UpdateCheckSession _updateCheckSession = new();
@@ -114,12 +113,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         get => _currentTitle;
         private set => SetProperty(ref _currentTitle, value);
-    }
-
-    public string CurrentSubtitle
-    {
-        get => _currentSubtitle;
-        private set => SetProperty(ref _currentSubtitle, value);
     }
 
     public ShellViewModel()
@@ -369,7 +362,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         CurrentViewModel = viewModel;
         OnPropertyChanged(nameof(CurrentKey));
-        (CurrentTitle, CurrentSubtitle) = DescribePage(viewModel, key);
+        CurrentTitle = GetPageTitle(viewModel, key);
     }
 
     /// <summary>Starts the work of the page being entered and stops the work of the page being left.</summary>
@@ -401,18 +394,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private static bool IsPage(string key, string page) => key.Equals(page, StringComparison.OrdinalIgnoreCase);
 
-    private static (string Title, string Subtitle) DescribePage(object viewModel, string key) => viewModel switch
+    private static string GetPageTitle(object viewModel, string key) => viewModel switch
     {
-        DashboardViewModel page => (page.Title, string.Empty),
-        LibraryViewModel page => (page.Title, page.Subtitle),
-        SessionOptimizationViewModel page => (page.Title, page.Subtitle),
-        BenchmarkViewModel page => (page.Title, page.Subtitle),
-        ProcessesViewModel page => (page.Title, page.Subtitle),
-        ProfilesViewModel page => (page.Title, page.Subtitle),
-        HardwareViewModel page => (page.Title, page.Subtitle),
-        SettingsViewModel page => (page.Title, page.Subtitle),
-        LogsViewModel page => (page.Title, page.Subtitle),
-        _ => (key, string.Empty)
+        DashboardViewModel page => page.Title,
+        LibraryViewModel page => page.Title,
+        SessionOptimizationViewModel page => page.Title,
+        BenchmarkViewModel page => page.Title,
+        ProcessesViewModel page => page.Title,
+        ProfilesViewModel page => page.Title,
+        HardwareViewModel page => page.Title,
+        SettingsViewModel page => page.Title,
+        LogsViewModel page => page.Title,
+        _ => key
     };
 
     public void Dispose()

@@ -146,7 +146,7 @@ public sealed class FrametimeChart : FrameworkElement
     {
         System.Windows.Media.FontFamily fontFamily = TryFindResource("FrameHubFontFamily") as System.Windows.Media.FontFamily ?? new System.Windows.Media.FontFamily("Segoe UI");
         context.DrawText(
-            new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, System.Windows.FlowDirection.LeftToRight, new Typeface(fontFamily, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), 10.5, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip),
+            new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, System.Windows.FlowDirection.LeftToRight, new Typeface(fontFamily, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), 12, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip),
             point);
     }
 }

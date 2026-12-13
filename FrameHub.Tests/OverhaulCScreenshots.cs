@@ -11,16 +11,15 @@ namespace FrameHub.Tests;
 
 /// <summary>
 /// UI overhaul part C (Ember C8): offscreen after-screenshots. Renders the REAL
-/// XAML views with REAL view-models and the production theme at a fixed
-/// 1600x900 (96 dpi) in EN and PL, with SYNTHETIC fixtures only. These are
+/// XAML views with the production theme in EN and PL, using synthetic fixtures.
+/// Compact bounds and bitmap DPI exercise scaling without changing Windows settings. These are
 /// genuine app renders (same visual tree as on screen), not mockups; on-screen
 /// verification remains QA's job.
 /// </summary>
 [TestClass]
 public sealed class OverhaulCScreenshots
 {
-    public const int ShotWidth = 1552;
-    public const int ShotHeight = 910;
+    private (int Width, int Height, int Dpi) _viewport;
 
     private string _tempDirectory = null!;
     private string _shotDirectory = null!;
@@ -31,8 +30,6 @@ public sealed class OverhaulCScreenshots
     {
         _tempDirectory = Path.Combine(Path.GetTempPath(), "FrameHub.EmberC8", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDirectory);
-        _shotDirectory = Path.Combine(Path.GetTempPath(), "FrameHub-C-Screens");
-        Directory.CreateDirectory(_shotDirectory);
         _previousDataDir = Environment.GetEnvironmentVariable("FRAMEHUB_DATA_DIR");
         Environment.SetEnvironmentVariable("FRAMEHUB_DATA_DIR", _tempDirectory);
     }
@@ -48,8 +45,15 @@ public sealed class OverhaulCScreenshots
     }
 
     [TestMethod]
-    public void RenderAfterScreenshots_EnAndPl()
+    [DataRow(1552, 910, 96)]
+    [DataRow(1180, 792, 120)]
+    [DataRow(860, 540, 144)]
+    [DataRow(796, 364, 192)]
+    public void RenderAfterScreenshots_EnAndPl(int width, int height, int dpi)
     {
+        _viewport = (width, height, dpi);
+        _shotDirectory = Path.Combine(Path.GetTempPath(), "FrameHub-C-Screens", $"{width}x{height}-{dpi}dpi");
+        Directory.CreateDirectory(_shotDirectory);
         Exception? failure = null;
         var thread = new Thread(() =>
         {
@@ -249,8 +253,8 @@ public sealed class OverhaulCScreenshots
                 ?? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x12, 0x14, 0x19));
         }
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        view.Measure(new System.Windows.Size(ShotWidth, ShotHeight));
-        view.Arrange(new System.Windows.Rect(0, 0, ShotWidth, ShotHeight));
+        view.Measure(new System.Windows.Size(_viewport.Width, _viewport.Height));
+        view.Arrange(new System.Windows.Rect(0, 0, _viewport.Width, _viewport.Height));
         // Required: without a pumped dispatcher, template expansion happens only
         // synchronously here. (Do NOT pump: pending async previews must stay empty
         // so no real process names leak into the synthetic evidence.)
@@ -267,7 +271,9 @@ public sealed class OverhaulCScreenshots
         _textCounts[$"{language}-{name}"] = texts;
 
         var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
-            ShotWidth, ShotHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            (int)Math.Ceiling(_viewport.Width * (_viewport.Dpi / 96.0)),
+            (int)Math.Ceiling(_viewport.Height * (_viewport.Dpi / 96.0)),
+            _viewport.Dpi, _viewport.Dpi, System.Windows.Media.PixelFormats.Pbgra32);
         bitmap.Render(view);
 
         var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();

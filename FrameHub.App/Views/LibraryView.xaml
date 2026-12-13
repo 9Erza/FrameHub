@@ -140,11 +140,12 @@
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Source, ElementName=Art}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Visibility, ElementName=Art}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Image x:Name="Art" helpers:GameArt.IconInset="35" helpers:GameArt.Item="{Binding Item}" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image Visibility="{DynamicResource GameArtworkVisibility}" x:Name="Art" helpers:GameArt.IconInset="35" helpers:GameArt.Item="{Binding Item}" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                 </Border>
                 <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="14" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
@@ -231,11 +232,12 @@
                                         <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Source, ElementName=RowArt}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding Visibility, ElementName=RowArt}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <Image x:Name="RowArt" helpers:GameArt.IconInset="2" helpers:GameArt.Item="{Binding Item}" helpers:GameArt.CornerRadius="3" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Image Visibility="{DynamicResource GameArtworkVisibility}" x:Name="RowArt" helpers:GameArt.IconInset="2" helpers:GameArt.Item="{Binding Item}" helpers:GameArt.CornerRadius="3" RenderOptions.BitmapScalingMode="HighQuality" />
                         </Grid>
                     </Border>
                     <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
@@ -247,7 +249,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </DockPanel>
-                <TextBlock Grid.Column="1" Text="{Binding SourceText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding SourceText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceText}" Margin="0,0,6,0" />
                 <TextBlock Grid.Column="2" Text="{Binding CpuColumnText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CpuColumnText}" />
                 <DockPanel Grid.Column="3" VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">

@@ -90,6 +90,7 @@
     <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
+    <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
     <LinearGradientBrush x:Key="BrushDashboardArtScrim" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FF17191E" Offset="0.2" />
         <GradientStop Color="#C017191E" Offset="0.5" />

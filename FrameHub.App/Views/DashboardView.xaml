@@ -80,7 +80,7 @@
                     </Style>
                 </Border.Style>
                 <Grid>
-                    <Border>
+                    <Border Visibility="{DynamicResource GameArtworkVisibility}">
                         <Border.Background>
                             <ImageBrush ImageSource="{Binding Hero.Art}" Stretch="UniformToFill" AlignmentX="Right" />
                         </Border.Background>
@@ -126,7 +126,7 @@
                         </Border.Style>
                         <Grid>
                             <TextBlock Text="{Binding SessionBar.GameInitials}" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Image helpers:GameArt.Item="{Binding Hero.Game}" helpers:GameArt.IconInset="36" />
+                            <Image Visibility="{DynamicResource GameArtworkVisibility}" helpers:GameArt.Item="{Binding Hero.Game}" helpers:GameArt.IconInset="36" />
                         </Grid>
                     </Border>
 
@@ -160,7 +160,7 @@
                                                 </Border.Style>
                                                 <Grid helpers:GameArt.CornerRadius="4">
                                                     <TextBlock Text="{Binding Initials}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                    <Image helpers:GameArt.Item="{Binding Item}" helpers:GameArt.IconInset="8" />
+                                                    <Image Visibility="{DynamicResource GameArtworkVisibility}" helpers:GameArt.Item="{Binding Item}" helpers:GameArt.IconInset="8" />
                                                 </Grid>
                                             </Border>
                                         </Button>

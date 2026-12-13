@@ -44,6 +44,7 @@
     <SolidColorBrush x:Key="BrushSidebar" Color="{StaticResource ColorSidebar}" />
     <SolidColorBrush x:Key="BrushTitlebar" Color="{StaticResource ColorTitlebar}" />
     <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
+    <Visibility x:Key="GameArtworkVisibility">Collapsed</Visibility>
     <SolidColorBrush x:Key="BrushDashboardArtScrim" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushDashboardFallback" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushSurfaceRaised" Color="{StaticResource ColorSurfaceRaised}" />
@@ -80,4 +81,13 @@
     <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
     <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
     <SolidColorBrush x:Key="BrushPanelBorder" Color="{StaticResource ColorBorderDefault}" />
+    <SolidColorBrush x:Key="BrushSurfaceAlt" Color="{StaticResource ColorSurfaceInteractive}" />
+    <SolidColorBrush x:Key="BrushBorder" Color="{StaticResource ColorBorderDefault}" />
+    <SolidColorBrush x:Key="BrushBorderSoft" Color="{StaticResource ColorBorderSubtle}" />
+    <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorAccentPrimary}" />
+    <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
+    <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
+    <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
+    <SolidColorBrush x:Key="BrushPrimaryGradient" Color="{StaticResource ColorAccentPrimary}" />
+    <SolidColorBrush x:Key="BrushSelectedGradient" Color="{StaticResource ColorSurfaceSelected}" />
 </ResourceDictionary>
