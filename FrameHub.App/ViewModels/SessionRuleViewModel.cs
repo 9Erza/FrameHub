@@ -19,6 +19,15 @@ public sealed class SessionRuleViewModel : ViewModelBase
     public string ProcessNames => string.Join(", ", Rule.ProcessNames);
     public string Badge => SessionDisplayText.Badge(Rule.Id, Rule.DefaultEnabled, Rule.IsAdvanced, _localization);
 
+    private string _countText = string.Empty;
+
+    /// <summary>How many processes the rule would suspend now; empty while the rule is off.</summary>
+    public string CountText
+    {
+        get => _countText;
+        set => SetProperty(ref _countText, value);
+    }
+
     public bool IsEnabled
     {
         get => _isEnabled;

@@ -61,8 +61,8 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     public string Title => IsPolish ? "Optymalizacja sesji" : "Session Optimization";
     public string Subtitle => IsPolish
-        ? "Zwolnij zasoby podczas grania, tymczasowo wstrzymując wybrane aplikacje."
-        : "Free resources while gaming by temporarily suspending selected applications.";
+        ? "Wstrzymuje wybrane aplikacje na czas gry i przywraca je po niej"
+        : "Suspends chosen apps while you play and restores them afterwards";
 
     public string AutoModeTitle => IsPolish ? "Automatyzacja" : "Automation";
     public string ManualModeTitle => IsPolish ? "Ręczne włączenie sesji optymalizacji" : "Manual session start";
@@ -117,7 +117,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
 
     // FH-100-015: bounded, searchable per-game automation list.
     public string GameSearchLabel => IsPolish ? "Szukaj gry" : "Search games";
-    public string GameSearchPlaceholder => IsPolish ? "Filtruj po nazwie lub procesie…" : "Filter by name or process…";
+    public string GameSearchPlaceholder => IsPolish ? "Szukaj gry…" : "Search games…";
     public string ClearSearchButtonText => IsPolish ? "Wyczyść" : "Clear";
     public string NoMatchingGamesText => IsPolish
         ? "Brak gier pasujących do wyszukiwania."
@@ -383,8 +383,26 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
                 : _localization.T("Session.State.Active"))
             : _localization.T("Session.State.Idle");
     public string CandidateSummary => IsPolish
-        ? $"Procesy do wstrzymania: {Candidates.Count} · Nazwy procesów: {Candidates.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count()}"
-        : $"Processes to suspend: {Candidates.Count} · Process names: {Candidates.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count()}";
+        ? $"{CountOfProcesses(Candidates.Count)} · grupy: {CandidateGroups}"
+        : $"{CountOfProcesses(Candidates.Count)} · groups: {CandidateGroups}";
+    private int CandidateGroups => Candidates.Select(c => c.RuleName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    public int SuspendedCount => SuspendedProcesses.Count;
+    public string SuspendedTitle => IsRecoveryPending ? (IsPolish ? "Nadal wstrzymane" : "Still suspended") : ActiveSessionTitle;
+    public string SuspendNowTitle => IsPolish ? "Do wstrzymania teraz" : "Would be suspended now";
+    public string LockedText => IsPolish ? "Zablokowane do czasu przywrócenia" : "Locked until the session is restored";
+    public string RecoveryTitle => IsPolish ? "Przywracanie jest niepełne. Odzyskiwanie pozostaje aktywne." : "Restore is incomplete. Recovery stays active.";
+    public string OpenLogText => IsPolish ? "Otwórz dziennik" : "Open log";
+    public string ExplorerRuleNote => IsPolish ? "Zaawansowane: może utrudnić Alt+Tab, pasek zadań i menu Start" : "Advanced: can get in the way of Alt+Tab, the taskbar and Start";
+    public Action<string>? NavigationRequested { get; set; }
+    public ICommand OpenLogCommand => _openLogCommand ??= new RelayCommand(_ => NavigationRequested?.Invoke("Logs"));
+    private ICommand? _openLogCommand;
+
+    /// <summary>Follows the game chosen in the session bar, which is the one shared choice.</summary>
+    internal void SelectGame(string? gameId)
+    {
+        var match = Games.FirstOrDefault(game => game.Id.Equals(gameId, StringComparison.OrdinalIgnoreCase));
+        if (match != null) SelectedGame = match;
+    }
     public bool HasCandidates => Candidates.Count > 0;
     public bool HasSuspendedProcesses => SuspendedProcesses.Count > 0;
     public bool HasRunningProcesses => RunningProcesses.Count > 0;
@@ -944,6 +962,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             Candidates.Add(new SuspendCandidateViewModel(candidate, _localization));
         }
 
+        UpdateRuleCounts();
         OnPropertyChanged(nameof(CandidateSummary));
         OnPropertyChanged(nameof(HasCandidates));
         OnPropertyChanged(nameof(NoCandidatesVisible));
@@ -1238,6 +1257,19 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             || game.ProcessName.Contains(_gameSearchText, StringComparison.OrdinalIgnoreCase);
     }
 
+    private void UpdateRuleCounts()
+    {
+        foreach (var rule in Rules)
+        {
+            int count = Candidates.Count(c => string.Equals(c.Candidate.RuleId, rule.Id, StringComparison.OrdinalIgnoreCase));
+            rule.CountText = !rule.IsEnabled ? string.Empty : count == 0 ? (IsPolish ? "nie działa" : "not running") : CountOfProcesses(count);
+        }
+    }
+
+    private string CountOfProcesses(int count) => !IsPolish
+        ? $"{count} {(count == 1 ? "process" : "processes")}"
+        : $"{count} {PluralForm.Of(count) switch { "One" => "proces", "Few" => "procesy", _ => "procesów" }}";
+
     private void NotifyGameListChanged()
     {
         NotifyGameListSummaryChanged();
@@ -1270,6 +1302,8 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(HasSuspendedProcesses));
+        OnPropertyChanged(nameof(SuspendedCount));
+        OnPropertyChanged(nameof(SuspendedTitle));
     }
 
     internal static int GetRecoveryProcessCount(ActiveSessionState state) =>
@@ -1300,8 +1334,12 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         _coordinator.SaveSettings(_settings);
     }
 
+    public bool HasNotableStatus { get; private set; }
+
     private void SetStatus(string message, string level = "Info")
     {
+        HasNotableStatus = message is not ("Gotowe." or "Ready.");
+        OnPropertyChanged(nameof(HasNotableStatus));
         StatusText = message;
         StatusLevel = level;
     }

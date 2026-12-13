@@ -125,6 +125,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         SessionBar = new SessionBarViewModel(_localization, _runtime, () => _sessionOptimizationViewModel.IsAutoArmed);
         SessionBar.NavigationRequested = key => Navigate(key);
         _sessionOptimizationViewModel.PropertyChanged += OnSessionPagePropertyChanged;
+        _sessionOptimizationViewModel.NavigationRequested = key => Navigate(key);
+        // One chosen game: the bar and the session page follow each other.
+        SessionBar.SelectGame(_sessionOptimizationViewModel.SelectedGame?.Id);
+        SessionBar.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SessionBarViewModel.SelectedGame))
+                _sessionOptimizationViewModel.SelectGame(SessionBar.SelectedGame?.Id);
+        };
         _dashboardViewModel = new DashboardViewModel(_localization, _runtime, SessionBar);
         _benchmarkViewModel = new BenchmarkViewModel(_localization, _runtime);
         _processesViewModel = new ProcessesViewModel(_localization, _runtime);
@@ -265,6 +273,11 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void OnSessionPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SessionOptimizationViewModel.SelectedGame))
+        {
+            SessionBar.SelectGame(_sessionOptimizationViewModel.SelectedGame?.Id);
+        }
+
         if (e.PropertyName is nameof(SessionOptimizationViewModel.AutoModeEnabled) or nameof(SessionOptimizationViewModel.IsAutoArmed))
         {
             SessionBar.Present();

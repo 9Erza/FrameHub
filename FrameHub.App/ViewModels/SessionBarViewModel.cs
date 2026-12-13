@@ -105,6 +105,13 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Takes over a game chosen on a page, unless a session holds the current one.</summary>
+    internal void SelectGame(string? gameId)
+    {
+        var match = Games.FirstOrDefault(game => game.Id.Equals(gameId, StringComparison.OrdinalIgnoreCase));
+        if (match != null && CanChangeGame) SelectedGame = match;
+    }
+
     /// <summary>Display only; never authorizes a process change.</summary>
     public bool IsSelectedGameRunning
     {

@@ -241,8 +241,8 @@ public sealed class Ui30BoundedRefinementTests
     public void SessionXaml_SingleGamePicker_NoThinSeparators()
     {
         string xaml = ReadView("SessionOptimizationView.xaml");
-        Assert.AreEqual(2, CountOccurrences(xaml, "SelectedItem=\"{Binding SelectedGame, Mode=TwoWay}\""),
-            "Session keeps one shared selection: the Manual ComboBox and the FH-100-015 automation ListBox both bind the same SelectedGame (list keyboard/selection required at 100+ games). No divergent second selection is allowed.");
+        Assert.AreEqual(1, CountOccurrences(xaml, "SelectedItem=\"{Binding SelectedGame, Mode=TwoWay}\""),
+            "The page has one game selector, the automation list (keyboard selection at 100+ games); the session bar is the other view of the same choice.");
         Assert.AreEqual(0, CountOccurrences(xaml, "SelectedManualGame"),
             "The legacy SelectedManualGame alias must not be bound in XAML; SelectedGame is the single selection.");
         Assert.AreEqual(0, CountOccurrences(xaml, "Height=\"1\" Background=\"{StaticResource BrushBorderSubtle}\" Margin=\"0,12\""),

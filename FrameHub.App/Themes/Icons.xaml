@@ -24,4 +24,64 @@
     <Geometry x:Key="IconHardware">M 10,14 V 5 A 2,2 0 0 1 14,5 V 14 A 4,4 0 1 1 10,14 Z</Geometry>
     <Geometry x:Key="IconLogs">M 5,4 H 17 A 2,2 0 0 1 19,6 V 17 H 21 V 19 A 2,2 0 0 1 19,21 H 8 A 2,2 0 0 1 6,19 V 8 H 3 V 6 A 2,2 0 0 1 7,6 V 8 M 9,17 H 19 M 10,8 H 15 M 10,12 H 15</Geometry>
     <Geometry x:Key="IconSettings">M 10,3 H 14 L 15,6 L 17,7 L 20,6 L 22,10 L 20,12 L 20,14 L 22,16 L 20,20 L 17,19 L 15,20 L 14,23 H 10 L 9,20 L 7,19 L 4,20 L 2,16 L 4,14 V 12 L 2,10 L 4,6 L 7,7 L 9,6 Z M 15,13 A 3,3 0 1 0 9,13 A 3,3 0 1 0 15,13</Geometry>
+    <Geometry x:Key="IconRadar">M 19.07,4.93 A 10,10 0 1 0 22,12 M 16.24,7.76 A 6,6 0 1 0 18,12 M 12,12 L 19,5 M 12,10.5 A 1.5,1.5 0 1 0 12,13.5 A 1.5,1.5 0 1 0 12,10.5</Geometry>
+    <Geometry x:Key="IconRefresh">M 21,12 A 9,9 0 1 1 18,5.6 L 21,8 M 21,3 V 8 H 16</Geometry>
+    <Geometry x:Key="IconZap">M 13,2 L 3,14 H 11 L 10,22 L 21,10 H 13 Z</Geometry>
+    <Geometry x:Key="IconShieldCheck">M 12,3 L 20,6 V 12 Q 20,19 12,22 Q 4,19 4,12 V 6 Z M 8.5,12 L 11,14.5 L 15.5,10</Geometry>
+    <Geometry x:Key="IconSearch">M 11,3 A 8,8 0 1 0 11,19 A 8,8 0 1 0 11,3 M 21,21 L 16.7,16.7</Geometry>
+    <Geometry x:Key="IconGlobeLine">M 12,2 A 10,10 0 1 0 12,22 A 10,10 0 1 0 12,2 M 2,12 H 22 M 12,2 Q 7,7 7,12 Q 7,17 12,22 Q 17,17 17,12 Q 17,7 12,2</Geometry>
+    <Geometry x:Key="IconMusic">M 9,18 V 5 L 21,3 V 16 M 9,18 A 3,3 0 1 1 3,18 A 3,3 0 1 1 9,18 M 21,16 A 3,3 0 1 1 15,16 A 3,3 0 1 1 21,16</Geometry>
+    <Geometry x:Key="IconMessage">M 8,20 A 9,9 0 1 0 4,16 L 2,22 Z</Geometry>
+    <Geometry x:Key="IconHeadphones">M 3,18 V 12 A 9,9 0 0 1 21,12 V 18 M 3,14 H 6 Q 7,14 7,15 V 20 Q 7,21 6,21 H 5 Q 3,21 3,19 Z M 21,14 H 18 Q 17,14 17,15 V 20 Q 17,21 18,21 H 19 Q 21,21 21,19 Z</Geometry>
+    <Geometry x:Key="IconFolder">M 3,5 H 9 L 11,8 H 20 Q 21,8 21,9 V 19 Q 21,20 20,20 H 4 Q 3,20 3,19 Z</Geometry>
+    <Geometry x:Key="IconFolderOpen">M 3,19 V 5 H 9 L 11,8 H 19 V 11 M 3,19 L 6,11 H 22 L 19,20 H 4 Z</Geometry>
+    <Geometry x:Key="IconLock">M 5,11 H 19 V 21 H 5 Z M 8,11 V 7 A 4,4 0 0 1 16,7 V 11</Geometry>
+    <Geometry x:Key="IconFileText">M 6,2 H 14 L 20,8 V 22 H 4 V 2 Z M 14,2 V 8 H 20 M 8,13 H 16 M 8,17 H 16</Geometry>
+    <Geometry x:Key="IconWarning">M 12,3 L 22,20 H 2 Z M 12,9 V 14 M 12,17 V 17.2</Geometry>
+    <Geometry x:Key="IconInfo">M 12,2 A 10,10 0 1 0 12,22 A 10,10 0 1 0 12,2 M 12,11 V 16 M 12,7.8 V 8</Geometry>
+    <Geometry x:Key="IconErrorCircle">M 12,2 A 10,10 0 1 0 12,22 A 10,10 0 1 0 12,2 M 9,9 L 15,15 M 15,9 L 9,15</Geometry>
+    <Geometry x:Key="IconCheckCircle">M 12,2 A 10,10 0 1 0 12,22 A 10,10 0 1 0 12,2 M 8,12.5 L 11,15.5 L 16,9.5</Geometry>
+    <Geometry x:Key="IconTrash">M 3,6 H 21 M 8,6 V 3 H 16 V 6 M 5,6 L 6,21 H 18 L 19,6 M 10,11 V 16 M 14,11 V 16</Geometry>
+    <Geometry x:Key="IconPlay">M 6,3 L 20,12 L 6,21 Z</Geometry>
+    <Geometry x:Key="IconStop">M 5,5 H 19 V 19 H 5 Z</Geometry>
+    <Geometry x:Key="IconCompare">M 6,9 V 18 A 2,2 0 0 0 8,20 H 13 M 10,17 L 13,20 L 10,23 M 6,3 A 3,3 0 1 0 6,9 A 3,3 0 1 0 6,3 M 18,15 V 6 A 2,2 0 0 0 16,4 H 11 M 14,1 L 11,4 L 14,7 M 18,15 A 3,3 0 1 0 18,21 A 3,3 0 1 0 18,15</Geometry>
+    <Geometry x:Key="IconDownload">M 12,3 V 15 M 7,10 L 12,15 L 17,10 M 4,16 V 20 H 20 V 16</Geometry>
+    <Geometry x:Key="IconSave">M 4,4 H 16 L 20,8 V 20 H 4 Z M 8,4 V 9 H 15 V 4 M 8,20 V 13 H 16 V 20</Geometry>
+    <Geometry x:Key="IconPlus">M 12,5 V 19 M 5,12 H 19</Geometry>
+    <Geometry x:Key="IconCheck">M 4,12.5 L 9.5,18 L 20,6</Geometry>
+    <Geometry x:Key="IconClose">M 6,6 L 18,18 M 18,6 L 6,18</Geometry>
+    <Geometry x:Key="IconPower">M 12,2 V 12 M 18.4,6.6 A 9,9 0 1 1 5.6,6.6</Geometry>
+    <Geometry x:Key="IconCopy">M 9,9 H 21 V 21 H 9 Z M 5,15 H 3 V 3 H 15 V 5</Geometry>
+    <Geometry x:Key="IconRestore">M 3,12 A 9,9 0 1 0 6,5.3 L 3,8 M 3,3 V 8 H 8</Geometry>
+    <Geometry x:Key="IconArrowLeft">M 19,12 H 5 M 11,6 L 5,12 L 11,18</Geometry>
+    <Geometry x:Key="IconArrowUp">M 12,19 V 5 M 6,11 L 12,5 L 18,11</Geometry>
+    <Geometry x:Key="IconArrowDown">M 12,5 V 19 M 6,13 L 12,19 L 18,13</Geometry>
+    <Geometry x:Key="IconGauge">M 4,18 A 10,10 0 1 1 20,18 M 12,13 L 16,8</Geometry>
+    <Geometry x:Key="IconWand">M 3,21 L 14,10 M 13,9 L 15,11 M 17,3 V 7 M 15,5 H 19 M 20,11 V 14 M 18.5,12.5 H 21.5 M 9,3 V 5 M 8,4 H 10</Geometry>
+    <Geometry x:Key="IconEraser">M 8,20 L 3,15 L 14,4 L 21,11 L 12,20 Z M 8,9 L 16,17 M 8,20 H 21</Geometry>
+    <Geometry x:Key="IconUpload">M 12,15 V 3 M 7,8 L 12,3 L 17,8 M 4,16 V 20 H 20 V 16</Geometry>
+    <Geometry x:Key="IconWrench">M 14.5,6.5 A 4.5,4.5 0 0 0 20,12 L 9,21 A 2,2 0 0 1 3,15 L 12,8 A 4.5,4.5 0 0 1 18,3 L 14.5,6.5 Z</Geometry>
+    <Geometry x:Key="IconDatabase">M 4,5 C 4,1.5 20,1.5 20,5 C 20,8.5 4,8.5 4,5 Z M 4,5 V 19 C 4,22.5 20,22.5 20,19 V 5 M 4,12 C 4,15.5 20,15.5 20,12</Geometry>
+    <Geometry x:Key="IconLanguage">M 4,5 H 12 M 8,3 V 5 M 11,5 C 10,11 7,14 3,16 M 5,9 C 7,12 9,14 12,15 M 12,21 L 17,10 L 22,21 M 14,17 H 20</Geometry>
+    <Geometry x:Key="IconWindow">M 3,4 H 21 V 20 H 3 Z M 3,9 H 21</Geometry>
+    <Geometry x:Key="IconSmartphone">M 7,2 H 17 V 22 H 7 Z M 11,18 H 13</Geometry>
+    <!-- A 24 x 24 line icon: Content is the geometry, size and colour come from the control. -->
+    <Style x:Key="LineIcon" TargetType="ContentControl">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Viewbox>
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{TemplateBinding Content}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.9"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

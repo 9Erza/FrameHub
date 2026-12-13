@@ -4,227 +4,297 @@
              xmlns:helpers="clr-namespace:FrameHub.App.Helpers">
     <UserControl.Resources>
         <helpers:BindingProxy x:Key="VmProxy" Data="{Binding}" />
+
+        <Style x:Key="PlanOnly" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RuleRow" TargetType="Border" BasedOn="{StaticResource RowDivider}">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="14,0" />
+        </Style>
+        <Style x:Key="OptionToggle" TargetType="CheckBox" BasedOn="{StaticResource ToggleSwitch}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Safety note under either table. -->
+        <DataTemplate x:Key="SafetyNote">
+            <Border BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0" Padding="14,8">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource LineIcon}" Width="14" Height="14" Content="{StaticResource IconShieldCheck}"
+                                    Foreground="{StaticResource BrushSuccess}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CandidateSafetyNote}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+        </DataTemplate>
     </UserControl.Resources>
 
-    <!-- One owner for vertical page scrolling. Data grids only scroll their bounded data viewport. -->
-    <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-    <ScrollViewer x:Name="PageScrollViewer" Grid.Row="0"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  HorizontalContentAlignment="Stretch"
-                  Loaded="PageScrollViewer_Loaded">
-        <StackPanel Margin="0,0,0,96">
-            <!-- Chapter heading: the single H1 of this page. -->
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,10" TextWrapping="Wrap" />
-
-            <!-- Band A — live session/recovery strip. The sticky bar below stays the single in-frame action. -->
-            <Border Margin="0,0,0,16">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource StateBanner}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Background" Value="{StaticResource BrushSuccessSoft}" /></DataTrigger>
-                            <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Background" Value="{StaticResource BrushWarningSoft}" /></DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,7,14,0">
-                        <Ellipse.Style>
-                            <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="{StaticResource BrushTextMuted}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushWarning}" /></DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Ellipse.Style>
-                    </Ellipse>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="{Binding SessionStateDisplay}" Style="{StaticResource SectionHeadingText}" />
-                        <!-- Idle: the one-line workflow replaces "Session inactive.", which only repeated the state above.
-                             Active: the session details (game, trigger, taskbar, priority). -->
-                        <TextBlock Text="{Binding WorkflowGuideText}" TextWrapping="Wrap" Margin="0,2,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryBodyText}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                                        <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding RestoreFooterHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding IsRecoveryPending, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding ActiveSessionInfo}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding IsSessionActive, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
-                        <Button Style="{StaticResource ToolbarButton}" Content="{Binding TestDetectionButtonText}" Command="{Binding TestDetectionCommand}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14"
-                    Visibility="{Binding HasSuspendedProcesses, Converter={StaticResource BoolToVisibilityConverter}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding ActiveSessionTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,12" />
-                    <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding SuspendedProcesses}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Height="160" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True"><DataGrid.Columns><DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="*" MinWidth="126" /><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="*" MinWidth="160" /><DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="72" /><DataGridTextColumn Header="{Binding Data.TimeColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding SuspendedAt}" Width="96" /></DataGrid.Columns></DataGrid>
+    <ScrollViewer x:Name="PageScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Loaded="PageScrollViewer_Loaded">
+        <DockPanel x:Name="PageRoot">
+            <!-- Header -->
+            <DockPanel DockPanel.Dock="Top" MinHeight="36" Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}"
+                        helpers:ButtonIcon.Data="{StaticResource IconRadar}" Content="{Binding TestDetectionButtonText}" Command="{Binding TestDetectionCommand}" />
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" />
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageHeaderNote}" ToolTip="{Binding Subtitle}" />
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource PageHeaderNote}" FontSize="12" Margin="10,0,0,0" ToolTip="{Binding StatusText}"
+                               AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasNotableStatus, Converter={StaticResource BoolToVisibilityConverter}}" />
                 </StackPanel>
+            </DockPanel>
+
+            <!-- Incomplete restore keeps its warning above the list it is about. -->
+            <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="{StaticResource BrushWarning}" Background="{StaticResource BrushWarningSoft}"
+                    Padding="14,10" Margin="0,0,0,14" Visibility="{Binding IsRecoveryPending, Converter={StaticResource BoolToVisibilityConverter}}">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource LineIcon}" Width="18" Height="18" Content="{StaticResource IconWarning}"
+                                    Foreground="{StaticResource BrushWarning}" Margin="0,0,12,0" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconFileText}"
+                            Content="{Binding OpenLogText}" Command="{Binding OpenLogCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding RecoveryTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding RestoreFooterHint}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
-            <!-- Plan + decision console: side by side when wide, single column when narrow. -->
             <Grid x:Name="PlanWorkspace">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="380" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="0" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="0" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-                <StackPanel x:Name="SessionConsolePanel" Grid.Column="2" Grid.Row="0">
-            <!-- Manual start leads the workspace. -->
-            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="{Binding ManualModeTitle}" Style="{StaticResource SectionHeadingText}" />
-                    <TextBlock Text="{Binding ManualModeDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,16" />
-                    <TextBlock Text="{Binding ManualGameLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                    <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding ManualGameLabel}" />
-                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding StartButtonText}" Command="{Binding StartManualSessionCommand}" HorizontalAlignment="Stretch" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding StartNeedsGameText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource BrushWarning}" Visibility="{Binding StartNeedsGameVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <Expander Header="{Binding AdvancedOptionsTitle}" IsExpanded="True" Margin="0,16,0,0">
-                        <StackPanel Margin="0,8,0,0">
-                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding WindowsInterfaceLabel}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding WindowsInterfaceHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WindowsInterfaceEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
-                            <Border Height="12" Background="Transparent" />
-                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding HideTaskbarLabel}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding HideTaskbarHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding HideTaskbarDuringSession, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
-                            <Border Height="12" Background="Transparent" />
-                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding GamePriorityLabel}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding GamePriorityHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamePriorityOverrideEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
-                            <Border Height="12" Background="Transparent" />
-                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding PowerPlanLabel}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding PowerPlanHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding PowerPlanOverrideEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
-                        </StackPanel>
-                    </Expander>
-                </StackPanel>
-            </Border>
-            <!-- Automatic mode remains a separate configuration. -->
-            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{Binding AutoModeTitle}" Style="{StaticResource SectionHeadingText}" />
-                            <TextBlock Text="{Binding AutoModeDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        </StackPanel>
-                        <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoModeEnabled, Mode=TwoWay}" Content="{Binding AutoModeSwitchLabel}" VerticalAlignment="Center" Margin="24,0,0,0" />
-                    </Grid>
+                <!-- Left, during a session: what is held suspended. -->
+                <Border x:Name="SessionSuspendedPanel">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource FlatPanel}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                <DataTrigger Binding="{Binding IsRecoveryPending}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,12,14,8">
+                                <TextBlock Text="{Binding SuspendedTitle}" Style="{StaticResource PanelTitle}" />
+                                <TextBlock Text="{Binding SuspendedCount}" Style="{StaticResource FaintText}" Margin="10,2,0,0" />
+                            </StackPanel>
+                            <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource SafetyNote}" Focusable="False" />
+                            <DataGrid Style="{StaticResource CompactGrid}" MinHeight="120" ItemsSource="{Binding SuspendedProcesses}" AutomationProperties.Name="{Binding ActiveSessionTitle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="150" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="*" />
+                                    <DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="90" />
+                                    <DataGridTextColumn Header="{Binding Data.TimeColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding SuspendedAt}" Width="110" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                    </DockPanel>
+                </Border>
 
-                    <!-- UI 3.0: single game choice lives in the Manual card above (same
-                         SelectedGame). Automation keeps its per-game list + reload. -->
-                    <TextBlock Text="{Binding AutoVsManualHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                    <Grid Margin="0,20,0,8">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding AutoGamesLabel}" Style="{StaticResource DataTitleText}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding AutoGamesSummary}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                        <Button Grid.Column="2" Style="{StaticResource ToolbarButton}" Content="{Binding ReloadLibraryButtonText}" Command="{Binding ReloadLibraryCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                    </Grid>
-                    <!-- FH-100-015: bounded, searchable, virtualized game list (~6 rows, own scroll). -->
-                    <TextBlock Text="{Binding GameSearchLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBox Style="{StaticResource HintTextBox}" Tag="{Binding GameSearchPlaceholder}" Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding GameSearchLabel}" />
-                        <Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding ClearSearchButtonText}" Command="{Binding ClearGameSearchCommand}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    </Grid>
-                    <ListBox ItemsSource="{Binding GamesView}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
-                             MaxHeight="320" MinHeight="104"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             ScrollViewer.CanContentScroll="True"
-                             VirtualizingPanel.IsVirtualizing="True"
-                             VirtualizingPanel.VirtualizationMode="Recycling">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource InlineRow}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                        <Image Source="{Binding IconSource, IsAsync=True}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding ProcessName}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" /></StackPanel>
-                                        <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Text="{Binding NoMatchingGamesText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding NoMatchingGamesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-                </StackPanel>
-            </Border>
-
-                </StackPanel>
-
-                <StackPanel x:Name="SessionPlanPanel" Grid.Column="0" Grid.Row="0">
-            <!-- 1. Things FrameHub may suspend -->
-            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="{Binding WhatGetsPausedTitle}" Style="{StaticResource SectionHeadingText}" />
-                    <TextBlock Text="{Binding WhatGetsPausedDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,16" />
-
-                    <TabControl Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
+                <!-- Left, before a session: what will be suspended. -->
+                <DockPanel x:Name="SessionPlanPanel" Style="{StaticResource PlanOnly}">
+                    <TabControl x:Name="PlanTabs" DockPanel.Dock="Top" Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
                         <TabItem Header="{Binding BackgroundRulesTitle}">
-                            <ItemsControl ItemsSource="{Binding Rules}" Margin="0,12,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Style="{StaticResource InlineRow}">
-                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0" /></Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Border Style="{StaticResource FlatPanel}" Padding="0,2" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource RuleRow}" ToolTip="{Binding Description}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="48" /><ColumnDefinition Width="28" /><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                        <CheckBox Style="{StaticResource OptionToggle}" IsChecked="{Binding IsEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding DisplayName}" />
+                                                        <ContentControl Grid.Column="1" Foreground="{StaticResource BrushTextSecondary}" HorizontalAlignment="Left">
+                                                            <ContentControl.Style>
+                                                                <Style TargetType="ContentControl" BasedOn="{StaticResource LineIcon}">
+                                                                    <Setter Property="Content" Value="{StaticResource IconFolder}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Id}" Value="browsers"><Setter Property="Content" Value="{StaticResource IconGlobeLine}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Id}" Value="spotify"><Setter Property="Content" Value="{StaticResource IconMusic}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Id}" Value="discord"><Setter Property="Content" Value="{StaticResource IconMessage}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Id}" Value="teamspeak"><Setter Property="Content" Value="{StaticResource IconHeadphones}" /></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ContentControl.Style>
+                                                        </ContentControl>
+                                                        <TextBlock Grid.Column="2" Text="{Binding DisplayName}" Style="{StaticResource RowLabel}" FontWeight="SemiBold" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding ProcessNames}" Style="{StaticResource FaintText}" Margin="0,0,12,0" />
+                                                        <TextBlock Grid.Column="4" Text="{Binding CountText}" Style="{StaticResource DimText}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- Explorer is a session option rather than a stored rule; it sits with the others. -->
+                                    <Border Style="{StaticResource RuleRow}" BorderThickness="0" ToolTip="{Binding WindowsInterfaceHint}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="48" /><ColumnDefinition Width="28" /><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <CheckBox Style="{StaticResource OptionToggle}" IsChecked="{Binding WindowsInterfaceEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding WindowsInterfaceLabel}" />
+                                            <ContentControl Grid.Column="1" Style="{StaticResource LineIcon}" Content="{StaticResource IconFolder}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Left" />
+                                            <TextBlock Grid.Column="2" Text="{Binding WindowsInterfaceLabel}" Style="{StaticResource RowLabel}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextSecondary}" />
+                                            <TextBlock Grid.Column="3" Text="{Binding ExplorerRuleNote}" Style="{StaticResource FaintText}" ToolTip="{Binding WindowsInterfaceHint}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
                         </TabItem>
 
                         <TabItem Header="{Binding RunningProcessesTitle}">
-                            <StackPanel Margin="0,12,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding RunningProcessesHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowManualProcessList, Mode=TwoWay}" Content="{Binding ShowManualProcessesLabel}" Margin="20,0,0,0" />
-                                </Grid>
-                                <StackPanel Visibility="{Binding ManualProcessesPlaceholderVisible, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,16,0,4"><TextBlock Text="{Binding ManualProcessesRecommendationTitle}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding ManualProcessesRecommendationText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel>
-                                <StackPanel Visibility="{Binding ShowManualProcessList, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <Button Style="{StaticResource ToolbarButton}" Content="{Binding RefreshProcessListButtonText}" Command="{Binding RefreshRunningProcessesCommand}" HorizontalAlignment="Right" Margin="0,12,0,8" />
+                            <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                                <StackPanel>
                                     <Grid>
-                                        <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding RunningProcesses}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" Height="250" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                                            <DataGrid.Columns><DataGridTemplateColumn Header="{Binding Data.SuspendColumnHeader, Source={StaticResource VmProxy}}" Width="82"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding ProcessName}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="160" IsReadOnly="True" /><DataGridTextColumn Header="{Binding Data.InstanceColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding InstanceCount}" Width="70" IsReadOnly="True" /><DataGridTextColumn Header="{Binding Data.PathColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ExamplePath}" Width="2*" IsReadOnly="True"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ExamplePath}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn></DataGrid.Columns>
-                                        </DataGrid>
-                                        <TextBlock Text="{Binding NoRunningProcessesText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoRunningProcessesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding RunningProcessesHint}" Style="{StaticResource DimText}" TextWrapping="Wrap" />
+                                        <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowManualProcessList, Mode=TwoWay}" Content="{Binding ShowManualProcessesLabel}" Margin="20,0,0,0" />
                                     </Grid>
+                                    <TextBlock Text="{Binding ManualProcessesRecommendationText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               Visibility="{Binding ManualProcessesPlaceholderVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <StackPanel Visibility="{Binding ShowManualProcessList, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <Button Style="{StaticResource GhostButton}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding RefreshProcessListButtonText}"
+                                                Command="{Binding RefreshRunningProcessesCommand}" HorizontalAlignment="Right" Margin="0,8,0,4" />
+                                        <Grid>
+                                            <DataGrid Style="{StaticResource CompactGrid}" ItemsSource="{Binding RunningProcesses}" IsReadOnly="False" Height="190"
+                                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                                <DataGrid.Columns>
+                                                    <DataGridTemplateColumn Header="{Binding Data.SuspendColumnHeader, Source={StaticResource VmProxy}}" Width="90">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding ProcessName}" /></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="160" IsReadOnly="True" />
+                                                    <DataGridTextColumn Header="{Binding Data.InstanceColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding InstanceCount}" Width="70" IsReadOnly="True" />
+                                                    <DataGridTextColumn Header="{Binding Data.PathColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ExamplePath}" Width="*" IsReadOnly="True">
+                                                        <DataGridTextColumn.ElementStyle>
+                                                            <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ExamplePath}" /></Style>
+                                                        </DataGridTextColumn.ElementStyle>
+                                                    </DataGridTextColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <TextBlock Text="{Binding NoRunningProcessesText}" Style="{StaticResource FaintText}" HorizontalAlignment="Center" Visibility="{Binding NoRunningProcessesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </Grid>
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+                            </Border>
                         </TabItem>
                     </TabControl>
-                </StackPanel>
-            </Border>
 
-            <!-- Bounded preview of the next session. -->
-            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,16">
-                <StackPanel>
-                    <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding CandidateTitle}" Style="{StaticResource SectionHeadingText}" /><TextBlock Text="{Binding CandidateHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" /><TextBlock Text="{Binding CandidateSafetyNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshButtonText}" Command="{Binding RefreshCommand}" VerticalAlignment="Center" /></Grid>
-                    <TextBlock Text="{Binding CandidateSummary}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <Grid>
-                        <DataGrid BorderThickness="0" HeadersVisibility="Column" ItemsSource="{Binding Candidates}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" MinHeight="120" MaxHeight="280" HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"><DataGrid.Columns><DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="140" /><DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="160" /><DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="72" /><DataGridTextColumn Header="{Binding Data.PathColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ExecutablePath}" Width="2*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ExecutablePath}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn></DataGrid.Columns></DataGrid>
-                        <TextBlock Text="{Binding NoCandidatesText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoCandidatesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-                </StackPanel>
+                    <!-- Bounded preview of the next session. -->
+                    <Border Style="{StaticResource FlatPanel}" Margin="0,12,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="14,8,8,6">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinHeight="28" Padding="10,4" Foreground="{StaticResource BrushTextSecondary}"
+                                        helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding RefreshButtonText}" Command="{Binding RefreshCommand}" />
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding SuspendNowTitle}" Style="{StaticResource PanelTitle}" />
+                                <TextBlock Text="{Binding CandidateSummary}" Style="{StaticResource FaintText}" Margin="10,2,8,0" ToolTip="{Binding CandidateHint}" />
+                            </DockPanel>
+                            <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource SafetyNote}" Focusable="False" />
+                            <Grid>
+                                <DataGrid Style="{StaticResource CompactGrid}" MinHeight="90" ItemsSource="{Binding Candidates}" AutomationProperties.Name="{Binding CandidateTitle}"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="{Binding Data.RuleColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding RuleName}" Width="134" FontWeight="SemiBold" />
+                                        <DataGridTextColumn Header="{Binding Data.ProcessColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessName}" Width="162" />
+                                        <DataGridTextColumn Header="{Binding Data.PidColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ProcessId}" Width="76" />
+                                        <DataGridTextColumn Header="{Binding Data.PathColumnHeader, Source={StaticResource VmProxy}}" Binding="{Binding ExecutablePath}" Width="*">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ExecutablePath}" /></Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="{Binding NoCandidatesText}" Style="{StaticResource FaintText}" HorizontalAlignment="Center" Visibility="{Binding NoCandidatesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
 
+                <!-- Right: manual start and automation; locked while a session holds them. -->
+                <Border x:Name="SessionConsolePanel" Grid.Column="2" Style="{StaticResource Panel}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding IsSessionActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <ContentControl Style="{StaticResource LineIcon}" Width="14" Height="14" Content="{StaticResource IconLock}" Foreground="{StaticResource BrushTextSecondary}" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding LockedText}" Style="{StaticResource DimText}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ManualModeTitle}" Style="{StaticResource PanelTitle}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        </StackPanel>
+                        <StackPanel x:Name="ConsoleOptions" DockPanel.Dock="Top">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSessionActive}" Value="True"><Setter Property="Opacity" Value="0.5" /><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <Grid Height="36" ToolTip="{Binding GamePriorityHint}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding GamePriorityLabel}" Style="{StaticResource RowLabel}" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource OptionToggle}" IsChecked="{Binding GamePriorityOverrideEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding GamePriorityLabel}" />
+                            </Grid>
+                            <Grid Height="36" ToolTip="{Binding HideTaskbarHint}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding HideTaskbarLabel}" Style="{StaticResource RowLabel}" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource OptionToggle}" IsChecked="{Binding HideTaskbarDuringSession, Mode=TwoWay}" AutomationProperties.Name="{Binding HideTaskbarLabel}" />
+                            </Grid>
+                            <Grid Height="36" ToolTip="{Binding PowerPlanHint}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding PowerPlanLabel}" Style="{StaticResource RowLabel}" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource OptionToggle}" IsChecked="{Binding PowerPlanOverrideEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding PowerPlanLabel}" />
+                            </Grid>
+                            <Grid Height="36" ToolTip="{Binding WindowsInterfaceHint}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding WindowsInterfaceLabel}" Style="{StaticResource RowLabel}" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource OptionToggle}" IsChecked="{Binding WindowsInterfaceEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding WindowsInterfaceLabel}" />
+                            </Grid>
+                            <Button Style="{StaticResource SecondaryButton}" Background="Transparent" BorderBrush="{StaticResource BrushBorderStrong}" Margin="0,10,0,0"
+                                    helpers:ButtonIcon.Data="{StaticResource IconZap}" Content="{Binding StartButtonText}" Command="{Binding StartManualSessionCommand}" />
+                            <TextBlock Text="{Binding StartNeedsGameText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource BrushWarning}"
+                                       Visibility="{Binding StartNeedsGameVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding WorkflowGuideText}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextMuted}" TextWrapping="Wrap" Margin="0,8,0,10" />
+                            <Border Height="1" Background="{StaticResource BrushBorderSubtle}" />
+                            <Grid Height="38" ToolTip="{Binding AutoGamesSummary}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding AutoModeSwitchLabel}" Style="{StaticResource RowLabel}" FontWeight="SemiBold" ToolTip="{Binding AutoVsManualHint}" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource OptionToggle}" IsChecked="{Binding AutoModeEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding AutoModeSwitchLabel}" />
+                            </Grid>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" MinWidth="36" MinHeight="36" Padding="10,0" Margin="4,0,0,0" Foreground="{StaticResource BrushTextSecondary}"
+                                        helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Command="{Binding ReloadLibraryCommand}"
+                                        ToolTip="{Binding ReloadLibraryButtonText}" AutomationProperties.Name="{Binding ReloadLibraryButtonText}" />
+                                <Grid>
+                                    <TextBox Style="{StaticResource HintTextBox}" Tag="{Binding GameSearchPlaceholder}" Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Background="Transparent" MinHeight="36" Padding="32,7,10,7" AutomationProperties.Name="{Binding GameSearchLabel}" />
+                                    <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconSearch}" Foreground="{StaticResource BrushTextMuted}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+                                </Grid>
+                            </DockPanel>
+                        </StackPanel>
+                        <Grid>
+                            <ListBox x:Name="AutoGamesList" ItemsSource="{Binding GamesView}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                                     MaxHeight="320" MinHeight="96" VerticalAlignment="Top" Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                     AutomationProperties.Name="{Binding AutoGamesLabel}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="28">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <Border Width="22" Height="26" CornerRadius="4" Margin="0,0,10,0" Background="{StaticResource BrushSurfaceInteractive}" helpers:GameArt.CornerRadius="4">
+                                                <Image helpers:GameArt.Item="{Binding Item}" helpers:GameArt.IconInset="3" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" Style="{StaticResource DimText}" ToolTip="{Binding ProcessName}" />
+                                            <CheckBox Grid.Column="2" Style="{StaticResource OptionToggle}" IsChecked="{Binding AutoEnabled, Mode=TwoWay}" Margin="10,0,0,0" AutomationProperties.Name="{Binding DisplayName}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{Binding NoMatchingGamesText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" VerticalAlignment="Top"
+                                       Visibility="{Binding NoMatchingGamesVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </Grid>
+                    </DockPanel>
+                </Border>
             </Grid>
-        </StackPanel>
+        </DockPanel>
     </ScrollViewer>
-
-    <!-- Sticky restore: always visible, disabled with reason outside a session. -->
-    <Border Grid.Row="1" Background="{StaticResource BrushTitlebar}" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0" Padding="16,7">
-        <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource CaptionText}" TextWrapping="Wrap"><Run Text="{Binding SessionStateDisplay, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " /><Run Text="{Binding RestoreFooterHint, Mode=OneWay}" /></TextBlock>
-            <Button Grid.Column="1" Style="{StaticResource SuccessButton}" Content="{Binding StopButtonText}" Command="{Binding StopSessionCommand}" MinWidth="180" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="{Binding StopButtonText}" ToolTip="{Binding RestoreFooterHint}" ToolTipService.ShowOnDisabled="True" />
-        </Grid>
-    </Border>
-    </Grid>
 </UserControl>
