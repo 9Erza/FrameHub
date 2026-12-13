@@ -58,52 +58,35 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
-## Resume here
+## Desktop redesign handoff for Claude Sonnet 5.5 High
 
-The owner approved the redesign plan and authorised merging each stage once review and required checks
-pass, without a manual check per pull request. No release or tag without the owner's approval. Do not
-run FrameHub on the owner's system, touch processes or real user data, or install software.
+Compare the implementation with the approved A+ frames in `C:\FrameHubDesign\FrameHub.pen`
+(Pencil MCP) and the numbered PNGs in `C:\FrameHubDesign\Export`. Design foundations are
+frame `QGDmK` (export 43). Use the actual export filenames when numbers and frame labels differ.
 
-### Desktop redesign status
-
-| Stage | State |
+| Area | Implementation |
 |---|---|
-| Earlier fixes (PRs 89, 91, 98, 102, 106, 107) | Merged |
-| 0–4 | Merged (PRs 108–112) |
-| 5 Library: grid, table, game panel | Merged (PRs 113–115) |
-| 6 CPU core map | Shared map in Library, Processes and Profiles |
-| 7 Dashboard | Merged in PR 116; real DPI, high contrast and Steam artwork remain unverified |
-| 8 Benchmarks | Compare captures on a shared frametime chart; capture and history workspaces updated |
-| 9, 11–12 | Remaining design work |
+| Shell, design system, session bar, Library | PRs 108–115 |
+| Dashboard and shared CPU map | PRs 116–117 |
+| Hardware and Benchmarks | PRs 118–119 |
+| Session, Settings, Logs, onboarding and confirmations | PRs 120–121 |
 
-Dashboard validation compared the idle and active layouts with synthetic data. Comparing a real Steam
-banner and chart together, checking native DPI and measuring overhead remain open.
+The local visual harnesses are `LedgerPrototypeRenders` for the whole shell and
+`OverhaulCScreenshots` for application views in EN/PL, with synthetic fixtures and 96/120/144/192 DPI
+bitmap output. Compare geometry at the corresponding DIP size. Bitmap scaling cannot exercise
+Windows display transitions, actual keyboard focus or screen-reader announcements.
 
-### Remaining stages
+For the independent audit, prioritize the populated Library and CS2 inspectors (exports 02–03,
+09–10, 13–14), Dashboard with Steam art and a completed capture, the benchmark in-progress layout,
+and Companion pairing, device permissions and DNS states in Settings. Compare these with the
+approved fixtures before calling those states visually verified. In particular, the full data wipe
+still uses the inline typed confirmation, and the high-contrast palette uses fixed contrast colors
+when Windows enables the mode.
 
-Numbers are mockup exports. One branch and pull request per stage.
-
-| Stage | Mockups | Notes |
-|---|---|---|
-| 8 Benchmarks | 15–18 | Synthetic comparison verified; live capture and populated layouts at native DPI remain unverified |
-| 9 Session, Processes, Profiles | 04, 06, 07, 19, 20, 39b | Keep the shared map and recovery actions reachable |
-| 10 Hardware | 21, 22 | ON/OFF layouts and collected sensor details implemented; verify native readings on supported hardware |
-| 11 Settings, Logs, wizard, dialogs | 12, 23–36 | One dialog style replacing system message boxes: Cancel focused for irreversible actions, red only for delete, amber for overwrite |
-| 12 Accessibility, DPI, performance | 40–42 | Also compare 09, 10, 13, 14 (Library without covers, empty, CS2 tabs; never compared); remove unused styles, color aliases and `CurrentSubtitle`; user guide, release notes, final summary to the owner |
-
-### Design source and decisions
-
-- Mockups: `C:\FrameHubDesign\FrameHub.pen` (read with the Pencil MCP only); PNG exports, numbered as
-  above, in `C:\FrameHubDesign\Export`. Frame `QGDmK` (export 42) states the design rules. The design
-  system in code is `FrameHub.App/Themes` (`Colors`, `Typography`, `Controls`); there is no separate
-  design document.
-- WPF files Barlow Condensed under `Barlow`: display and metric styles also need
-  `FontStretch="Condensed"`. A margin on a `TabItem` clips its header; space it inside the template.
-- Owners: the session bar holds the chosen game, the session coordinator builds suspend rules,
-  `ProfileService.FindLinked` resolves a game's profile, `GameIconCache` holds all art (32 MB).
-- Offscreen renders: `LedgerPrototypeRenders` writes to `%TEMP%\FrameHub-Shell-Screens`. To show games,
-  seed synthetic library and benchmark data in that test temporarily (it then fails only on the shot
-  count, 40 instead of 20) and restore the file.
+Real Ready/Active/Recovery, actual sensors, Steam art, screen readers and DPI transitions require a
+controlled Windows setup. Use the existing [overhead procedure](DEVELOPMENT.md#overhead-procedure)
+for startup, memory and CPU comparisons. Keep the existing session and benchmark owners and use
+temporary data. No release or tag without owner approval.
 
 ### Testing beside an installed FrameHub
 

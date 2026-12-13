@@ -80,3 +80,7 @@ reviews preserve the Hardware view model score of 9.09.
 
 Benchmark Comparison shares `FrametimeChart` and uses a presentation model for the two reduced
 series. The existing `BenchmarkViewModel.cs` remains at 8.01 in local review.
+
+The session recovery view uses the existing coordinator and tests both active and recovery-only
+state. The settings stage reuses the shared desktop confirmation service. The accessibility stage
+removes unused shell subtitle state and tests compact synthetic EN/PL renders at four bitmap DPIs.

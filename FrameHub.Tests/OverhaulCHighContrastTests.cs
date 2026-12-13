@@ -33,12 +33,16 @@ public sealed class OverhaulCHighContrastTests
                 foreach (string key in new[]
                 {
                     "BrushBackground", "BrushSurface", "BrushTextPrimary",
-                    "BrushBorderDefault", "BrushAccentPrimary", "BrushFocus"
+                    "BrushBorderDefault", "BrushAccentPrimary", "BrushFocus",
+                    "BrushAppBackground", "BrushPrimaryGradient", "BrushSelectedGradient"
                 })
                 {
                     Assert.IsTrue(dictionary.Contains(key), $"HighContrast must override {key}.");
                 }
 
+                Assert.AreEqual(System.Windows.Visibility.Collapsed, dictionary["GameArtworkVisibility"]);
+                Assert.IsInstanceOfType<System.Windows.Media.SolidColorBrush>(dictionary["BrushDashboardArtScrim"]);
+                Assert.IsInstanceOfType<System.Windows.Media.SolidColorBrush>(dictionary["BrushDashboardFallback"]);
                 var background = (System.Windows.Media.SolidColorBrush)dictionary["BrushBackground"]!;
                 Assert.AreEqual(255, background.Color.A, "HC background must be opaque.");
                 Assert.AreEqual(

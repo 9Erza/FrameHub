@@ -45,11 +45,18 @@
                                                                     </MultiDataTrigger.Conditions>
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                 </MultiDataTrigger>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding Visibility, ElementName=GameThumbnail}" Value="Collapsed" />
+                                                                        <Condition Binding="{Binding HasGames}" Value="True" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </MultiDataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                                <Image Source="{Binding GameArt}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <Image x:Name="GameThumbnail" Visibility="{DynamicResource GameArtworkVisibility}" Source="{Binding GameArt}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                             </Grid>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
