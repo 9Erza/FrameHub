@@ -63,7 +63,7 @@
             <TextBlock Grid.Column="3" Text="{Binding CountText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0"/>
         </Grid>
-        <Border Grid.Row="2" Background="{StaticResource BrushSurface}" CornerRadius="10">
+        <Border Grid.Row="2" Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid Margin="12,8">

@@ -31,6 +31,8 @@
 
         <Style x:Key="DashboardCard" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushPanelBorder}" />
+            <Setter Property="BorderThickness" Value="{DynamicResource PanelBorderThickness}" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="16" />
             <Setter Property="Margin" Value="0,0,0,14" />
@@ -76,6 +78,8 @@
                     <Style TargetType="Border">
                         <Setter Property="MinHeight" Value="{DynamicResource DashboardHeroHeight}" />
                         <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource BrushPanelBorder}" />
+                        <Setter Property="BorderThickness" Value="{DynamicResource PanelBorderThickness}" />
                         <Style.Triggers>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
@@ -90,7 +94,7 @@
                     </Style>
                 </Border.Style>
                 <Grid>
-                    <Border Visibility="{DynamicResource GameArtworkVisibility}">
+                    <Border Visibility="{DynamicResource HeroArtVisibility}">
                         <Border.Background>
                             <ImageBrush ImageSource="{Binding Hero.Art}" Stretch="UniformToFill" AlignmentX="Right" />
                         </Border.Background>

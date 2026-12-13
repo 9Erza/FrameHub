@@ -64,7 +64,7 @@
                                     <DataTrigger Binding="{Binding Key}" Value="Hardware"><Setter Property="Data" Value="{StaticResource IconHardware}" /></DataTrigger>
                                     <DataTrigger Binding="{Binding Key}" Value="Logs"><Setter Property="Data" Value="{StaticResource IconLogs}" /></DataTrigger>
                                     <DataTrigger Binding="{Binding Key}" Value="Settings"><Setter Property="Data" Value="{StaticResource IconSettings}" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Stroke" Value="{StaticResource BrushAccentPrimary}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Stroke" Value="{DynamicResource BrushNavSelectedIcon}" /></DataTrigger>
                                     <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="0" /></DataTrigger>
                                 </Style.Triggers>
                             </Style>

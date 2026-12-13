@@ -1028,8 +1028,8 @@
                             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BrushSurfaceInteractive}" />
-                            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource BrushNavSelected}" />
+                            <Setter Property="Foreground" Value="{DynamicResource BrushNavSelectedText}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -1080,6 +1080,8 @@
     </Style>
     <Style x:Key="Panel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushPanelBorder}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource PanelBorderThickness}" />
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="16" />
     </Style>

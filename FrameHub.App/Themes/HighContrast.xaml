@@ -3,7 +3,7 @@
     <!-- FrameHub HighContrast overrides (QA R1 P2): merged LAST, only when
          SystemParameters.HighContrast is true at startup (see App.xaml.cs).
          Same keys as Themes/Colors.xaml, opaque system-style values: black
-         surfaces, white primary text, yellow focus/accent. No transparency,
+         surfaces, white primary text, cyan focus/accent. No transparency,
          no blur, no animation — contrast first. -->
     <Color x:Key="ColorBackground">#000000</Color>
     <Color x:Key="ColorBackgroundAlt">#000000</Color>
@@ -14,7 +14,7 @@
     <Color x:Key="ColorSurfaceRaised">#0A0A0A</Color>
     <Color x:Key="ColorSurfaceInteractive">#1A1A1A</Color>
     <Color x:Key="ColorSurfaceHover">#1A1A1A</Color>
-    <Color x:Key="ColorSurfaceSelected">#3A3000</Color>
+    <Color x:Key="ColorSurfaceSelected">#00363B</Color>
 
     <Color x:Key="ColorBorderSubtle">#FFFFFF</Color>
     <Color x:Key="ColorBorderDefault">#FFFFFF</Color>
@@ -25,9 +25,9 @@
     <Color x:Key="ColorTextMuted">#E8E8E8</Color>
     <Color x:Key="ColorTextDisabled">#A6A6A6</Color>
 
-    <Color x:Key="ColorAccentPrimary">#FFFF00</Color>
-    <Color x:Key="ColorAccentSecondary">#FFFF00</Color>
-    <Color x:Key="ColorAccentSoft">#3A3000</Color>
+    <Color x:Key="ColorAccentPrimary">#1AEBFF</Color>
+    <Color x:Key="ColorAccentSecondary">#1AEBFF</Color>
+    <Color x:Key="ColorAccentSoft">#00363B</Color>
     <Color x:Key="ColorAccentInk">#000000</Color>
 
     <Color x:Key="ColorSuccess">#00FF7F</Color>
@@ -44,7 +44,12 @@
     <SolidColorBrush x:Key="BrushSidebar" Color="{StaticResource ColorSidebar}" />
     <SolidColorBrush x:Key="BrushTitlebar" Color="{StaticResource ColorTitlebar}" />
     <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
-    <Visibility x:Key="GameArtworkVisibility">Collapsed</Visibility>
+    <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
+    <Visibility x:Key="HeroArtVisibility">Collapsed</Visibility>
+    <Thickness x:Key="PanelBorderThickness">1</Thickness>
+    <SolidColorBrush x:Key="BrushNavSelected" Color="{StaticResource ColorAccentPrimary}" />
+    <SolidColorBrush x:Key="BrushNavSelectedText" Color="{StaticResource ColorAccentInk}" />
+    <SolidColorBrush x:Key="BrushNavSelectedIcon" Color="{StaticResource ColorAccentInk}" />
     <Visibility x:Key="ThreadCheckVisibility">Visible</Visibility>
     <SolidColorBrush x:Key="BrushDashboardArtScrim" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushDashboardFallback" Color="{StaticResource ColorSurface}" />

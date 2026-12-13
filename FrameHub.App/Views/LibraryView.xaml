@@ -504,7 +504,7 @@
                             </DockPanel>
                         </Border>
                     </DockPanel>
-                    <Border Background="{StaticResource BrushSurface}" CornerRadius="10">
+                    <Border Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -549,7 +549,7 @@
             </Grid>
 
             <!-- Game inspector: identity and actions stay put, each tab scrolls on its own. -->
-            <Border x:Name="LibraryInspectorPanel" Grid.Column="2" CornerRadius="8" Padding="16" Background="{StaticResource BrushSurface}"
+            <Border x:Name="LibraryInspectorPanel" Grid.Column="2" CornerRadius="8" Padding="16" Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}"
                     Visibility="{Binding ShowSelectedDetail, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
@@ -700,7 +700,7 @@
                                 <TextBlock Text="{Binding Cs2SafetyNote}" Style="{StaticResource FaintText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </DockPanel>
 
-                            <Border Background="{StaticResource BrushSurface}" CornerRadius="10" Margin="0,12,0,0">
+                            <Border Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10" Margin="0,12,0,0">
                                 <DockPanel IsEnabled="{Binding CanEditCs2Config}">
                                     <Border DockPanel.Dock="Top" Padding="14,12,14,8" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
                                         <Grid>
@@ -776,7 +776,7 @@
                                     </Border>
                                 </DockPanel>
 
-                                <Border Grid.Column="2" Background="{StaticResource BrushSurface}" CornerRadius="10" IsEnabled="{Binding CanEditCs2Config}">
+                                <Border Grid.Column="2" Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10" IsEnabled="{Binding CanEditCs2Config}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="16,14">
                                             <TextBlock Text="{Binding QuickInsertsTitle}" Style="{StaticResource PanelTitle}" Margin="0,0,0,10" />

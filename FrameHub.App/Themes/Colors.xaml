@@ -90,6 +90,12 @@
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
     <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
+    <!-- High contrast keeps game thumbnails but drops the artwork behind the hero text. -->
+    <Visibility x:Key="HeroArtVisibility">Visible</Visibility>
+    <Thickness x:Key="PanelBorderThickness">0</Thickness>
+    <SolidColorBrush x:Key="BrushNavSelected" Color="{StaticResource ColorSurfaceInteractive}" />
+    <SolidColorBrush x:Key="BrushNavSelectedText" Color="{StaticResource ColorTextPrimary}" />
+    <SolidColorBrush x:Key="BrushNavSelectedIcon" Color="{StaticResource ColorAccentPrimary}" />
     <!-- The fill alone marks a selected thread; high contrast adds a check mark. -->
     <Visibility x:Key="ThreadCheckVisibility">Collapsed</Visibility>
     <LinearGradientBrush x:Key="BrushDashboardArtScrim" StartPoint="0,0" EndPoint="1,0">
