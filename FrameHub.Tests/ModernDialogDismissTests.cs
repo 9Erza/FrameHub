@@ -20,7 +20,8 @@ public sealed class ModernDialogDismissTests
         {
             Action<Window> original = ModernDialogService.ShowModal;
             ModernDialogService.ShowModal = dialog => cancelButtons.Add(
-                string.Join(",", Buttons(dialog).Where(button => button.IsCancel).Select(button => (string)button.Content)));
+                // The close cross has an icon instead of text.
+                string.Join(",", Buttons(dialog).Where(button => button.IsCancel).Select(button => button.Content as string ?? "×")));
             try
             {
                 ModernDialogService.ShowInfo(null, "Title", "Message");

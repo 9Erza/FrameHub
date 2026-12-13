@@ -67,7 +67,7 @@ public partial class SettingsView : WpfUserControl
     {
         if (DataContext is not SettingsViewModel viewModel) return;
         Window? owner = Window.GetWindow(this);
-        if (ModernDialogService.ShowWarningConfirm(
+        if (ModernDialogService.ShowRestoreConfirm(
             owner,
             new ConfirmationDialogText(
                 viewModel.ResetConfirmTitle,
@@ -93,7 +93,7 @@ public partial class SettingsView : WpfUserControl
         {
             viewModel.FactoryResetConfirmationText = value;
             return viewModel.FactoryResetCommand.CanExecute(null);
-        });
+        }, "RESET");
 
         try
         {

@@ -17,10 +17,10 @@ public partial class UpdateAvailableDialog : Window
         Title = localization.T("Update.Dialog.Title");
         DialogTitleText.Text = localization.T("Update.Dialog.Title");
         DialogHeadingText.Text = localization.T("Update.Dialog.Heading");
-        LatestVersionText.Text = $"v{latestVersion.TrimStart('v', 'V')}";
-        CurrentVersionText.Text = string.Format(localization.T("Update.Dialog.CurrentVersion"), new AppInfo().Version);
+        CurrentVersionText.Text = string.Format(localization.T("Update.Dialog.Versions"), latestVersion.TrimStart('v', 'V'), new AppInfo().Version);
         OpenReleaseButton.Content = localization.T("Update.Dialog.OpenRelease");
         LaterButton.Content = localization.T("Update.Dialog.Later");
+        System.Windows.Automation.AutomationProperties.SetName(CloseButton, localization.T("Update.Dialog.Later"));
     }
 
     /// <summary>

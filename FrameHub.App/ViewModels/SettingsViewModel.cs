@@ -956,13 +956,12 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             return prompt(deviceName);
         }
 
-        return ModernDialogService.ShowWarningConfirm(
+        return ModernDialogService.ShowConfirm(
             System.Windows.Application.Current?.MainWindow,
-            new ConfirmationDialogText(
-                _localization.T("Settings.CompanionRevokeConfirmTitle"),
-                string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
-                _localization.T("Settings.CompanionRevoke"),
-                _localization.T("Dialog.Cancel")));
+            _localization.T("Settings.CompanionRevokeConfirmTitle"),
+            string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
+            _localization.T("Settings.CompanionRevokeConfirm"),
+            _localization.T("Dialog.Cancel"));
     }
 
     /// <summary>

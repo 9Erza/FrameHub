@@ -18,7 +18,8 @@ internal sealed class SessionCloseDialogs(Window owner, ShellViewModel shell, Ac
                 Text("Shell.Close.RestoreFailed.Title"),
                 string.Format(Text("Shell.Close.RestoreFailed.Exit"), failure.ErrorCode),
                 Text("Shell.Close.RestoreFailed.ExitAnyway"),
-                Text("Dialog.Cancel")));
+                Text("Dialog.Cancel"),
+                "IconPower"));
         if (!exit) shell.NavigateTo("Session");
         return exit;
     }

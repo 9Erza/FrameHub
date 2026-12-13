@@ -114,9 +114,9 @@ public sealed class UpdateNotificationPresentationTests
         if (repoRoot == null) Assert.Inconclusive("Repository source root was not discoverable from the test assembly location.");
 
         string xaml = File.ReadAllText(Path.Combine(repoRoot!, "FrameHub.App", "Views", "UpdateAvailableDialog.xaml"));
-        StringAssert.Contains(xaml, "FrameHubLogo.png", "Update dialog must reuse the official FrameHub logo asset.");
-        StringAssert.Contains(xaml, "PrimaryButton", "Update dialog must reuse the FrameHub primary button style.");
-        StringAssert.Contains(xaml, "SecondaryButton", "Update dialog must reuse the FrameHub secondary button style.");
+        StringAssert.Contains(xaml, "ContrastButton", "Update dialog must reuse the FrameHub main action style.");
+        StringAssert.Contains(xaml, "GhostButton", "Update dialog must reuse the FrameHub quiet button style.");
+        StringAssert.Contains(xaml, "IconClose", "Update dialog must offer the same close cross as the other dialogs.");
         StringAssert.Contains(xaml, "CenterOwner", "Update dialog must center on its owner window.");
         StringAssert.Contains(xaml, "IsDefault=\"True\"", "Open release page must be the default (Enter) action.");
         StringAssert.Contains(xaml, "IsCancel=\"True\"", "Later must be the cancel (Escape) action.");
@@ -182,7 +182,7 @@ public sealed class UpdateNotificationPresentationTests
     [TestMethod]
     public void UpdateDialogLocalization_HasEnglishAndPolishParity()
     {
-        string[] keys = ["Update.Dialog.Title", "Update.Dialog.Heading", "Update.Dialog.CurrentVersion", "Update.Dialog.OpenRelease", "Update.Dialog.Later"];
+        string[] keys = ["Update.Dialog.Title", "Update.Dialog.Heading", "Update.Dialog.Versions", "Update.Dialog.OpenRelease", "Update.Dialog.Later"];
         foreach (string key in keys)
         {
             Assert.IsTrue(LocalizationService.EnglishKeys.Contains(key), $"Missing English key {key}");
