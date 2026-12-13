@@ -45,7 +45,23 @@
 - Panel główny ma nowy układ wokół wybranej gry: baner ze Steama, profil CPU i to, co wstrzyma
   uruchomienie, szybki przełącznik gier, ostatni benchmark z wykresem czasu klatki, obciążenie CPU i
   ostatnia aktywność. Podczas sesji pokazuje, ile procesów wstrzymuje każda reguła.
-- Wykresy czasu klatki mają skalę w milisekundach.
+- Wykresy czasu klatki mają skalę w milisekundach, a porównanie rysuje oba pomiary na jednym
+  wykresie.
+- Biblioteka, Procesy i Profile korzystają z jednej mapy rdzeni CPU. W Procesach lista i panel
+  szczegółów są obok siebie od szerokości 1100 px.
+- Monitor sprzętu pokazuje każdy procesor i kartę graficzną z nazwy, z obciążeniem, zegarem, mocą i
+  temperaturami, a temperatury rdzeni numeruje według rdzeni.
+- Kreator, stany paska sesji i wszystkie potwierdzenia mają nowy układ. Usunięcie wszystkich danych
+  wymaga wpisania `RESET` w osobnym oknie.
+- Nieudane uruchomienie, niedostępny lub przerwany benchmark, kilka kopii gry, sprzeczne profile,
+  niepełne przywrócenie i uszkodzona lista sparowanych urządzeń są pokazywane jako komunikaty z
+  następnym krokiem.
+- Dziennik ma panel szczegółów. Ustawienia pozwalają wybrać poziom logów i serwery DNS do porównania,
+  pokazują sparowane urządzenia z uprawnieniami i mają przycisk „O programie”.
+- Zakładka grafiki CS2 przełącza konta Steam; edytor autoexec numeruje wiersze, oznacza niezapisane
+  zmiany i ma skalę radaru.
+- Wysoki kontrast ma własny projekt: cyjanowy akcent, wypełnioną wybraną pozycję menu i obramowane
+  panele.
 
 ## [1.1.1] — 2026-11-22
 

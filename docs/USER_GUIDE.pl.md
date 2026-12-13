@@ -16,13 +16,13 @@ Program jedynie sprawdza dostępność nowej wersji i kieruje na GitHub — nie 
 
 ## Pierwsze uruchomienie (v1.1.1)
 
-Przy świeżej instalacji (lub po pełnym wyczyszczeniu danych) FrameHub pokazuje sześciokrokowy kreator: powitanie/język, monitor sprzętu, Companion, Live FPS, start z Windows i podsumowanie. Moduły opcjonalne są domyślnie WYŁĄCZONE (lekki ślad); bazowe sterowanie procesami/CPU, profile i monitor profili są zawsze włączone i nie ma ich tu do przełączenia. Kreator pracuje na szkicu zapisywanym dopiero przy Zakończ/Pomiń, więc jego zamknięcie nie uszkodzi ustawień; przerwane pierwsze uruchomienie wznawia kreatora przy kolejnym starcie.
+Przy świeżej instalacji (lub po pełnym wyczyszczeniu danych) FrameHub pokazuje trzykrokowy kreator: powitanie i język, funkcje opcjonalne (monitor sprzętu, Companion, Live FPS, start z Windows) i podsumowanie. Moduły opcjonalne są domyślnie WYŁĄCZONE (lekki ślad); bazowe sterowanie procesami/CPU, profile i monitor profili są zawsze włączone i nie ma ich tu do przełączenia. Kreator pracuje na szkicu zapisywanym dopiero przy Zakończ/Pomiń, więc jego zamknięcie nie uszkodzi ustawień; przerwane pierwsze uruchomienie wznawia kreatora przy kolejnym starcie.
 
 Aktualizacje nigdy nie pokazują kreatora. Możesz go otworzyć w każdej chwili z **Ustawienia → Dane aplikacji i reset → Kreator pierwszego uruchomienia**. Obsługa klawiatury jest przewidywalna: fokus startuje na widocznej akcji, Enter aktywuje Zakończ na podsumowaniu, Esc aktywuje Pomiń. Wyłączenie Companion w kreatorze wyłącza też Live FPS, bo Live FPS wymaga Companion.
 
 ---
 
-Po pierwszym uruchomieniu przeskanuj **Bibliotekę**. Dodaj folder lub plik EXE ręcznie, jeśli launcher nie wykrył gry. Zapis profilu utrwala regułę; **Optymalizuj/Zastosuj** próbuje zmienić pasujące, uruchomione procesy. Możesz także użyć funkcji **Szybki start** na Panelu głównym, aby uruchomić grę i zastosować Optymalizację sesji jednym kliknięciem.
+Po pierwszym uruchomieniu przeskanuj **Bibliotekę**. Dodaj folder lub plik EXE ręcznie, jeśli launcher nie wykrył gry. Zapis profilu utrwala regułę; **Optymalizuj/Zastosuj** próbuje zmienić pasujące, uruchomione procesy. Pasek sesji pod każdym widokiem pokazuje wybraną grę i ma jedną akcję: **Uruchom i optymalizuj**, a w trakcie sesji **Przywróć**.
 
 W **Optymalizacji sesji** wybierasz procesy w tle do wstrzymania, sprawdzasz podgląd i uruchamiasz sesję ręcznie albo automatycznie. FrameHub zapisuje wstrzymane procesy i wznawia je bezpiecznie przy zakończeniu lub odzyskiwaniu — nie kończy ich działania. Zamknięcie lub ponowne uruchomienie FrameHub najpierw przywraca aktywną sesję; zminimalizowanie do zasobnika jej nie kończy. Jeśli przywracanie się nie powiedzie, FrameHub nie uruchamia się ponownie, przed zamknięciem pyta o zgodę i zachowuje dziennik odzyskiwania. Jeśli FrameHub został zamknięty nieprawidłowo, nie wie, czy proces jest nadal wstrzymany, i prosi o ręczne zamknięcie wskazanych procesów.
 
@@ -36,9 +36,9 @@ Gdy istnieje jeden prawidłowy folder Steam userdata CS2, FrameHub wybiera go au
 
 ## Ekrany
 
-- **Panel główny:** główna akcja, karty stanu (monitor, sesja, benchmarki, Biblioteka), najbardziej
-  obciążające procesy i ostatnia aktywność.
-- **Biblioteka:** skanowanie, filtrowanie, ustawienia CPU gry i konfiguracja CS2.
+- **Panel główny:** wybrana gra i to, co wstrzyma jej uruchomienie, przełącznik gier, stan profili i
+  silnika benchmarków, ostatni benchmark, obciążenie CPU i ostatnia aktywność.
+- **Biblioteka:** okładki albo tabela, filtry, ustawienia CPU gry i konfiguracja CS2.
 - **Sesja:** konfiguracja → podgląd → start → przywrócenie; „Przywróć” jest zawsze dostępne.
 - **Benchmarki:** ekran podaje konkretną przyczynę, gdy pomiar jest niemożliwy; historia i porównanie
   z eksportem CSV/Markdown.
@@ -46,7 +46,7 @@ Gdy istnieje jeden prawidłowy folder Steam userdata CS2, FrameHub wybiera go au
   pomijane.
 - **Monitor sprzętu:** wyłączony, włączony albo niedostępny; czujniki działają tylko po włączeniu i
   gdy są potrzebne.
-- **Dziennik:** filtr ważności i wyszukiwanie.
+- **Dziennik:** filtr ważności, wyszukiwanie i szczegóły wybranego wpisu.
 - **Ustawienia → Companion i sieć:** także diagnostyka DNS tylko do odczytu — niczego nie zmienia.
 - **Ustawienia → Dane aplikacji i reset:** przywrócenie ustawień domyślnych (biblioteka, profile,
   benchmarki i sparowane urządzenia zostają) albo pełne usunięcie danych po wpisaniu `RESET`.
@@ -91,7 +91,8 @@ Po włączeniu **Ustawienia > Sprawdzaj aktualizacje przy starcie** FrameHub spr
 5. Rozpocznij test, wróć do gry i odtwórz zamierzoną scenę lub obciążenie.
 6. Sprawdź średnie FPS, 1% Low, 0,1% Low, P95/P99 czasu klatki, metadane środowiska (system, CPU, GPU, RAM, ekran), ostrzeżenia jakości i wykres czasu klatek.
 7. Powtórz pomiar przy tych samych ustawieniach gry, scenie i warunkach systemowych.
-8. W zakładce **Porównanie** wybierz dwie ukończone sesje tej samej gry.
+8. W zakładce **Porównanie** wybierz dwie ukończone sesje tej samej gry. Czasy klatek są na wspólnym
+   wykresie; każda linia kończy się wraz ze swoim nagraniem.
 
 Globalny skrót benchmarku jest domyślnie nieprzypisany i wyłączony. Skonfiguruj go w sekcji **Ustawienia > Skrót benchmarku**: wybierz **Zmień / nagraj skrót**, a następnie naciśnij obsługiwaną kombinację z modyfikatorem (albo F8–F12). Ten sam skrót rozpoczyna i zatrzymuje pomiar, gdy FrameHub ma fokus, jest zminimalizowany, działa w zasobniku albo gdy fokus ma gra. Start skrótem jest natychmiastowy; zwykły przycisk nadal używa ustawionego odliczania, którego skrót nie zmienia. FrameHub korzysta z interfejsu Windows `RegisterHotKey` i nie instaluje haka klawiatury.
 
