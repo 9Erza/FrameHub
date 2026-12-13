@@ -37,7 +37,7 @@
 
             <Border Grid.Row="1" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="24,16,24,0">
                 <StackPanel>
-                    <TextBlock x:Name="LatestVersionText" FontFamily="{StaticResource FontDisplay}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrushAccentPrimary}" />
+                    <TextBlock x:Name="LatestVersionText" FontFamily="{StaticResource FrameHubDisplayFontFamily}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrushAccentPrimary}" />
                     <TextBlock x:Name="CurrentVersionText" Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>

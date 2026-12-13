@@ -76,4 +76,5 @@
     <SolidColorBrush x:Key="BrushSupportSoft" Color="{StaticResource ColorSupportSoft}" />
     <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
     <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
+    <SolidColorBrush x:Key="BrushPanelBorder" Color="{StaticResource ColorBorderDefault}" />
 </ResourceDictionary>

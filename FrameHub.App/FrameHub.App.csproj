@@ -9,6 +9,7 @@
     <Resource Include="Assets\FrameHub.ico" />
     <Resource Include="Assets\FrameHubLogo.png" />
     <Resource Include="Assets\BuyMeACoffee.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 
   <PropertyGroup>

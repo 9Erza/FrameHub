@@ -15,3 +15,13 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Upstream source and licensing: <https://github.com/GameTechDev/PresentMon>.
+
+## Barlow and Barlow Condensed
+
+FrameHub embeds unmodified static TrueType files of the Barlow and Barlow Condensed typefaces, taken from
+the Google Fonts repository.
+
+Copyright 2017 The Barlow Project Authors (<https://github.com/jpt/barlow>)
+
+Both are licensed under the SIL Open Font License, Version 1.1. The full license text is installed with
+FrameHub as `licenses/Barlow-OFL.txt`.

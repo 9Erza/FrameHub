@@ -24,6 +24,8 @@
 
 ### Changed
 
+- New look, part of the desktop redesign: graphite surfaces with one ember accent, the bundled
+  Barlow typeface and consistent controls. No text is smaller than 12 px.
 - Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.

@@ -65,7 +65,9 @@ public sealed class BenchmarkShellAndLocalizationTests
         Assert.AreEqual(BindingMode.OneWay, progressMode);
         Assert.AreEqual(BindingMode.OneWay, diagnosticsMode);
         Assert.IsNotNull(activeFontSources);
-        Assert.IsTrue(activeFontSources.All(source => source == "Segoe UI"), "All active FrameHub typography resources must use Segoe UI.");
+        Assert.IsTrue(activeFontSources.All(source => source.Contains("/Assets/Fonts/#Barlow", StringComparison.Ordinal)
+            && source.EndsWith(", Segoe UI", StringComparison.Ordinal)),
+            "All active FrameHub typography resources must use the bundled family with the Segoe UI fallback.");
     }
 
     private static bool EnsureApplication()
@@ -90,16 +92,13 @@ public sealed class BenchmarkShellAndLocalizationTests
     {
         string[] fontResourceKeys =
         [
-            "FrameHubFontFamily", "FrameHubFontSemiBold", "FrameHubFontBold", "FrameHubFontExtraBold",
-            "FrameHubDisplayFontFamily", "FrameHubMetricFontFamily"
+            "FrameHubFontFamily", "FrameHubDisplayFontFamily", "FrameHubMetricFontFamily"
         ];
         return fontResourceKeys
             .Select(key =>
             {
                 object? res = Application.Current?.Dispatcher.Invoke(() => Application.Current.TryFindResource(key))
-                    ?? view.TryFindResource(key)
-                    ?? view.TryFindResource("FontMetric")
-                    ?? view.TryFindResource("FrameHubFontFamily");
+                    ?? view.TryFindResource(key);
                 return (res as System.Windows.Media.FontFamily
                     ?? throw new InvalidOperationException($"Missing font resource: {key}")).Source;
             })

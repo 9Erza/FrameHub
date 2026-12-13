@@ -58,6 +58,7 @@ Name: "presentmon"; Description: "Intel PresentMon 2.5.1 — monitoring FPS i be
 Source: "..\artifacts\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\docs\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\licenses\PresentMon-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\licenses\Barlow-OFL.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#PresentMonMsiPath}"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Icons]
