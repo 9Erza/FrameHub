@@ -36,7 +36,8 @@ FrameHub is an operating tool: the current task, real system state and recovery 
 other product's branding, and show an unavailable measurement as a state, never as a made-up value.
 
 - `FrameHub.App/Themes/Colors.xaml` and `Typography.xaml` are authoritative for values; shared styles
-  are in `Themes/Controls.xaml`, high contrast in `HighContrast.xaml`. Segoe UI for text, Consolas for
+  are in `Themes/Controls.xaml`, high contrast in `HighContrast.xaml`. Barlow for text and Barlow
+  Condensed for view titles and large figures (bundled in `FrameHub.App/Assets/Fonts`), Consolas for
   data and logs, existing spacing tokens.
 - Tables keep a finite scrolling viewport and column minimums; lists stay virtualized.
 - Keep focus distinct from selection, pair color with text for state, no decorative motion or blur.

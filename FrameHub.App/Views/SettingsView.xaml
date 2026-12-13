@@ -351,7 +351,7 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextWrapping="Wrap"><Run Text="{Binding Status}" /><Run Text=" · " /><Run Text="{Binding Source}" /></TextBlock>
-                                            <TextBlock Text="{Binding DnsServers}" Style="{StaticResource CaptionText}" FontFamily="{StaticResource FontMono}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding DnsServers}" Style="{StaticResource CaptionText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -368,7 +368,7 @@
                                     <Border Style="{StaticResource InlineRow}" Padding="10" Margin="0,0,0,6">
                                         <StackPanel>
                                             <TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}" />
-                                            <TextBlock Text="{Binding Servers}" Style="{StaticResource CaptionText}" FontFamily="{StaticResource FontMono}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding Servers}" Style="{StaticResource CaptionText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                             <TextBlock Text="{Binding DohTemplate}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </Border>

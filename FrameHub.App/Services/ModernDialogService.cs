@@ -156,7 +156,7 @@ public static class ModernDialogService
         AllowsTransparency = true,
         Background = MediaBrushes.Transparent,
         ShowInTaskbar = false,
-        FontFamily = new MediaFontFamily("Segoe UI"),
+        FontFamily = WpfApplication.Current?.TryFindResource("FrameHubFontFamily") as MediaFontFamily ?? new MediaFontFamily("Segoe UI"),
         SnapsToDevicePixels = true,
         UseLayoutRounding = true
     };
