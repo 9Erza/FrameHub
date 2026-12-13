@@ -45,21 +45,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
     /// <summary>
-    /// Primary tasks stay visible; specialist destinations are grouped under Advanced.
-    /// These projections reuse the same item instances and navigation ownership.
+    /// Everyday tasks, then tools, with Settings pinned under them. These projections reuse the
+    /// same item instances and navigation ownership.
     /// </summary>
     public IEnumerable<NavigationItemViewModel> SidebarPrimaryItems => ItemsFor("Dashboard", "Library", "Session", "Benchmarks");
-    public IEnumerable<NavigationItemViewModel> SidebarAdvancedItems => ItemsFor("Processes", "Profiles", "Hardware", "Logs", "Settings");
+    public IEnumerable<NavigationItemViewModel> SidebarToolItems => ItemsFor("Processes", "Profiles", "Hardware", "Logs");
+    public IEnumerable<NavigationItemViewModel> SidebarSettingsItems => ItemsFor("Settings");
     public string SidebarPrimaryTitle => _localization.T("Nav.Group.Primary");
-    public string SidebarAdvancedTitle => _localization.T("Nav.Group.Advanced");
-    public string NavMenuTooltip => _localization.T("Shell.Nav.Menu");
-
-    private bool _isSidebarAdvancedExpanded;
-    public bool IsSidebarAdvancedExpanded
-    {
-        get => _isSidebarAdvancedExpanded;
-        set => SetProperty(ref _isSidebarAdvancedExpanded, value);
-    }
+    public string SidebarToolsTitle => _localization.T("Nav.Group.Tools");
 
     private IEnumerable<NavigationItemViewModel> ItemsFor(params string[] keys)
     {
@@ -71,17 +64,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private bool _isRailMenuOpen;
-    /// <summary>
-    /// Rail-mode overlay with full navigation names (below 1100 DIP client width).
-    /// </summary>
-    public bool IsRailMenuOpen
-    {
-        get => _isRailMenuOpen;
-        set => SetProperty(ref _isRailMenuOpen, value);
-    }
-    public ICommand ToggleRailMenuCommand { get; }
-    public ICommand NavigateFromRailCommand { get; }
     public string CurrentKey => _currentKey;
     public ICommand NavigateCommand { get; }
     public ICommand OpenRepositoryCommand { get; }
@@ -129,6 +111,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     public string TrayRestartText => _localization.T("Tray.Restart");
     public string TrayExitText => _localization.T("Tray.Exit");
     public string ProjectVersionLabel => $"FrameHub {AppVersion}";
+    public string AboutEntryText => $"{ProjectVersionLabel} · {_localization.T("Shell.About.Short")}";
 
     public object CurrentViewModel
     {
@@ -186,12 +169,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         };
 
         NavigateCommand = new RelayCommand(parameter => Navigate(parameter?.ToString() ?? "Dashboard"));
-        ToggleRailMenuCommand = new RelayCommand(_ => IsRailMenuOpen = !IsRailMenuOpen);
-        NavigateFromRailCommand = new RelayCommand(parameter =>
-        {
-            IsRailMenuOpen = false;
-            Navigate(parameter?.ToString() ?? "Dashboard");
-        });
         OpenRepositoryCommand = new RelayCommand(_ => OpenExternalLink(FrameHubExternalLink.Repository));
         OpenAuthorCommand = new RelayCommand(_ => OpenExternalLink(FrameHubExternalLink.Author));
         OpenWebsiteCommand = new RelayCommand(_ => OpenExternalLink(FrameHubExternalLink.Website));
@@ -217,11 +194,11 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     private static ObservableCollection<NavigationItemViewModel> CreateNavigationItems(LocalizationService localization) => new()
     {
         new(localization) { Key = "Dashboard", TitleKey = "Nav.Dashboard", Icon = "\uE80F" },
-        new(localization) { Key = "Library", TitleKey = "Nav.Library", Icon = "\uE7FC" },
-        new(localization) { Key = "Session", TitleKey = "Nav.Session", Icon = "\uEC4A" },
+        new(localization) { Key = "Library", TitleKey = "Nav.Library", Icon = "\uE8F1" },
+        new(localization) { Key = "Session", TitleKey = "Nav.Session", Icon = "\uE945" },
         new(localization) { Key = "Benchmarks", TitleKey = "Nav.Benchmarks", Icon = "\uE9D2" },
         new(localization) { Key = "Processes", TitleKey = "Nav.CoreControl", Icon = "\uE950" },
-        new(localization) { Key = "Profiles", TitleKey = "Nav.ProfilesRules", Icon = "\uE734" },
+        new(localization) { Key = "Profiles", TitleKey = "Nav.ProfilesRules", Icon = "\uE9E9" },
         new(localization) { Key = "Hardware", TitleKey = "Nav.Hardware", Icon = "\uE9D9" },
         new(localization) { Key = "Logs", TitleKey = "Nav.Logs", Icon = "\uE8A5" },
         new(localization) { Key = "Settings", TitleKey = "Nav.Settings", Icon = "\uE713" }
@@ -253,8 +230,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void ShowAbout()
     {
-        // Rail-mode links live in the drawer overlay: activating one dismisses it like navigation does.
-        IsRailMenuOpen = false;
         AboutRequested?.Invoke(_localization.T("Shell.About.Title"));
     }
 
@@ -342,8 +317,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(MaximizeRestoreTooltip));
         OnPropertyChanged(nameof(CloseTooltip));
         OnPropertyChanged(nameof(SidebarPrimaryTitle));
-        OnPropertyChanged(nameof(SidebarAdvancedTitle));
-        OnPropertyChanged(nameof(NavMenuTooltip));
+        OnPropertyChanged(nameof(SidebarToolsTitle));
+        OnPropertyChanged(nameof(AboutEntryText));
         OnPropertyChanged(nameof(RepositoryTooltip));
         OnPropertyChanged(nameof(AuthorTooltip));
         OnPropertyChanged(nameof(AuthorLabel));
@@ -362,8 +337,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void OpenExternalLink(FrameHubExternalLink link)
     {
-        // Rail-mode links live in the drawer overlay: activating one dismisses it like navigation does.
-        IsRailMenuOpen = false;
         if (!ExternalLinkService.TryOpen(link))
         {
             _runtime.AddActivity(_localization.T("Footer.OpenFailed"), "Warn");
@@ -378,11 +351,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         {
             key = "Dashboard";
             viewModel = _dashboardViewModel;
-        }
-
-        if (IsSidebarAdvancedKey(key))
-        {
-            IsSidebarAdvancedExpanded = true;
         }
 
         ApplyPageLifecycle(_currentKey, key);
@@ -436,13 +404,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         LogsViewModel page => (page.Title, page.Subtitle),
         _ => (key, string.Empty)
     };
-
-    private static bool IsSidebarAdvancedKey(string key) =>
-        key.Equals("Processes", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("Profiles", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("Hardware", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("Logs", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("Settings", StringComparison.OrdinalIgnoreCase);
 
     public void Dispose()
     {

@@ -328,7 +328,7 @@ public static class ModernDialogService
                 Margin = new WpfThickness(0, 0, 8, 0),
                 Cursor = WpfCursor.Hand,
             };
-            button.SetResourceReference(WpfControl.StyleProperty, "FooterLinkButton");
+            button.SetResourceReference(WpfControl.StyleProperty, "QuietButton");
             button.Click += (_, _) => RunAndClose(dialog, link.Open);
             row.Children.Add(button);
         }

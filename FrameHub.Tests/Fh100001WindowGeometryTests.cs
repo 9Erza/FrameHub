@@ -132,7 +132,7 @@ public sealed class Fh100001WindowGeometryTests
             "Opaque window must be preserved (no transparency-driven geometry shift).");
         StringAssert.Contains(xaml, "ResizeMode=\"CanResize\"",
             "User resize must stay enabled.");
-        StringAssert.Contains(xaml, "BorderThickness=\"1\"",
+        StringAssert.Contains(ReadMainWindowCodeBehind(), "WindowFrame.BorderThickness = new Thickness(1);",
             "Visible 1-DIP root border must stay exactly 1 (no magic-margin compensation).");
     }
 

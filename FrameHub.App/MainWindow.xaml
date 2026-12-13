@@ -17,38 +17,53 @@
         SnapsToDevicePixels="False"
         TextOptions.TextFormattingMode="Display">
     <Window.Resources>
-        <!-- Ember Ledger sidebar item: distinct 20px icon + full name; rail shows icon only. -->
-        <DataTemplate x:Key="LedgerNavItemTemplate">
-            <RadioButton Style="{StaticResource LedgerNavItem}" GroupName="LedgerNav"
+        <!-- Navigation item: icon + name + count; the collapsed rail shows the icon, the name stays in
+             the tooltip and the automation name. -->
+        <DataTemplate x:Key="NavItemTemplate">
+            <RadioButton GroupName="MainNav"
                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                          CommandParameter="{Binding Key}"
                          Opacity="{Binding ItemOpacity}"
                          ToolTip="{Binding Title}"
                          AutomationProperties.Name="{Binding Title}">
+                <RadioButton.Style>
+                    <Style TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="34" />
+                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </RadioButton.Style>
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,12,0" /><Style.Triggers><DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="0" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-                    <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                <Setter Property="Margin" Value="0,0,12,0" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Foreground" Value="{StaticResource BrushAccentPrimary}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="0" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                    <Border Grid.Column="2" Margin="12,0,0,0"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource BadgeBorder}"><Setter Property="Visibility" Value="{Binding EffectiveBadgeVisibility}" /><Style.Triggers><DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding EffectiveBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushTextSecondary}" /></Border>
-                </Grid>
-            </RadioButton>
-        </DataTemplate>
-        <!-- Rail overlay item: full names, separate radio group, closes the drawer on activation. -->
-        <DataTemplate x:Key="LedgerRailItemTemplate">
-            <RadioButton Style="{StaticResource LedgerNavItem}" GroupName="LedgerRailNav"
-                         IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                         Command="{Binding DataContext.NavigateFromRailCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                         CommandParameter="{Binding Key}"
-                         Opacity="{Binding ItemOpacity}"
-                         ToolTip="{Binding Title}"
-                         AutomationProperties.Name="{Binding Title}">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,12,0" />
-                    <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <Border Grid.Column="2" Style="{StaticResource BadgeBorder}" Visibility="{Binding EffectiveBadgeVisibility}" Margin="12,0,0,0"><TextBlock Text="{Binding EffectiveBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushTextSecondary}" /></Border>
+                    <TextBlock Grid.Column="2" Text="{Binding EffectiveBadge}" FontSize="13" Foreground="{StaticResource BrushTextMuted}" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="{Binding EffectiveBadgeVisibility}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
             </RadioButton>
         </DataTemplate>
@@ -74,11 +89,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <Border Width="27" Height="27" CornerRadius="8" Background="{StaticResource BrushAccentSoft}" Margin="0,0,10,0" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" ClipToBounds="True">
-                        <Image Source="/FrameHub.App;component/Assets/FrameHubLogo.png" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                    </Border>
-                    <TextBlock Text="FrameHub" FontFamily="{StaticResource FrameHubFontFamily}" FontSize="14" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Image Source="/FrameHub.App;component/Assets/FrameHubLogo.png" Width="24" Height="24" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="FrameHub" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <Border Grid.ColumnSpan="3" Height="1" Background="{StaticResource BrushBorderSubtle}" VerticalAlignment="Bottom" IsHitTestVisible="False" />
@@ -95,7 +108,7 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Ember Ledger shell: single sidebar navigation (216 DIP / rail 64) + content. -->
+            <!-- One navigation rail (216 DIP, 64 below 1100 DIP) beside the active view. -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
 
@@ -110,219 +123,48 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <Grid>
+                    <Grid Margin="10,12,10,10">
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-                        <Grid Margin="12,12,12,4">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <Button x:Name="RailMenuButton" Style="{StaticResource SubtleButton}" Width="40" Height="40" Padding="0"
-                                    Command="{Binding ToggleRailMenuCommand}" ToolTip="{Binding NavMenuTooltip}" AutomationProperties.Name="{Binding NavMenuTooltip}"
-                                    PreviewKeyDown="RailMenuButton_PreviewKeyDown"
-                                    Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Button>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,4,0,6"
-                                        Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding SessionPillText}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding WatcherStatus}" Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Margin="10,0,0,10"
+                                    Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                            <TextBlock Text="{Binding SessionPillText}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding WatcherStatus}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
 
-                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="8,4,8,4">
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                             <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Style.Triggers><DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="VerticalScrollBarVisibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
                             <StackPanel>
-                                <TextBlock Text="{Binding SidebarPrimaryTitle}" Style="{StaticResource NavGroupText}" Margin="12,8,0,4"
+                                <ItemsControl ItemsSource="{Binding SidebarPrimaryItems}" ItemTemplate="{StaticResource NavItemTemplate}"
+                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarPrimaryTitle}" />
+                                <TextBlock Text="{Binding SidebarToolsTitle}" Style="{StaticResource NavGroupText}" FontSize="13" Margin="10,14,0,4"
                                            Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                <ItemsControl ItemsSource="{Binding SidebarPrimaryItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}" VerticalAlignment="Center"
-                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarPrimaryTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <Expander Header="{Binding SidebarAdvancedTitle}"
-                                          IsExpanded="{Binding IsSidebarAdvancedExpanded, Mode=TwoWay}"
-                                          Margin="0,8,0,0"
-                                          AutomationProperties.Name="{Binding SidebarAdvancedTitle}"
-                                          Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                    <ItemsControl ItemsSource="{Binding SidebarAdvancedItems}" ItemTemplate="{StaticResource LedgerNavItemTemplate}"
-                                                  KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarAdvancedTitle}">
-                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    </ItemsControl>
-                                </Expander>
+                                <Border Height="1" Margin="2,6" Background="{StaticResource BrushBorderSubtle}"
+                                        Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <ItemsControl ItemsSource="{Binding SidebarToolItems}" ItemTemplate="{StaticResource NavItemTemplate}"
+                                              KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarToolsTitle}" />
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Rail mode: footer links live in the "Navigation menu" drawer overlay below,
-                             so this in-lane strip collapses and no nav/foot rects can overlap. -->
-                        <Expander Grid.Row="2" x:Name="FooterExpander" Header="{Binding ProjectVersionLabel}"
-                                  Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                        <Expander.Style>
-                            <!-- BasedOn keeps the implicit Expander theme (Controls.xaml):
-                                 a local Style without it would drop the header template.
-                                 Expanded keeps the pre-3.0 12px bottom rhythm (P3-1). -->
-                            <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
-                                <Setter Property="Margin" Value="12,4,12,4" />
-                                <Style.Triggers>
-                                    <Trigger Property="IsExpanded" Value="True">
-                                        <Setter Property="Margin" Value="12,4,12,12" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Expander.Style>
-                        <StackPanel>
-                            <Button Style="{StaticResource FooterProjectButton}" Command="{Binding OpenRepositoryCommand}" ToolTip="{Binding RepositoryTooltip}" AutomationProperties.Name="{Binding RepositoryTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding ProjectVersionLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenAuthorCommand}" ToolTip="{Binding AuthorTooltip}" AutomationProperties.Name="{Binding AuthorTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding AuthorLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenWebsiteCommand}" ToolTip="{Binding WebsiteTooltip}" AutomationProperties.Name="{Binding WebsiteTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconGlobe}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding WebsiteTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenStudioCommand}" ToolTip="{Binding StudioLabel}" AutomationProperties.Name="{Binding StudioLabel}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconGlobe}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding StudioLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource FooterSupportButton}" Command="{Binding OpenSupportCommand}" ToolTip="{Binding SupportTooltip}" AutomationProperties.Name="{Binding SupportTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Image Source="/FrameHub.App;component/Assets/BuyMeACoffee.png" Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <TextBlock Text="{Binding SupportTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource QuietButton}" Command="{Binding OpenAboutCommand}" ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding AboutTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                        </Expander>
-                        <!-- UI 3.0: slim discovery row in its own grid row — GitHub +
-                             BuyMeACoffee stay live even when the version panel is
-                             collapsed. Same commands, tooltips and UIA names as the full
-                             links; hidden while expanded and in rail mode (the drawer
-                             owns the links there). 32px targets fit the lane. -->
-                        <StackPanel Grid.Row="3" x:Name="DiscoveryRowWide" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsExpanded, ElementName=FooterExpander}" Value="False" />
-                                                <Condition Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <Button Style="{StaticResource QuietButton}" Command="{Binding OpenRepositoryCommand}" ToolTip="{Binding RepositoryTooltip}" AutomationProperties.Name="{Binding RepositoryTooltip}" Width="32" Height="32" Padding="0">
-                                <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" />
-                            </Button>
-                            <Button Style="{StaticResource QuietButton}" Command="{Binding OpenSupportCommand}" ToolTip="{Binding SupportTooltip}" AutomationProperties.Name="{Binding SupportTooltip}" Width="32" Height="32" Padding="0" Margin="4,0,0,0">
-                                <Image Source="/FrameHub.App;component/Assets/BuyMeACoffee.png" Width="17" Height="17" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                            </Button>
-                        </StackPanel>
-                        <!-- QA t_ca0f6d2d P2: the 64-DIP rail also keeps both links subtly
-                             visible without expanding — stacked 32px icons in the same
-                             footer row (the version Expander is collapsed in rail mode,
-                             so there is no expanded state to gate on). Same commands,
-                             tooltips, UIA names and focusability as the wide row; the
-                             drawer keeps the full labeled links. -->
-                        <StackPanel Grid.Row="3" x:Name="DiscoveryRowRail" Orientation="Vertical" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <Button Style="{StaticResource QuietButton}" Command="{Binding OpenRepositoryCommand}" ToolTip="{Binding RepositoryTooltip}" AutomationProperties.Name="{Binding RepositoryTooltip}" Width="32" Height="32" Padding="0">
-                                <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" />
-                            </Button>
-                            <Button Style="{StaticResource QuietButton}" Command="{Binding OpenSupportCommand}" ToolTip="{Binding SupportTooltip}" AutomationProperties.Name="{Binding SupportTooltip}" Width="32" Height="32" Padding="0" Margin="0,4,0,0">
-                                <Image Source="/FrameHub.App;component/Assets/BuyMeACoffee.png" Width="17" Height="17" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                            </Button>
-                        </StackPanel>
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding SidebarSettingsItems}" ItemTemplate="{StaticResource NavItemTemplate}" KeyboardNavigation.TabNavigation="Once" />
+
+                        <!-- Version and every project link live in the About dialog. -->
+                        <Button Grid.Row="3" x:Name="AboutButton" Style="{StaticResource QuietButton}" Command="{Binding OpenAboutCommand}"
+                                ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" Padding="10,4" MinHeight="32">
+                            <Grid>
+                                <TextBlock Text="{Binding AboutEntryText}" Style="{StaticResource CaptionText}"
+                                           Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                           Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            </Grid>
+                        </Button>
                     </Grid>
                 </Border>
 
                 <!-- Active screen content. Headings live inside each view. -->
-                <Grid x:Name="ContentHost" Grid.Column="1" Margin="24,20,24,24">
+                <Grid x:Name="ContentHost" Grid.Column="1" Margin="24,18,24,20">
                     <ContentControl x:Name="PageContent" Content="{Binding CurrentViewModel, Converter={StaticResource CachedPageViewConverter}}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                 </Grid>
-
-                <!-- Rail drawer: full navigation names; Escape closes and returns focus. -->
-                <Popup x:Name="RailMenuPopup" Grid.Column="1" IsOpen="{Binding IsRailMenuOpen}" PlacementTarget="{Binding ElementName=SidebarBorder}" Placement="Right"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Opened="RailMenuPopup_Opened" PreviewKeyDown="RailMenuPopup_PreviewKeyDown">
-                    <Border Background="{StaticResource BrushSurfaceRaised}" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="10" Padding="12" Width="264" MaxHeight="520">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel>
-                                <TextBlock Text="{Binding SidebarPrimaryTitle}" Style="{StaticResource NavGroupText}" Margin="12,4,0,4" />
-                                <ItemsControl ItemsSource="{Binding SidebarPrimaryItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarPrimaryTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <TextBlock Text="{Binding SidebarAdvancedTitle}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4" />
-                                <ItemsControl ItemsSource="{Binding SidebarAdvancedItems}" ItemTemplate="{StaticResource LedgerRailItemTemplate}" KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding SidebarAdvancedTitle}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <!-- Rail-mode home of the 5 footer links: same commands, full names, UIA names + tooltips. -->
-                                <TextBlock Text="{Binding AboutTooltip}" Style="{StaticResource NavGroupText}" Margin="12,12,0,4" />
-                                <StackPanel KeyboardNavigation.TabNavigation="Once" AutomationProperties.Name="{Binding AboutTooltip}">
-                                    <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenRepositoryCommand}" ToolTip="{Binding RepositoryTooltip}" AutomationProperties.Name="{Binding RepositoryTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding RepositoryTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenAuthorCommand}" ToolTip="{Binding AuthorTooltip}" AutomationProperties.Name="{Binding AuthorTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconGitHub}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding AuthorTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenWebsiteCommand}" ToolTip="{Binding WebsiteTooltip}" AutomationProperties.Name="{Binding WebsiteTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconGlobe}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding WebsiteTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource FooterLinkButton}" Command="{Binding OpenSupportCommand}" ToolTip="{Binding SupportTooltip}" AutomationProperties.Name="{Binding SupportTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Image Source="/FrameHub.App;component/Assets/BuyMeACoffee.png" Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                                            <TextBlock Text="{Binding SupportTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource QuietButton}" Command="{Binding OpenAboutCommand}" ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" MinHeight="36" HorizontalContentAlignment="Stretch">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding AboutTooltip}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
             </Grid>
 
         </Grid>

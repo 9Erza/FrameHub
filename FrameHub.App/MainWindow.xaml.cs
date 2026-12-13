@@ -397,13 +397,20 @@ public partial class MainWindow : Window
     private void ShowAboutDialog(string title)
     {
         if (ViewModel == null) return;
+        ModernDialogService.ShowAbout(this, BuildAboutContent(title));
+    }
+
+    /// <summary>The About dialog is the home of every project link.</summary>
+    internal AboutDialogContent BuildAboutContent(string title)
+    {
+        ArgumentNullException.ThrowIfNull(ViewModel);
         string identity = string.Format(
             ViewModel.Localization.T("Shell.About.Message"),
             ViewModel.AppVersion,
             ViewModel.Localization.T("Footer.AuthorLabel"),
             ViewModel.Localization.T("Footer.Website"));
         var loc = ViewModel.Localization;
-        ModernDialogService.ShowAbout(this, new AboutDialogContent(
+        return new AboutDialogContent(
             title,
             identity,
             new AboutDialogAction(loc.T("Footer.Support"), () => ExternalLinkService.TryOpen(FrameHubExternalLink.Support)),
@@ -414,7 +421,7 @@ public partial class MainWindow : Window
                 CommandLink(loc.T("Footer.Website"), ViewModel.OpenWebsiteCommand),
                 CommandLink(loc.T("Footer.Repository"), ViewModel.OpenRepositoryCommand),
                 CommandLink(ViewModel.StudioLabel, ViewModel.OpenStudioCommand)
-            }));
+            });
     }
 
     private static AboutDialogAction CommandLink(string text, System.Windows.Input.ICommand command)
@@ -422,9 +429,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// True while the client area is narrower than 1100 DIP: the single sidebar
-    /// collapses to the 64 DIP icon rail (tooltips + automation names preserved,
-    /// full names available in the rail drawer). Threshold is evaluated on client
-    /// width (window minus 1 DIP border each side).
+    /// collapses to the 64 DIP icon rail (tooltips and automation names preserved).
+    /// Threshold is evaluated on client width (window minus 1 DIP border each side).
     /// </summary>
     public static readonly DependencyProperty IsNarrowWindowProperty =
         DependencyProperty.Register(nameof(IsNarrowWindow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -452,73 +458,11 @@ public partial class MainWindow : Window
     {
         double clientWidth = ActualWidth > 0 ? ActualWidth - 2 : 0;
         bool compact = clientWidth > 0 && clientWidth < 1100;
-        ContentHost.Margin = compact ? new Thickness(16, 16, 16, 20) : new Thickness(24, 20, 24, 24);
+        ContentHost.Margin = compact ? new Thickness(18, 16, 18, 16) : new Thickness(24, 18, 24, 20);
         IsNarrowWindow = compact;
         IsShortHeight = ActualHeight > 0 && ActualHeight < 620;
     }
 
-    /// <summary>
-    /// Rail drawer keyboard contract: Escape closes the overlay and returns focus to
-    /// the rail menu button. Activation inside the drawer navigates and closes it.
-    /// Focus may rest on the menu button itself (it keeps focus after the toggle
-    /// click), so Escape is handled both on the popup and on the button.
-    /// </summary>
-    internal bool CloseRailMenuFromKeyboard()
-    {
-        if (DataContext is ShellViewModel shell && shell.IsRailMenuOpen)
-        {
-            shell.IsRailMenuOpen = false;
-            RailMenuButton.Focus();
-            return true;
-        }
-
-        return false;
-    }
-
-    private void RailMenuPopup_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Escape) return;
-        if (CloseRailMenuFromKeyboard()) e.Handled = true;
-    }
-
-    private void RailMenuButton_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Escape) return;
-        if (CloseRailMenuFromKeyboard()) e.Handled = true;
-    }
-
-    /// <summary>
-    /// When the drawer opens, move keyboard focus to its first focusable item so
-    /// Escape and Tab always reach the drawer instead of stranding focus on the
-    /// menu button that opened it.
-    /// </summary>
-    private void RailMenuPopup_Opened(object? sender, EventArgs e)
-    {
-        Dispatcher.BeginInvoke(
-            System.Windows.Threading.DispatcherPriority.Loaded,
-            new Action(FocusFirstRailDrawerItem));
-    }
-
-    private void FocusFirstRailDrawerItem()
-    {
-        if (RailMenuPopup.Child is not System.Windows.DependencyObject root) return;
-        var pending = new System.Collections.Generic.Queue<System.Windows.DependencyObject>();
-        pending.Enqueue(root);
-        while (pending.Count > 0)
-        {
-            var current = pending.Dequeue();
-            if (current is System.Windows.UIElement element && element.Focusable && element.IsEnabled && element.Focus())
-            {
-                return;
-            }
-
-            int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(current);
-            for (int i = 0; i < count; i++)
-            {
-                pending.Enqueue(System.Windows.Media.VisualTreeHelper.GetChild(current, i));
-            }
-        }
-    }
 
     private void HideToTray()
     {

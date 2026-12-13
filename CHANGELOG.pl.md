@@ -25,6 +25,7 @@
 
 - Nowy wygląd w ramach przebudowy interfejsu: grafitowe powierzchnie z jednym akcentem, dołączona
   czcionka Barlow i spójne kontrolki. Żaden tekst nie jest mniejszy niż 12 px.
+- Nawigacja to jedna płaska lista z Ustawieniami na dole. Linki projektu są w oknie „O programie”.
 - Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
 
 ## [1.1.1] — 2026-11-22
