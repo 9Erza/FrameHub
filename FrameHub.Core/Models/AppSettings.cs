@@ -13,6 +13,8 @@ namespace FrameHub.Core.Models
     public class AppSettings
     {
         public bool StartWithWindows { get; set; } = false;
+        /// <summary>The Library shows a table instead of the cover grid.</summary>
+        public bool LibraryTableView { get; set; }
         public StartupWindowMode StartupWindowMode { get; set; } = StartupWindowMode.Normal;
         public bool StartupRunElevated { get; set; } = false;
         public int StartupSettingsVersion { get; set; }

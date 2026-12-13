@@ -92,6 +92,14 @@ public partial class LibraryView : WpfUserControl
         InspectorBackButton.Visibility = VisibleWhen(detailOnly);
         CatalogWorkspace.Margin = new Thickness(0, detailOnly ? 0 : 16, 0, 0);
         UpdateHeaderLabels(ActualWidth > 0 && ActualWidth < 900);
+        UpdateTableColumns(sideBySide);
+    }
+
+    /// <summary>A narrow table drops the source column before it cuts game names short.</summary>
+    private void UpdateTableColumns(bool besideInspector)
+    {
+        double width = besideInspector ? ActualWidth - InspectorWidth() - 16 : ActualWidth;
+        Resources["LibrarySourceColumn"] = new GridLength(width > 0 && width < 640 ? 0 : 76);
     }
 
     /// <summary>A short window gets smaller covers, so a whole row with its names stays in view.</summary>
