@@ -416,6 +416,10 @@
         </Grid>
 
         <DockPanel x:Name="LibraryFilterRow" Grid.Row="1" Margin="0,12,0,0">
+            <controls:NoticeBanner DockPanel.Dock="Top" Margin="0,0,0,12" Title="{Binding LaunchNotice.Title, FallbackValue=''}" Detail="{Binding LaunchNotice.Detail, FallbackValue=''}">
+                <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconTrash}" Content="{Binding LaunchNotice.RemoveText}"
+                        Command="{Binding RemoveItemCommand}" CommandParameter="{Binding LaunchNotice.Target}" />
+            </controls:NoticeBanner>
             <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" Margin="12,0,0,0"
                        Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVisibilityConverter}}" />
             <ListBox x:Name="LibraryFilterChips" ItemsSource="{Binding FilterLabels}" SelectedIndex="{Binding SelectedFilterIndex, Mode=TwoWay}" ItemContainerStyle="{StaticResource LibraryChipItem}"

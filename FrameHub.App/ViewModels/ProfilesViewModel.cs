@@ -53,6 +53,7 @@ public sealed class ProfilesViewModel : ViewModelBase, IDisposable
     public string DisableSmtText => _localization.T("Profiles.DisableSmt");
     public string DisableECoresText => _localization.T("Profiles.DisableECores");
     public string ConflictWarningText => BuildConflictWarning();
+    public string ConflictDetailText => _localization.T("Profiles.ConflictDetail");
     public bool HasConflictWarning => FindConflictingGroups(_runtime.Profiles).Count != 0;
     public string ProfilesCountText => string.Format(_localization.T("Profiles.Count"), Profiles.Count);
     public string SearchPlaceholderText => _localization.T("Profiles.Search");

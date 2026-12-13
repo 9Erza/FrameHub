@@ -1,6 +1,7 @@
 <UserControl x:Class="FrameHub.App.Views.SessionOptimizationView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FrameHub.App.Controls"
              xmlns:helpers="clr-namespace:FrameHub.App.Helpers">
     <UserControl.Resources>
         <helpers:BindingProxy x:Key="VmProxy" Data="{Binding}" />
@@ -46,19 +47,15 @@
             </DockPanel>
 
             <!-- Incomplete restore keeps its warning above the list it is about. -->
-            <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="{StaticResource BrushWarning}" Background="{StaticResource BrushWarningSoft}"
-                    Padding="14,10" Margin="0,0,0,14" Visibility="{Binding IsRecoveryPending, Converter={StaticResource BoolToVisibilityConverter}}">
-                <DockPanel>
-                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource LineIcon}" Width="18" Height="18" Content="{StaticResource IconWarning}"
-                                    Foreground="{StaticResource BrushWarning}" Margin="0,0,12,0" />
-                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconFileText}"
-                            Content="{Binding OpenLogText}" Command="{Binding OpenLogCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding RecoveryTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding RestoreFooterHint}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </DockPanel>
-            </Border>
+            <controls:NoticeBanner DockPanel.Dock="Top" Severity="Warning" Title="{Binding RecoveryTitle}" Detail="{Binding RestoreFooterHint}" Margin="0,0,0,14"
+                                   Visibility="{Binding IsRecoveryPending, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource WarningButton}" helpers:ButtonIcon.Data="{StaticResource IconRestore}"
+                            Content="{Binding StopButtonText}" Command="{Binding StopSessionCommand}" />
+                    <Button Style="{StaticResource GhostButton}" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" helpers:ButtonIcon.Data="{StaticResource IconFileText}"
+                            Content="{Binding OpenLogText}" Command="{Binding OpenLogCommand}" Margin="10,0,0,0" />
+                </StackPanel>
+            </controls:NoticeBanner>
 
             <Grid x:Name="PlanWorkspace">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="380" /></Grid.ColumnDefinitions>

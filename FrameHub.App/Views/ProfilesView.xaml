@@ -1,6 +1,7 @@
 <UserControl x:Class="FrameHub.App.Views.ProfilesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FrameHub.App.Controls"
              xmlns:views="clr-namespace:FrameHub.App.Views"
              xmlns:helpers="clr-namespace:FrameHub.App.Helpers">
     <UserControl.Resources><helpers:BindingProxy x:Key="VmProxy" Data="{Binding}" /></UserControl.Resources>
@@ -27,9 +28,7 @@
 
         <Border x:Name="ProfilesListPanel" Grid.Column="0" Style="{StaticResource FlatPanel}">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Margin="14,10,14,0" Padding="10" CornerRadius="8" Background="{StaticResource BrushWarningSoft}" Visibility="{Binding HasConflictWarning, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="{Binding ConflictWarningText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                </Border>
+                <controls:NoticeBanner DockPanel.Dock="Top" Margin="14,10,14,0" Severity="Warning" Title="{Binding ConflictWarningText}" Detail="{Binding ConflictDetailText}" />
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding FirstProfileHintText}" Style="{StaticResource FaintText}" FontSize="12" TextWrapping="Wrap" Margin="14,8,14,10" />
                 <Grid>
                     <!-- QA E C3/E4: the grid owns its scroll viewport, has no grid-level MinWidth and uses proportional

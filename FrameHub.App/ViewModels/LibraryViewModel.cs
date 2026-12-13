@@ -371,12 +371,16 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private LibraryLaunchNotice? _launchNotice;
+    public LibraryLaunchNotice? LaunchNotice { get => _launchNotice; private set => SetProperty(ref _launchNotice, value); }
+
     public LibraryItemViewModel? SelectedItem
     {
         get => _selectedItem;
         set
         {
             if (!SetProperty(ref _selectedItem, value)) return;
+            LaunchNotice = null;
             LoadProfileForSelectedItem();
             Cs2Optimization.SelectedLibraryItem = value;
             OnPropertyChanged(nameof(CurrentOptimizationProfileText));
@@ -1079,16 +1083,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     {
         if (SelectedItem?.Item == null) return;
         var result = _launchService.Launch(SelectedItem.Item);
-        if (!result.Success)
-        {
-            StatusMessage = result.ErrorCode switch
-            {
-                "executable_missing" => _localization.T("Library.ExecutableMissing"),
-                "launch_target_missing" => _localization.T("Library.ExecutableMissing"),
-                _ => _localization.T("Library.LaunchFailed")
-            };
-            return;
-        }
+        LaunchNotice = result.Success ? null : LibraryLaunchNotice.For(_localization, SelectedItem, result.ErrorCode);
+        if (!result.Success) return;
 
         SchedulePostLaunchRuntimeRefresh();
     }

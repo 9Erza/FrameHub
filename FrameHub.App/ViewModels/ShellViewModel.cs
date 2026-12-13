@@ -174,6 +174,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _profilesViewModel.CreateFirstProfileRequested += OnCreateFirstProfileRequested;
         _runtime.RuntimeStateChanged += OnRuntimeStateChanged;
         _benchmarkViewModel.UserNotificationRequested += OnBenchmarkUserNotification;
+        _benchmarkViewModel.LogsRequested = () => Navigate("Logs");
         _dashboardViewModel.BenchmarkNavigationRequested = () => Navigate("Benchmarks");
         _dashboardViewModel.LibraryNavigationRequested = () => Navigate("Library");
         _dashboardViewModel.NavigationRequested = key => Navigate(key);
