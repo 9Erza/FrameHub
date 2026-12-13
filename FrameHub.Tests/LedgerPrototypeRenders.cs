@@ -34,6 +34,8 @@ public sealed class LedgerPrototypeRenders
         Directory.CreateDirectory(_tempDirectory);
         _shotDirectory = Path.Combine(Path.GetTempPath(), "FrameHub-Shell-Screens");
         Directory.CreateDirectory(_shotDirectory);
+        // Count only this run's shots.
+        foreach (string stale in Directory.GetFiles(_shotDirectory, "b-shell-*.png")) File.Delete(stale);
         _previousDataDir = Environment.GetEnvironmentVariable("FRAMEHUB_DATA_DIR");
         _previousLocalDir = Environment.GetEnvironmentVariable("FRAMEHUB_LOCAL_DATA_DIR");
     }

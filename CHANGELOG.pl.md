@@ -26,6 +26,8 @@
 - Nowy wygląd w ramach przebudowy interfejsu: grafitowe powierzchnie z jednym akcentem, dołączona
   czcionka Barlow i spójne kontrolki. Żaden tekst nie jest mniejszy niż 12 px.
 - Nawigacja to jedna płaska lista z Ustawieniami na dole. Linki projektu są w oknie „O programie”.
+- Pasek sesji pod każdym widokiem pokazuje wybraną grę i stan sesji oraz ma jedną akcję: uruchom i
+  optymalizuj albo przywróć. Zastępuje szybki start na panelu głównym i linie stanu w nawigacji.
 - Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
 
 ## [1.1.1] — 2026-11-22

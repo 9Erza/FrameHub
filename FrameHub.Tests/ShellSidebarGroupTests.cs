@@ -136,7 +136,7 @@ public sealed class ShellSidebarGroupTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(vm.ConfigureSessionText));
         vm.NavigateSessionCommand.Execute(null);
         Assert.AreEqual("Session", navigated);
-        Assert.IsFalse(vm.IsGamingModeActive);
+        Assert.IsFalse(vm.IsLiveActive);
     }
 
     [TestMethod]

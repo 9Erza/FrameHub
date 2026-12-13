@@ -110,11 +110,13 @@ public sealed class SessionStateChangedMarshalingTests
             Exception? poolError = RaiseActiveSessionFromThreadPool(runtime.SessionOptimizationCoordinator, state);
             Assert.IsNull(poolError, "Handler must not throw when raised off the UI thread: " + poolError);
 
-            Assert.IsFalse(vm.IsGamingModeActive, "Gaming flag must be deferred to the creating dispatcher.");
+            Assert.IsFalse(vm.IsLiveActive, "Session flag must be deferred to the creating dispatcher.");
+            Assert.IsFalse(vm.SessionBar.IsRestoreAction, "The session bar must defer to the creating dispatcher too.");
 
             PumpDispatcher();
 
-            Assert.IsTrue(vm.IsGamingModeActive, "Gaming flag must be applied after pumping the creating dispatcher.");
+            Assert.IsTrue(vm.IsLiveActive, "Session flag must be applied after pumping the creating dispatcher.");
+            Assert.IsTrue(vm.SessionBar.IsRestoreAction, "The session bar must apply the update after pumping.");
         });
     }
 

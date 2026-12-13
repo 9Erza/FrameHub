@@ -134,7 +134,7 @@ Prace nad projektem opierają się na testach automatycznych, ukierunkowanym prz
 
 1. Otwórz **Gry i optymalizacja** (Bibliotekę gier).
 2. Przeskanuj Steam, Epic lub własne foldery, albo dodaj grę ręcznie.
-3. Wybierz grę i skonfiguruj profil CPU lub skorzystaj z funkcji **Szybki start** na Pulpicie.
+3. Wybierz grę i skonfiguruj profil CPU lub skorzystaj z akcji **Uruchom i optymalizuj** na pasku sesji.
 4. Skonfiguruj **Optymalizację sesji**, jeśli chcesz wstrzymywać wybrane aplikacje w tle podczas grania.
 5. Użyj modułu **Procesy i CPU**, gdy chcesz zmienić ustawienia aktualnie działającego procesu.
 6. Sparuj telefon w zakładce **Ustawienia > Companion**, aby monitorować komputer w sieci LAN.

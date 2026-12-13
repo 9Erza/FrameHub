@@ -86,7 +86,7 @@ public sealed class LifecycleDetachTests
             "OnLanguageChanged",
             "OnWatcherStateChanged",
             "OnProfilesChanged",
-            "OnSessionStateChanged",
+            "OnSessionPagePropertyChanged",
             "OnBenchmarkPropertyChanged",
             "OnLibraryItemsChanged",
             "OnLibraryBenchmarkRequested",
@@ -99,6 +99,7 @@ public sealed class LifecycleDetachTests
             StringAssert.Contains(code, "-= " + handler, $"ShellViewModel must unsubscribe {handler} on Dispose.");
         }
 
+        StringAssert.Contains(code, "SessionBar.Dispose()", "ShellViewModel must dispose the session bar.");
         StringAssert.Contains(code, "_profilesViewModel.Dispose()", "ShellViewModel must dispose the Profiles VM.");
         StringAssert.Contains(code, "_logsViewModel.Dispose()", "ShellViewModel must dispose the Logs VM.");
         StringAssert.Contains(code, "_settingsViewModel.Dispose()", "ShellViewModel must dispose the Settings VM.");

@@ -37,15 +37,14 @@ public partial class DashboardView : WpfUserControl
     private void OwnerWindow_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateLedgerLayout();
 
     /// <summary>
-    /// Ember Ledger responsive contract: the hero stacks vertically and the work zones
+    /// Ember Ledger responsive contract: the work zones
     /// collapse to a single column below 1100 DIP of client width. The shell owns the
     /// single breakpoint (<see cref="MainWindow.IsNarrowWindow"/>); this view only
     /// rearranges its own panels and never hides functionality.
     /// </summary>
     private void UpdateLedgerLayout()
     {
-        if (HeroGrid == null || MainGrid == null || LeftStack == null || RightStack == null) return;
-        if (HeroStatusPanel == null || HeroActionsPanel == null) return;
+        if (HeroCard == null || MainGrid == null || LeftStack == null || RightStack == null) return;
 
         bool narrow = true;
         if (Window.GetWindow(this) is MainWindow shell)
@@ -60,16 +59,6 @@ public partial class DashboardView : WpfUserControl
         if (narrow)
         {
             HeroCard.Padding = new Thickness(14);
-            HeroGameDescription.Visibility = Visibility.Collapsed;
-            HeroGameContext.Margin = new Thickness(0, 0, 0, 16);
-            HeroGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-            HeroGrid.ColumnDefinitions[1].Width = new GridLength(0);
-            System.Windows.Controls.Grid.SetColumn(HeroStatusPanel, 0);
-            System.Windows.Controls.Grid.SetRow(HeroStatusPanel, 0);
-            System.Windows.Controls.Grid.SetColumn(HeroActionsPanel, 0);
-            System.Windows.Controls.Grid.SetRow(HeroActionsPanel, 1);
-            HeroStatusPanel.Margin = new Thickness(0);
-            HeroActionsPanel.Margin = new Thickness(0, 8, 0, 0);
 
             MainGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
             MainGrid.ColumnDefinitions[1].Width = new GridLength(0);
@@ -83,16 +72,6 @@ public partial class DashboardView : WpfUserControl
         else
         {
             HeroCard.Padding = new Thickness(20);
-            HeroGameDescription.Visibility = Visibility.Visible;
-            HeroGameContext.Margin = new Thickness(0, 0, 0, 8);
-            HeroGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-            HeroGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Auto);
-            System.Windows.Controls.Grid.SetColumn(HeroStatusPanel, 0);
-            System.Windows.Controls.Grid.SetRow(HeroStatusPanel, 0);
-            System.Windows.Controls.Grid.SetColumn(HeroActionsPanel, 1);
-            System.Windows.Controls.Grid.SetRow(HeroActionsPanel, 0);
-            HeroStatusPanel.Margin = new Thickness(0, 0, 24, 0);
-            HeroActionsPanel.Margin = new Thickness(0);
 
             MainGrid.ColumnDefinitions[0].Width = new GridLength(1.35, GridUnitType.Star);
             MainGrid.ColumnDefinitions[1].Width = new GridLength(16);

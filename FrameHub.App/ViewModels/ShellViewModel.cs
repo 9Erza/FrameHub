@@ -33,6 +33,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     private readonly UpdateCheckSession _updateCheckSession = new();
 
     private readonly DashboardViewModel _dashboardViewModel;
+    private bool _sessionBarRefreshQueued;
     private readonly LibraryViewModel _libraryViewModel;
     private readonly SessionOptimizationViewModel _sessionOptimizationViewModel;
     private readonly BenchmarkViewModel _benchmarkViewModel;
@@ -79,19 +80,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     public string AppName { get; } = "FrameHub";
     public string AppVersion { get; } = new AppInfo().Version;
-    // "Active" with zero enabled profiles contradicted the Dashboard ("0 of 0 profiles"): the
-    // watcher has nothing to watch, so it reads as idle until a profile is enabled.
-    public string WatcherStatus => !_runtime.IsProfileWatcherActive
-        ? _localization.T("Status.WatcherInactive")
-        : _runtime.Profiles.Any(p => p.IsEnabled) ? _localization.T("Status.WatcherActive") : _localization.T("Status.WatcherIdle");
-    public bool IsSessionActive => _runtime.SessionOptimizationCoordinator.ActiveSession?.IsActive == true;
-    public bool IsRecoveryPending => _runtime.SessionOptimizationCoordinator.ActiveSession?.IsRecoveryPending == true;
-    public string SessionStatus => IsRecoveryPending
-        ? _localization.T("Session.State.Recovery")
-        : IsSessionActive
-            ? _localization.T("Session.State.Active")
-            : _localization.T("Session.State.Idle");
-    public string SessionPillText => string.Format(_localization.T("Shell.Session.Pill"), SessionStatus);
     public string AboutTooltip => _localization.T("Shell.About");
     public string MinimizeTooltip => _localization.T("Window.Minimize");
     public string MaximizeRestoreTooltip => _localization.T("Window.MaximizeRestore");
@@ -119,6 +107,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _currentViewModel, value);
     }
 
+    /// <summary>One session bar under every page.</summary>
+    public SessionBarViewModel SessionBar { get; }
+
     public string CurrentTitle
     {
         get => _currentTitle;
@@ -136,9 +127,12 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _runtime = new AppRuntimeService();
         _settingsService = _runtime.SettingsService;
         _localization = new LocalizationService(_settingsService);
-        _dashboardViewModel = new DashboardViewModel(_localization, _runtime);
         _libraryViewModel = new LibraryViewModel(_localization, _runtime);
         _sessionOptimizationViewModel = new SessionOptimizationViewModel(_localization, _runtime);
+        SessionBar = new SessionBarViewModel(_localization, _runtime, () => _sessionOptimizationViewModel.IsAutoArmed);
+        SessionBar.NavigationRequested = key => Navigate(key);
+        _sessionOptimizationViewModel.PropertyChanged += OnSessionPagePropertyChanged;
+        _dashboardViewModel = new DashboardViewModel(_localization, _runtime, SessionBar);
         _benchmarkViewModel = new BenchmarkViewModel(_localization, _runtime);
         _processesViewModel = new ProcessesViewModel(_localization, _runtime);
         _profilesViewModel = new ProfilesViewModel(_localization, _runtime);
@@ -149,7 +143,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _localization.LanguageChanged += OnLanguageChanged;
         _runtime.WatcherStateChanged += OnWatcherStateChanged;
         _runtime.ProfilesChanged += OnProfilesChanged;
-        _runtime.SessionOptimizationCoordinator.SessionStateChanged += OnSessionStateChanged;
         _benchmarkViewModel.PropertyChanged += OnBenchmarkPropertyChanged;
         _libraryViewModel.Items.CollectionChanged += OnLibraryItemsChanged;
 
@@ -244,7 +237,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void OnWatcherStateChanged(object? sender, EventArgs e)
     {
-        OnPropertyChanged(nameof(WatcherStatus));
         UpdateProfilesBadge();
     }
 
@@ -253,16 +245,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _dashboardViewModel.RefreshTexts();
         _libraryViewModel.RefreshTexts();
         UpdateProfilesBadge();
-        // The sidebar watcher line depends on whether any profile is enabled.
-        OnPropertyChanged(nameof(WatcherStatus));
-    }
-
-    private void OnSessionStateChanged(object? sender, FrameHub.Core.Models.SessionOptimization.ActiveSessionState? session)
-    {
-        OnPropertyChanged(nameof(IsSessionActive));
-        OnPropertyChanged(nameof(IsRecoveryPending));
-        OnPropertyChanged(nameof(SessionStatus));
-        OnPropertyChanged(nameof(SessionPillText));
     }
 
     private void OnBenchmarkPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -273,7 +255,26 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void OnLibraryItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateLibraryBadge();
+    private void OnLibraryItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        UpdateLibraryBadge();
+        // A rescan raises one event per item; the bar re-reads the library once.
+        if (_sessionBarRefreshQueued) return;
+        _sessionBarRefreshQueued = true;
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+        {
+            _sessionBarRefreshQueued = false;
+            _ = SessionBar.RefreshAsync();
+        });
+    }
+
+    private void OnSessionPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SessionOptimizationViewModel.AutoModeEnabled) or nameof(SessionOptimizationViewModel.IsAutoArmed))
+        {
+            SessionBar.Present();
+        }
+    }
 
     private void OnLibraryBenchmarkRequested(FrameHub.Core.Models.Library.LibraryItem item)
     {
@@ -293,6 +294,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         foreach (var item in NavigationItems) item.RefreshTexts();
 
+        SessionBar.Present();
         _dashboardViewModel.RefreshTexts();
         _libraryViewModel.RefreshTexts();
         _sessionOptimizationViewModel.RefreshTexts();
@@ -305,11 +307,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         Navigate(_currentKey);
 
-        OnPropertyChanged(nameof(WatcherStatus));
-        OnPropertyChanged(nameof(IsSessionActive));
-        OnPropertyChanged(nameof(IsRecoveryPending));
-        OnPropertyChanged(nameof(SessionStatus));
-        OnPropertyChanged(nameof(SessionPillText));
         OnPropertyChanged(nameof(AboutTooltip));
         UpdateLibraryBadge();
         UpdateProfilesBadge();
@@ -370,22 +367,24 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Starts the work of the page being entered and stops the work of the page being left.</summary>
     private void ApplyPageLifecycle(string previous, string next)
     {
-        bool Entering(string page) => !IsPage(previous, page) && IsPage(next, page);
-        bool Leaving(string page) => IsPage(previous, page) && !IsPage(next, page);
+        void Track(string page, Action enter, Action? leave = null)
+        {
+            bool isPrevious = IsPage(previous, page), isNext = IsPage(next, page);
+            if (isNext && !isPrevious) enter();
+            else if (isPrevious && !isNext) leave?.Invoke();
+        }
 
-        if (Entering("Library"))
+        Track("Library", () =>
         {
             _libraryViewModel.SelectedItem = null;
             // One bounded runtime-status refresh per Library activation; no rescan, no timer.
             _libraryViewModel.Activate();
-        }
-
-        if (Entering("Processes")) _processesViewModel.Start();
-        if (Leaving("Processes")) _processesViewModel.Stop();
-        if (Entering("Benchmarks")) _benchmarkViewModel.Activate();
-        if (Leaving("Benchmarks")) _benchmarkViewModel.Deactivate();
-        if (Entering("Hardware")) _hardwareViewModel.Activate();
-        if (Leaving("Hardware")) _hardwareViewModel.Deactivate();
+        },
+        // Game names, icons and launchability are edited in the Library.
+        () => _ = SessionBar.RefreshAsync());
+        Track("Processes", _processesViewModel.Start, _processesViewModel.Stop);
+        Track("Benchmarks", _benchmarkViewModel.Activate, _benchmarkViewModel.Deactivate);
+        Track("Hardware", _hardwareViewModel.Activate, _hardwareViewModel.Deactivate);
         if (IsPage(next, "Dashboard")) _dashboardViewModel.ActivateGamingSection();
     }
 
@@ -420,17 +419,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _runtime.WatcherStateChanged -= OnWatcherStateChanged;
         _runtime.ProfilesChanged -= OnProfilesChanged;
         _runtime.RuntimeStateChanged -= OnRuntimeStateChanged;
-        _runtime.SessionOptimizationCoordinator.SessionStateChanged -= OnSessionStateChanged;
         _benchmarkViewModel.PropertyChanged -= OnBenchmarkPropertyChanged;
         _benchmarkViewModel.UserNotificationRequested -= OnBenchmarkUserNotification;
         _libraryViewModel.Items.CollectionChanged -= OnLibraryItemsChanged;
         _libraryViewModel.BenchmarkRequested -= OnLibraryBenchmarkRequested;
+        _sessionOptimizationViewModel.PropertyChanged -= OnSessionPagePropertyChanged;
         _profilesViewModel.CreateFirstProfileRequested -= OnCreateFirstProfileRequested;
     }
 
     private void DisposeViewModels()
     {
         _dashboardViewModel.Dispose();
+        SessionBar.Dispose();
         _sessionOptimizationViewModel.Dispose();
         _benchmarkViewModel.Dispose();
         _processesViewModel.Dispose();

@@ -132,7 +132,7 @@ Development is structured around automated testing, focused code review and cons
 
 1. Open **Game Library**.
 2. Scan Steam, Epic or your custom folders, or add a game manually.
-3. Select a game and configure a CPU profile or use **Quick Start** on the Dashboard.
+3. Select a game and configure a CPU profile or use **Launch and optimize** in the session bar.
 4. Configure **Session Optimization** if you want FrameHub to temporarily suspend selected background applications while gaming.
 5. Use **Processes & CPU** when you want direct control over an already running process.
 6. Pair your mobile device under **Settings > Companion** for remote LAN monitoring and control.
