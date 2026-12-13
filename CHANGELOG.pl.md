@@ -62,6 +62,7 @@
   zmiany i ma skalę radaru.
 - Wysoki kontrast ma własny projekt: cyjanowy akcent, wypełnioną wybraną pozycję menu i obramowane
   panele.
+- Narożniki logo FrameHub i ikony aplikacji są pomarańczowe, zgodnie z nowym wyglądem.
 
 ## [1.1.1] — 2026-11-22
 

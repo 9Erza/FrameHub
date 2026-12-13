@@ -108,11 +108,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource BrushAccentPrimary}" Margin="0,0,10,0">
-                        <Path Width="15" Height="15" Data="{StaticResource IconFrameMark}" Stretch="Uniform" Stroke="{StaticResource BrushAccentInk}"
-                              StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="13,0,0,0">
+                    <!-- The source has a transparent margin, so 28 DIP draws the tile at about 22. -->
+                    <Image Source="{StaticResource AppLogoImage}" Width="28" Height="28" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="FrameHub" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
 
