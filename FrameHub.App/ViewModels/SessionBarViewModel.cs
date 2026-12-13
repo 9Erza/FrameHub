@@ -147,6 +147,7 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     {
         SessionBarState.Starting => T("SessionBar.Action.Starting"),
         SessionBarState.Restoring => T("SessionBar.Action.Restoring"),
+        SessionBarState.Benchmark => T("SessionBar.Action.QuickStart"),
         _ => T(IsRestoreAction ? "SessionBar.Action.Restore" : "SessionBar.Action.Start")
     };
 

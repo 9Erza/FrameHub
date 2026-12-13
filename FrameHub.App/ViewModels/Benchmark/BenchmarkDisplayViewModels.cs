@@ -21,6 +21,7 @@ public sealed class BenchmarkGameOptionViewModel : ViewModelBase
     public required string StatusText { get; init; }
     public bool IsRunning => RunningGame is not null;
     public string DisplayName => Item.DisplayName;
+    public string Initials => GameArt.Initials(DisplayName);
     public required string SourceText { get; init; }
     public string ProcessDetail => RunningGame is null ? string.Empty : $"PID {RunningGame.Process.ProcessId}";
     public ImageSource? IconSource
@@ -102,6 +103,12 @@ public sealed class BenchmarkResultViewModel
     public string P95 => Format(Metrics?.P95FrameTimeMs, "0.00") + Unit(Metrics?.P95FrameTimeMs, " ms");
     public string P99 => Format(Metrics?.P99FrameTimeMs, "0.00") + Unit(Metrics?.P99FrameTimeMs, " ms");
     public string P99Value => Format(Metrics?.P99FrameTimeMs, "0.00");
+    public string CaptureAverageFps => Format(Metrics?.AverageFps, "0");
+    public string CaptureOnePercentLow => Format(Metrics?.OnePercentLowFps, "0");
+    public string CapturePointOnePercentLow => Format(Metrics?.PointOnePercentLowFps, "0");
+    public string CaptureP99 => Format(Metrics?.P99FrameTimeMs, "0.0");
+    public IReadOnlyList<BenchmarkEnvironmentRowViewModel> CaptureEnvironmentRows => BuildEnvironmentRows(compact: true);
+
     public string FpsUnit => "FPS";
     public string MillisecondsUnit => "ms";
     public string MinFrameTime => Format(Metrics?.MinimumFrameTimeMs, "0.00") + Unit(Metrics?.MinimumFrameTimeMs, " ms");
@@ -163,20 +170,27 @@ public sealed class BenchmarkResultViewModel
     public IReadOnlyList<BenchmarkEnvironmentRowViewModel> EnvironmentRows => BuildEnvironmentRows();
     private string MetricSummary(BenchmarkMetricSet? metrics) => metrics is null ? _localization.T("Benchmark.Unavailable") : $"{metrics.ValidFrameCount:N0} · P95 {metrics.P95FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms · P99 {metrics.P99FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms";
 
-    private IReadOnlyList<BenchmarkEnvironmentRowViewModel> BuildEnvironmentRows()
+    private IReadOnlyList<BenchmarkEnvironmentRowViewModel> BuildEnvironmentRows(bool compact = false)
     {
         BenchmarkEnvironmentSnapshot? environment = Entry.Metadata.Environment;
         string unavailable = _localization.T("Benchmark.Unavailable");
-        return
+        BenchmarkEnvironmentRowViewModel[] hardware =
         [
             new(_localization.T("Benchmark.Environment.Cpu"), OrUnavailable(environment?.CpuName)),
             new(_localization.T("Benchmark.Environment.Gpu"), OrUnavailable(environment?.GpuName)),
-            new(_localization.T("Benchmark.Environment.GpuDriver"), OrUnavailable(environment?.GpuDriverVersion)),
-            new(_localization.T("Benchmark.Environment.Os"), FormatOs(environment)),
-            new(_localization.T("Benchmark.Environment.Memory"), FormatMemory(environment?.TotalMemoryBytes)),
-            new(_localization.T("Benchmark.Environment.Display"), FormatDisplay(environment)),
-            new(_localization.T("Benchmark.Environment.FrameHub"), OrUnavailable(Entry.Metadata.FrameHubVersion))
+            new(_localization.T("Benchmark.Environment.GpuDriver"), OrUnavailable(environment?.GpuDriverVersion))
         ];
+        var display = new BenchmarkEnvironmentRowViewModel(_localization.T("Benchmark.Environment.Display"), FormatDisplay(environment));
+        return compact
+            ? [.. hardware, display]
+            :
+            [
+                .. hardware,
+                new(_localization.T("Benchmark.Environment.Os"), FormatOs(environment)),
+                new(_localization.T("Benchmark.Environment.Memory"), FormatMemory(environment?.TotalMemoryBytes)),
+                display,
+                new(_localization.T("Benchmark.Environment.FrameHub"), OrUnavailable(Entry.Metadata.FrameHubVersion))
+            ];
 
         string OrUnavailable(string? value) => string.IsNullOrWhiteSpace(value) ? unavailable : value.Trim();
     }

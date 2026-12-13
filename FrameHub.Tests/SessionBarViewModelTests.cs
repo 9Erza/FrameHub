@@ -226,7 +226,7 @@ public sealed class SessionBarViewModelTests
         _benchmark.SetActive(true);
 
         Assert.AreEqual(
-            new Shown(SessionBarState.Benchmark, "Benchmark running", "“Launch and optimize” returns when the capture ends", "Launch and optimize", Enabled: false),
+            new Shown(SessionBarState.Benchmark, "Benchmark running", "Quick start returns when the capture ends", "Quick start", Enabled: false),
             Read(bar));
     }
 
