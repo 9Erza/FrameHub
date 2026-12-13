@@ -453,7 +453,11 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         RefreshRunningProcessesCommand = new RelayCommand(_ => RequestProcessRefresh(forceScan: true), _ => CanEditSession());
         StartManualSessionCommand = new RelayCommand(async _ => await StartManualSessionAsync(), _ => CanStartManualSession());
         StopSessionCommand = new RelayCommand(_ => StopSession(), _ => !_isBusy && IsSessionActive);
-        ReloadLibraryCommand = new RelayCommand(_ => ReloadGames());
+        ReloadLibraryCommand = new RelayCommand(_ =>
+        {
+            ReloadGames();
+            ReportLoadedGames();
+        });
         TestDetectionCommand = new RelayCommand(async _ => await TestDetectionAsync(), _ => !_isBusy && SelectedGame != null);
         ClearGameSearchCommand = new RelayCommand(_ => GameSearchText = string.Empty);
 
@@ -655,7 +659,8 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         RebuildSuspendedList();
     }
 
-    private void ReloadGames()
+    /// <summary>Re-reads the library; the status line keeps reporting the last session action.</summary>
+    internal void ReloadGames()
     {
         string? previousSelectedId = SelectedGame?.Id ?? _settings.SelectedGameId;
         Games.Clear();
@@ -677,10 +682,12 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         _gamesView?.Refresh();
         NotifyGameListChanged();
         OnPropertyChanged(nameof(HasGames));
-        SetStatus(Games.Count == 0
-            ? (IsPolish ? "Brak gier w Bibliotece." : "No games in Library.")
-            : (IsPolish ? $"Załadowano gry: {Games.Count}." : $"Loaded games: {Games.Count}."));
+        OnPropertyChanged(nameof(IsAutoArmed));
     }
+
+    private void ReportLoadedGames() => SetStatus(Games.Count == 0
+        ? (IsPolish ? "Brak gier w Bibliotece." : "No games in Library.")
+        : (IsPolish ? $"Załadowano gry: {Games.Count}." : $"Loaded games: {Games.Count}."));
 
     private void LoadSelectedGameConfiguration()
     {

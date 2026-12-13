@@ -1,5 +1,7 @@
 using FrameHub.App.Services;
 using FrameHub.App.ViewModels;
+using FrameHub.Core.Models.Library;
+using FrameHub.Core.Services.Library;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace FrameHub.Tests;
@@ -20,6 +22,28 @@ public sealed class ShellNavigationTests
             shell.NavigateTo("Processes");
             shell.NavigateTo(next);
             Assert.IsFalse(processes.IsAutoRefreshRunning, $"Auto-refresh kept running after leaving for {next}.");
+        }
+    }
+
+    [TestMethod]
+    public void EnteringSession_ShowsAGameAddedAfterStartup()
+    {
+        var library = new LibraryService();
+        List<LibraryItem> original = library.LoadItems();
+        try
+        {
+            using var shell = new ShellViewModel();
+            var added = new LibraryItem { Id = "added-after-startup", DisplayName = "Added later", ProcessName = "added-later" };
+            library.SaveItems([.. original, added]);
+
+            shell.NavigateTo("Session");
+
+            var session = (SessionOptimizationViewModel)shell.CurrentViewModel;
+            Assert.IsTrue(session.Games.Any(game => game.Id == added.Id));
+        }
+        finally
+        {
+            library.SaveItems(original);
         }
     }
 

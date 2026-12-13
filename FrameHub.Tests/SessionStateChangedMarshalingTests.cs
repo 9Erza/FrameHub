@@ -120,6 +120,25 @@ public sealed class SessionStateChangedMarshalingTests
         });
     }
 
+    [TestMethod]
+    public void DashboardStatusTexts_FollowASessionStartedAfterTheDashboardWasBuilt()
+    {
+        RunOnSta(() =>
+        {
+            var localization = new LocalizationService(new SettingsService(Path.Combine(_tempDir, "settings.json")));
+            using var runtime = new AppRuntimeService(Path.Combine(_tempDir, "runtime_settings.json"));
+            using var vm = new DashboardViewModel(localization, runtime);
+
+            RaiseActiveSessionFromThreadPool(runtime.SessionOptimizationCoordinator, CreateActiveSessionWithOneSuspended());
+            PumpDispatcher();
+
+            Assert.AreEqual(localization.T("Dashboard.SessionState.ValueActive"), vm.SessionStateValue);
+            StringAssert.Contains(vm.SessionStateDetail, "Game One");
+            Assert.IsTrue(vm.Metrics.Any(metric => metric.Value == localization.T("Metric.SessionOptimization.ValueActive")
+                && metric.TargetKey == "Session"));
+        });
+    }
+
     private SessionOptimizationCoordinator CreateCoordinator() => new(
         stateService: new SessionStateService(Path.Combine(_tempDir, "active_session.json")),
         settingsService: new SessionOptimizationSettingsService(Path.Combine(_tempDir, "session_optimization.json")),

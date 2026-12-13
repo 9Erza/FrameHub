@@ -18,7 +18,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     private readonly LocalizationService _localization;
     private readonly AppRuntimeService _runtime;
     private readonly SessionOptimizationSettingsService _sessionSettingsService = new();
-    private readonly SessionStateService _sessionStateService = new();
     private readonly LibraryService _libraryService = new();
     private readonly BenchmarkStorageService _benchmarkStorage = new();
     private ActiveSessionState? _gamingSession;
@@ -146,6 +145,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
 
     public void ActivateGamingSection()
     {
+        RefreshSessionPresentation();
         _ = SessionBar.RefreshAsync();
         _ = RefreshTopProcessesAsync();
     }
@@ -157,6 +157,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         {
             if (_disposed) return;
             _gamingSession = session;
+            RefreshSessionPresentation();
             OnPropertyChanged(nameof(IsLiveActive));
             OnPropertyChanged(nameof(ActivityLiveBadgeText));
         });
@@ -244,10 +245,21 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Session state and automation lines, which change while the dashboard is alive.</summary>
+    private void RefreshSessionPresentation()
+    {
+        var snapshot = CaptureDashboardSnapshot();
+        RefreshStatusTexts(snapshot);
+        RebuildMetrics(snapshot);
+        OnPropertyChanged(nameof(SessionStateValue));
+        OnPropertyChanged(nameof(SessionStateDetail));
+        OnPropertyChanged(nameof(SessionAutomationText));
+    }
+
     private DashboardSnapshot CaptureDashboardSnapshot()
     {
         SessionOptimizationSettings sessionSettings = _sessionSettingsService.Load();
-        ActiveSessionState? activeSession = _sessionStateService.Load();
+        ActiveSessionState? activeSession = _runtime.SessionOptimizationCoordinator.ActiveSession;
         return new DashboardSnapshot(
             activeSession,
             sessionSettings.AutoModeEnabled,

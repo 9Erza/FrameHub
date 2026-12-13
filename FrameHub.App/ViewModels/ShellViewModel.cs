@@ -382,6 +382,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         },
         // Game names, icons and launchability are edited in the Library.
         () => _ = SessionBar.RefreshAsync());
+        // Games added or edited in the Library since startup; also what automation watches.
+        Track("Session", _sessionOptimizationViewModel.ReloadGames);
         Track("Processes", _processesViewModel.Start, _processesViewModel.Stop);
         Track("Benchmarks", _benchmarkViewModel.Activate, _benchmarkViewModel.Deactivate);
         Track("Hardware", _hardwareViewModel.Activate, _hardwareViewModel.Deactivate);

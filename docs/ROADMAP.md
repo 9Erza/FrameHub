@@ -18,10 +18,10 @@ Windows conventions; stay usable at practical window sizes.
 
 ## Current focus
 
-Quality, not features: simplify common journeys, improve maintainability, measure before optimizing,
-and finish release readiness. No new module, launcher, system tweak, HUD, cloud service or language
-migration. Reduce visible complexity before removing anything; removal or migration needs explicit
-owner approval.
+The accepted desktop redesign (below), delivered in stages. It stays on
+WPF and .NET 10 and keeps every existing capability and all saved data. No new module, launcher, system
+tweak, HUD, cloud service or language migration. Reduce visible complexity before removing anything;
+removal or migration needs explicit owner approval.
 
 Common jobs the interface must make clear:
 
@@ -58,16 +58,67 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
-## Pull requests waiting for a manual check
+## Resume here
 
-Check in this order; each PR states the steps.
+The owner approved the redesign plan and authorised merging each stage once review and required checks
+pass, without a manual check per pull request. Continue with the first stage below that is not merged.
+No release or tag without the owner's approval.
 
-1. [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart. The owner accepted that a session
-   survives neither; the real-system check remains. Until it merges, exiting with an active session
-   leaves processes suspended.
-2. [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card is shown on a PC with two GPUs.
-3. [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value.
-4. [#102](https://github.com/9Erza/FrameHub/pull/102): Esc closes the dialogs and About has a close button.
+Before starting a test build beside an installed FrameHub, point `FRAMEHUB_DATA_DIR` and
+`FRAMEHUB_LOCAL_DATA_DIR` to a temporary folder and put `{"OnboardingCompletedVersion":1}` in its
+`settings.json`. Otherwise finishing or skipping the first-run wizard removes the installed app's
+autostart, which the data folder does not isolate.
+
+## Merged without a complete manual check
+
+Not tested by anyone; treat as unverified until the owner reports a result.
+
+| Change | Still to check |
+|---|---|
+| Restore on Exit and Restart | Hiding to the tray keeps the session, both restarts, the priority restore, recovery after FrameHub is killed |
+| Graphics card on a PC with two GPUs | The whole check |
+| Uninstall removes the startup task and Run value | The whole check, in a VM or Windows Sandbox |
+| Session game list, Dashboard session status, suspend failure log | The whole check |
+| Redesign stages | Appearance and behaviour on a real window; only offscreen renders of synthetic data were reviewed |
+
+## Desktop redesign (A+)
+
+Accepted by the owner on 2026-12-13. Source: the owner's design file `FrameHub.pen` (kept outside the
+repository), 43 screens. Kept from it: colors, Barlow and Barlow Condensed, side navigation, cover and
+table Library, the new CPU core map and one global session bar. Also accepted: covers, table view,
+average FPS and last capture date, the latest frametime chart on the Dashboard, overlaid comparison
+charts and contextual repair actions. The LAN Companion web frontend is not part of it.
+
+Rules for every stage:
+
+- One pull request, the app fully working after it. No new package, service, timer or animation.
+- Business logic and state keep their owners; views change first, view models only where a stage says so.
+- EN/PL parity, keyboard access, screen reader names, high contrast, 880×460 and 125–200% DPI.
+  Smallest text 12 px; layouts reflow or scroll, type never shrinks.
+- Tests that pin XAML are moved to the new structure with the same guarantee; the PR names each one.
+- CodeScene gates and CI as usual. Visual acceptance is the owner's (`UI NOT VERIFIED` until then).
+
+| Stage | Scope | Reuses | Main risk |
+|---|---|---|---|
+| 0 | Measurement procedure in [DEVELOPMENT.md](DEVELOPMENT.md); no baseline has been measured | — | Without a baseline, "no slower" cannot be shown |
+| 1 | Bundled Barlow fonts (OFL), color and type tokens, control styles, high contrast | `Themes/*.xaml` keys | Wider text clips PL/EN; small-size rendering in WPF |
+| 2 | Window chrome, navigation rail (wide and collapsed), page header | `MainWindow`, `ShellViewModel` | Keyboard focus and window geometry regressions |
+| 3 | Global session bar with all states, "Launch and optimize"; Dashboard start/restore moves into it | `SessionOptimizationCoordinator`, `GamingQuickActionService`, `BenchmarkCaptureCoordinator` state | A second session state; restore is refused during a capture and must say so |
+| 4 | Game art: local launcher covers, large EXE icon, then initials; async, bounded cache | `GameIconCache`, Library scanners | Local cover layout verified for none but Steam; the current icon call returns 32 px only; memory |
+| 5 | Library: cover grid, then table with average FPS and last capture, then game inspector (three PRs) | `LibraryViewModel`, `BenchmarkStorageService` | WPF has no virtualizing wrap panel; history reading must stay off the UI thread |
+| 6 | One CPU core map control for Library, Processes and Profiles | Existing topology and selection models | Wrong P/E/SMT grouping on other CPUs; affinity meaning must not change |
+| 7 | Dashboard: compact hero during a session, latest frametime chart, empty states | `DashboardViewModel`, `FrametimeChart`, `BenchmarkStorageService` | Loading raw frames on activation; downsample |
+| 8 | Benchmarks: capture, history, comparison with overlaid charts | `BenchmarkViewModel`, `FrametimeChart` | Aligning captures of different length |
+| 9 | Session Optimization, Processes, Profiles layouts | Their view models | Dense tables; recovery must stay reachable |
+| 10 | Hardware monitor, showing already collected clocks, power, hot spot and core temperatures | `HardwareMonitorService`, `HardwareViewModel` | Missing sensors must read "—", never zero |
+| 11 | Settings, Logs, first-run wizard, one dialog style, contextual repair actions | `ModernDialogService`, existing commands | Replacing system message boxes changes modal flow |
+| 12 | Accessibility, DPI and performance pass against the baseline; user guide and release notes | — | Needs real hardware and the owner's eyes |
+
+`SessionBarViewModel` presents the bar. It owns only the selected game and its own busy state; session
+lifecycle and arbitration stay where they are.
+
+No external artwork service, API key or account. Launchers without a usable local cover show the EXE
+icon. Mockup images are never shipped as game art.
 
 ## Open code and test items
 
@@ -75,6 +126,8 @@ Verify an item against the code before acting on it.
 
 | Priority | Item | Note |
 |---|---|---|
+| P2 | One Discord process sometimes fails to suspend | Not reproduced. The reason is now logged; read it at the next occurrence |
+| P2 | Automation seems delayed after restarting FrameHub | Not confirmed. The first detection runs 3 s after startup; time it on the next build |
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
 | P3 | Page refresh continues while FrameHub is hidden in the tray | Processes and Hardware keep polling; measure the cost before changing it |
 | P3 | An exception from a session or detection command ends the app | It is only logged; decide between staying open with a message and exiting |
