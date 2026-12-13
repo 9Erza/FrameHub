@@ -154,7 +154,6 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     {
         SessionBarState.Starting => T("SessionBar.Action.Starting"),
         SessionBarState.Restoring => T("SessionBar.Action.Restoring"),
-        SessionBarState.Benchmark => T("SessionBar.Action.QuickStart"),
         _ => T(IsRestoreAction ? "SessionBar.Action.Restore" : "SessionBar.Action.Start")
     };
 
@@ -369,16 +368,14 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
 
     private string RecoveryDetail()
     {
-        string count = SuspendedText(SessionOptimizationViewModel.GetRecoveryProcessCount(_session!));
+        string count = SuspendedText(SessionOptimizationViewModel.GetRecoveryProcessCount(_session!), "SessionBar.StillSuspended.");
         string note = IsBenchmarkActive ? T("SessionBar.Detail.RestoreAfterCapture") : _resultMessage;
         return note.Length > 0 ? $"{count} · {note}" : count;
     }
 
     // Polish needs three plural forms (1 proces, 3 procesy, 5 procesów); English uses two.
-    private string SuspendedText(int count)
-    {
-        return string.Format(_localization.UiCulture, T("SessionBar.Suspended." + Helpers.PluralForm.Of(count)), count);
-    }
+    private string SuspendedText(int count, string prefix = "SessionBar.Suspended.") =>
+        string.Format(_localization.UiCulture, T(prefix + Helpers.PluralForm.Of(count)), count);
 
     private LibraryItem? SessionGame() => Games.FirstOrDefault(game =>
         string.Equals(game.Id, _session?.GameId, StringComparison.OrdinalIgnoreCase));
