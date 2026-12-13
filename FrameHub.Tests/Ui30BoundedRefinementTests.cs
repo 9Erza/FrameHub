@@ -181,19 +181,18 @@ public sealed class Ui30BoundedRefinementTests
             {
                 Source = new Uri("/FrameHub.App;component/Themes/Colors.xaml", UriKind.Relative)
             };
-            var expectedBackground = ((System.Windows.Media.SolidColorBrush)theme["BrushBackgroundAlt"]!).Color;
             var expectedForeground = ((System.Windows.Media.SolidColorBrush)theme["BrushTextPrimary"]!).Color;
 
             var actualBackground = grid.Background as System.Windows.Media.SolidColorBrush;
             Assert.IsNotNull(actualBackground, "Populated grid body must be a flat theme brush.");
-            Assert.AreEqual(expectedBackground, actualBackground.Color,
-                "Grid body must resolve the dark theme background, not a default light fill (P1 contrast 1.03:1).");
+            Assert.AreEqual(System.Windows.Media.Colors.Transparent, actualBackground.Color,
+                "The grid sits on its dark card; a default light fill would return the P1 contrast failure (1.03:1).");
             var actualForeground = grid.Foreground as System.Windows.Media.SolidColorBrush;
             Assert.IsNotNull(actualForeground, "Populated grid text must be a flat theme brush.");
             Assert.AreEqual(expectedForeground, actualForeground.Color,
                 "Grid text must resolve the theme primary brush for readability on the dark body.");
-            Assert.AreEqual(40.0, grid.RowHeight,
-                "RowHeight must be the themed 40 DIP, not the default compact height (P1 measured 22px).");
+            Assert.AreEqual(48.0, grid.RowHeight,
+                "RowHeight must be the themed profile row, not the default compact height (P1 measured 22px).");
             Assert.AreEqual(System.Windows.Controls.DataGridGridLinesVisibility.None, grid.GridLinesVisibility,
                 "GridLinesVisibility must be the themed None, not default lines (P1).");
             Assert.AreEqual(System.Windows.Visibility.Visible, grid.Visibility,
@@ -204,7 +203,7 @@ public sealed class Ui30BoundedRefinementTests
             Assert.AreEqual(vm.Profiles[0], grid.SelectedItem, "Selection must round-trip to the grid.");
             var row = grid.ItemContainerGenerator.ContainerFromIndex(0) as System.Windows.Controls.DataGridRow;
             Assert.IsNotNull(row, "Populated grid must realize row containers.");
-            Assert.AreEqual(40.0, row.ActualHeight, 0.5, "Realized rows must keep the themed 40 DIP height.");
+            Assert.AreEqual(49.0, row.ActualHeight, 0.5, "Realized rows must keep the themed row height plus its divider.");
         });
     }
 
@@ -241,8 +240,8 @@ public sealed class Ui30BoundedRefinementTests
     public void SessionXaml_SingleGamePicker_NoThinSeparators()
     {
         string xaml = ReadView("SessionOptimizationView.xaml");
-        Assert.AreEqual(2, CountOccurrences(xaml, "SelectedItem=\"{Binding SelectedGame, Mode=TwoWay}\""),
-            "Session keeps one shared selection: the Manual ComboBox and the FH-100-015 automation ListBox both bind the same SelectedGame (list keyboard/selection required at 100+ games). No divergent second selection is allowed.");
+        Assert.AreEqual(1, CountOccurrences(xaml, "SelectedItem=\"{Binding SelectedGame, Mode=TwoWay}\""),
+            "The page has one game selector, the automation list (keyboard selection at 100+ games); the session bar is the other view of the same choice.");
         Assert.AreEqual(0, CountOccurrences(xaml, "SelectedManualGame"),
             "The legacy SelectedManualGame alias must not be bound in XAML; SelectedGame is the single selection.");
         Assert.AreEqual(0, CountOccurrences(xaml, "Height=\"1\" Background=\"{StaticResource BrushBorderSubtle}\" Margin=\"0,12\""),

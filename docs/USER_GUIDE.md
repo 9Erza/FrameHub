@@ -16,13 +16,13 @@ The application only checks for updates and directs you to GitHub; it does not d
 
 ## First-run setup (v1.1.1)
 
-On a fresh installation (or after full data erase) FrameHub shows a six-step wizard: welcome/language, Hardware monitoring, Companion, Live FPS, Start with Windows, and a summary. Optional modules default OFF for a light footprint; core process/CPU control, profiles and the profile watcher stay always on and are not toggleable here. The wizard works on a draft saved only on Finish/Skip, so closing it cannot corrupt settings; an interrupted first run resumes the wizard on next launch.
+On a fresh installation (or after full data erase) FrameHub shows a three-step wizard: welcome and language, the optional features (Hardware monitoring, Companion, Live FPS, Start with Windows) and a summary. Optional modules default OFF for a light footprint; core process/CPU control, profiles and the profile watcher stay always on and are not toggleable here. The wizard works on a draft saved only on Finish/Skip, so closing it cannot corrupt settings; an interrupted first run resumes the wizard on next launch.
 
 Upgrades never show the wizard. You can reopen it any time from **Settings → Application data & reset → First-run setup**. Keyboard flow is predictable: focus starts on the visible primary action, Enter activates Finish on the summary, Esc activates Skip. Disabling Companion in the wizard also disables Live FPS, since Live FPS requires Companion.
 
 ---
 
-On first launch, scan the **Library**. Add custom folders or a manual executable if a launcher scan misses a game. Select an item to save its CPU profile; **Save** persists a rule, while **Optimize/Apply** attempts to change currently running matching processes. You can also use **Quick Start** on the Dashboard to launch a game and apply Session Optimization in one action.
+On first launch, scan the **Library**. Add custom folders or a manual executable if a launcher scan misses a game. Select an item to save its CPU profile; **Save** persists a rule, while **Optimize/Apply** attempts to change currently running matching processes. The session bar under every page shows the chosen game and has one action: **Launch and optimize**, or **Restore** while a session runs.
 
 Use **Session Optimization** to choose what background processes may be suspended while gaming, preview the candidate list, and run an automatic or manual session. FrameHub records suspended processes and restores them safely upon session completion or recovery; it does not terminate them. Exiting or restarting FrameHub restores an active session first; minimizing to the tray keeps it running. If the restore fails, FrameHub does not restart, asks before exiting and keeps the recovery journal. If FrameHub was closed abnormally, it cannot tell whether a process is still suspended and asks you to close the listed processes yourself.
 
@@ -36,16 +36,16 @@ When CS2 config is detected in exactly one Steam userdata folder, FrameHub uses 
 
 ## Screens
 
-- **Dashboard:** the primary action, state cards (monitor, session, benchmarks, Library), the top CPU
-  processes and recent activity.
-- **Library:** scanning, filtering, per-game CPU settings and CS2 configuration.
+- **Dashboard:** the chosen game and what launching it would suspend, a game switcher, profile and
+  benchmark engine status, the newest benchmark, CPU load and recent activity.
+- **Library:** covers or a table, filters, per-game CPU settings and CS2 configuration.
 - **Session:** configure → preview → start → restore; Restore stays reachable.
 - **Benchmarks:** names the specific cause when capture is blocked; history and comparison with
   CSV/Markdown export.
 - **Processes / Profiles:** one-off changes and persistent rules; Riot and benchmark-active processes
   are skipped.
 - **Hardware Monitor:** off, on or unavailable; sensors run only while enabled and needed.
-- **Logs:** severity filter and search.
+- **Logs:** severity filter, search and the details of the selected entry.
 - **Settings → Companion & Network:** also a read-only DNS diagnostics panel that changes nothing.
 - **Settings → Application data & reset:** restore default settings (library, profiles, benchmark
   history and paired devices are kept) or erase FrameHub data after typing `RESET`. Erase is blocked
@@ -90,7 +90,8 @@ With **Settings > Check for updates at startup** enabled, FrameHub checks for a 
 5. Start the test, return focus to the game, and reproduce the intended scene/workload.
 6. Review Average FPS, 1% Low, 0.1% Low, P95/P99 frame time, environment metadata (OS, CPU, GPU driver, RAM, display), quality warnings and the frame-time graph.
 7. Repeat under the same game, graphics, scene and system conditions.
-8. Use **Compare** for two completed sessions of that game.
+8. Use **Compare** for two completed sessions of that game. Their frame times share one chart; each
+   line ends when its recording ends.
 
 The global benchmark hotkey is unassigned and disabled by default. Configure it under **Settings > Benchmark hotkey** by selecting **Change / record shortcut**, then pressing a supported modifier combination (or F8–F12). The same shortcut starts and stops capture while FrameHub is focused, minimized, in the tray, or while the game has focus. A hotkey start is immediate; the normal Start button still uses the configured countdown, and the saved countdown is not changed. FrameHub implements this with the Windows `RegisterHotKey` API and does not install a keyboard hook.
 

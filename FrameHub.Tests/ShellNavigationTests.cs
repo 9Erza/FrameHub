@@ -48,6 +48,34 @@ public sealed class ShellNavigationTests
     }
 
     [TestMethod]
+    public void SessionBarAndSessionPage_ShareOneSelectedGame()
+    {
+        var library = new LibraryService();
+        List<LibraryItem> original = library.LoadItems();
+        try
+        {
+            library.SaveItems(
+            [
+                new LibraryItem { Id = "first", DisplayName = "First", ProcessName = "first-game" },
+                new LibraryItem { Id = "second", DisplayName = "Second", ProcessName = "second-game" },
+            ]);
+            using var shell = new ShellViewModel();
+            shell.NavigateTo("Session");
+            var session = (SessionOptimizationViewModel)shell.CurrentViewModel;
+
+            shell.SessionBar.SelectedGame = shell.SessionBar.Games.Single(game => game.Id == "second");
+            Assert.AreEqual("second", session.SelectedGame?.Id);
+
+            session.SelectedGame = session.Games.Single(game => game.Id == "first");
+            Assert.AreEqual("first", shell.SessionBar.SelectedGame?.Id);
+        }
+        finally
+        {
+            library.SaveItems(original);
+        }
+    }
+
+    [TestMethod]
     public void Navigate_UpdatesCurrentKeyAndSelection()
     {
         using var shell = new ShellViewModel();

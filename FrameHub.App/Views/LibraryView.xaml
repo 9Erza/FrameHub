@@ -69,6 +69,59 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="Cs2Figure" TargetType="TextBlock" BasedOn="{StaticResource DataTitleText}">
+            <Setter Property="FontSize" Value="18" />
+        </Style>
+        <Style x:Key="Cs2StatusLine" TargetType="TextBlock" BasedOn="{StaticResource FaintText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
+        <Style x:Key="AutoexecFrame" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushBackground}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorderDefault}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger></Style.Triggers>
+        </Style>
+        <Style x:Key="QuickInsertButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="helpers:ButtonIcon.Data" Value="{StaticResource IconPlus}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <!-- A quick insert that needs a key or a mode first opens in place. -->
+        <Style x:Key="QuickExpander" TargetType="Expander">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Content="{TemplateBinding Header}"
+                                          AutomationProperties.Name="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" FontSize="14" FontWeight="SemiBold">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Root" Background="{StaticResource BrushSurfaceRaised}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" MinHeight="36" Padding="14,0">
+                                            <DockPanel>
+                                                <ContentControl x:Name="Sign" Style="{StaticResource LineIcon}" Content="{StaticResource IconPlus}" Foreground="{StaticResource BrushTextPrimary}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <ContentPresenter VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Root" Property="Background" Value="{StaticResource BrushSurfaceHover}" /></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
+                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Sign" Property="Content" Value="{StaticResource IconChevronDown}" /></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" ContentSource="Content" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" /></Trigger></ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="InspectorIconButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
@@ -145,7 +198,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Image Visibility="{DynamicResource GameArtworkVisibility}" x:Name="Art" helpers:GameArt.IconInset="35" helpers:GameArt.Item="{Binding Item}" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image Visibility="{DynamicResource GameArtworkVisibility}" x:Name="Art" helpers:GameArt.IconInset="52" helpers:GameArt.TintsFrame="True" helpers:GameArt.Item="{Binding Item}" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                 </Border>
                 <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="14" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
@@ -249,7 +302,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </DockPanel>
-                <TextBlock Grid.Column="1" Text="{Binding SourceText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceText}" Margin="0,0,6,0" />
+                <TextBlock Grid.Column="1" Text="{Binding SourceShortText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceText}" Margin="0,0,6,0" />
                 <TextBlock Grid.Column="2" Text="{Binding CpuColumnText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CpuColumnText}" />
                 <DockPanel Grid.Column="3" VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -282,13 +335,23 @@
             <Setter Property="ItemsPanel" Value="{StaticResource LibraryTilesPanel}" />
             <Setter Property="ItemTemplate" Value="{StaticResource LibraryTileTemplate}" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource LibraryTileItem}" />
+            <!-- A slot carries the gap after its cover; the last column does not need one. -->
+            <Setter Property="Margin" Value="0,0,-12,0" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsTableView}" Value="True">
+                    <Setter Property="Margin" Value="0" />
                     <Setter Property="ItemsPanel" Value="{StaticResource LibraryRowsPanel}" />
                     <Setter Property="ItemTemplate" Value="{StaticResource LibraryRowTemplate}" />
                     <Setter Property="ItemContainerStyle" Value="{StaticResource LibraryRowItem}" />
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+        <Style x:Key="EmptySource" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="helpers:ButtonIcon.Data" Value="{StaticResource IconCheck}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="8,4" />
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -304,28 +367,33 @@
         <Grid x:Name="LibraryTopRow">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <!-- Chapter heading: the single H1 of this page. -->
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding ReadyCountText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,4,12,0" TextTrimming="CharacterEllipsis"
+            <TextBlock Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" />
+            <TextBlock Grid.Column="1" Text="{Binding ReadyCountText}" Style="{StaticResource PageHeaderNote}" Margin="12,4,12,0"
                        Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <TextBlock Grid.Column="1" Text="{Binding EmptyCountText}" Style="{StaticResource PageHeaderNote}" Margin="12,4,12,0"
+                       Visibility="{Binding HasLibraryItems, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
             <StackPanel x:Name="LibraryHeaderActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
                         Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                <TextBox x:Name="LibrarySearchBox" Width="220" Height="36" Padding="10,0" VerticalContentAlignment="Center" Style="{StaticResource HintTextBox}" Tag="{Binding SearchPlaceholder}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchPlaceholder}" />
+                <Grid>
+                    <TextBox x:Name="LibrarySearchBox" Width="220" Height="36" Padding="32,0,10,0" VerticalContentAlignment="Center" Style="{StaticResource HintTextBox}" Tag="{Binding SearchPlaceholder}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchPlaceholder}" />
+                    <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconSearch}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+                </Grid>
                 <Border Height="36" Margin="8,0,0,0" Padding="3" CornerRadius="6" Background="{StaticResource BrushSurface}" BorderThickness="1" BorderBrush="{StaticResource BrushBorderSubtle}">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton GroupName="LibraryView" Style="{StaticResource LibraryViewToggle}" IsChecked="{Binding IsGridView, Mode=OneWay}" Command="{Binding ShowGridCommand}" ToolTip="{Binding GridViewText}" AutomationProperties.Name="{Binding GridViewText}">
-                            <TextBlock Text="&#xE8A9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconGrid}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
                         </RadioButton>
                         <RadioButton GroupName="LibraryView" Style="{StaticResource LibraryViewToggle}" IsChecked="{Binding IsTableView, Mode=OneWay}" Command="{Binding ShowTableCommand}" ToolTip="{Binding TableViewText}" AutomationProperties.Name="{Binding TableViewText}">
-                            <TextBlock Text="&#xEA37;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconTable}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
                         </RadioButton>
                     </StackPanel>
                 </Border>
                 <Button Style="{StaticResource QuietButton}" ToolTip="{Binding RefreshStatusText}" Command="{Binding RefreshStatusCommand}" AutomationProperties.Name="{Binding RefreshStatusText}" Width="36" Height="36" MinHeight="36" Padding="0" Margin="8,0,0,0">
-                    <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                    <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconRefresh}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
                 </Button>
                 <Button x:Name="HeaderAddButton" Style="{StaticResource SecondaryButton}" Command="{Binding OpenManageLibraryCommand}" ToolTip="{Binding AddManuallyText}" AutomationProperties.Name="{Binding AddManuallyText}" Height="36" MinHeight="36" Padding="12,0" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                        <ContentControl Style="{StaticResource LineIcon}" Width="15" Height="15" Content="{StaticResource IconPlus}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
                         <TextBlock x:Name="HeaderAddLabel" Text="{Binding AddManuallyText}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Button>
@@ -348,6 +416,10 @@
         </Grid>
 
         <DockPanel x:Name="LibraryFilterRow" Grid.Row="1" Margin="0,12,0,0">
+            <controls:NoticeBanner DockPanel.Dock="Top" Margin="0,0,0,12" Title="{Binding LaunchNotice.Title, FallbackValue=''}" Detail="{Binding LaunchNotice.Detail, FallbackValue=''}">
+                <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconTrash}" Content="{Binding LaunchNotice.RemoveText}"
+                        Command="{Binding RemoveItemCommand}" CommandParameter="{Binding LaunchNotice.Target}" />
+            </controls:NoticeBanner>
             <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" Margin="12,0,0,0"
                        Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVisibilityConverter}}" />
             <ListBox x:Name="LibraryFilterChips" ItemsSource="{Binding FilterLabels}" SelectedIndex="{Binding SelectedFilterIndex, Mode=TwoWay}" ItemContainerStyle="{StaticResource LibraryChipItem}"
@@ -399,7 +471,7 @@
 
                 <Grid Visibility="{Binding ShowManageLibrary, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                     <DockPanel Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectHintText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <TextBlock x:Name="CatalogHint" DockPanel.Dock="Bottom" Text="{Binding SelectHintText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <Border x:Name="LibrarySurface" CornerRadius="8">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -432,107 +504,82 @@
                             </DockPanel>
                         </Border>
                     </DockPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ScrollViewer.Style>
-                            <Style TargetType="ScrollViewer">
+                    <Border Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10">
+                        <Border.Style>
+                            <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers><DataTrigger Binding="{Binding HasFilteredItems}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
                             </Style>
-                        </ScrollViewer.Style>
-                        <Border Style="{StaticResource EmptyStateBorder}">
-                            <StackPanel>
-                            <!-- Empty library: welcome card + sources panel, side by side when wide. -->
-                            <Grid x:Name="LibraryEmptyZones" Visibility="{Binding HasLibraryItems, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="1.38*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                <Border x:Name="LibraryWelcomePanel" Grid.Column="0" Grid.Row="0" Style="{StaticResource LedgerSectionCard}">
-                                    <StackPanel>
-                                        <TextBlock x:Name="WelcomeGlyph" Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" Foreground="{StaticResource BrushAccentPrimary}" />
-                                        <!-- Single empty-state headline; sources note lives once in the strip below,
-                                             manage actions live in the expander header + sources panel. -->
-                                        <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource PageTitleText}" Margin="0,12,0,0" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding EmptyText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        <!-- QA E F1: the dominant card leads with the primary + secondary
-                                             actions; the sources panel keeps per-source shortcuts only. -->
-                                        <Button x:Name="WelcomeScanButton" Style="{StaticResource PrimaryButton}" Content="{Binding ScanAllText}" Command="{Binding ScanAllCommand}" AutomationProperties.Name="{Binding ScanAllText}" HorizontalAlignment="Stretch" MinHeight="40" Margin="0,14,0,0" />
-                                        <Grid x:Name="WelcomeSecondaryRow" Margin="0,8,0,0">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Content="{Binding AddFolderText}" Command="{Binding AddFolderCommand}" AutomationProperties.Name="{Binding AddFolderText}" HorizontalAlignment="Stretch" MinHeight="36" />
-                                            <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Content="{Binding AddManuallyText}" Command="{Binding OpenManageLibraryCommand}" AutomationProperties.Name="{Binding AddManuallyText}" HorizontalAlignment="Stretch" MinHeight="36" />
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-                                <Border x:Name="LibrarySourcesPanel" Grid.Column="2" Grid.Row="0" Style="{StaticResource LedgerSectionCard}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding ScanTitle}" Style="{StaticResource DataTitleText}" />
-                                        <TextBlock Text="{Binding SafetyNoteDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        <TextBlock Text="{Binding IndividualSourcesText}" Style="{StaticResource TinyCapsText}" Margin="0,16,0,8" />
-                                        <UniformGrid Columns="2" Rows="2">
-                                            <Button Style="{StaticResource QuietButton}" Content="{Binding ScanSteamText}" Command="{Binding ScanSteamCommand}" AutomationProperties.Name="{Binding ScanSteamText}" Margin="0,0,8,8" MinHeight="34" />
-                                            <Button Style="{StaticResource QuietButton}" Content="{Binding ScanEpicText}" Command="{Binding ScanEpicCommand}" AutomationProperties.Name="{Binding ScanEpicText}" Margin="0,0,0,8" MinHeight="34" />
-                                            <Button Style="{StaticResource QuietButton}" Content="{Binding ScanRiotText}" Command="{Binding ScanRiotCommand}" AutomationProperties.Name="{Binding ScanRiotText}" Margin="0,0,8,0" MinHeight="34" />
-                                            <Button Style="{StaticResource QuietButton}" Content="{Binding ScanCustomText}" Command="{Binding ScanCustomCommand}" AutomationProperties.Name="{Binding ScanCustomText}" Margin="0,0,0,0" MinHeight="34" />
-                                        </UniformGrid>
-                                        <!-- Existing-sources strip moved in from below the cards (QA E F1):
-                                             balances the taller welcome card with real folder content. -->
-                                        <Border Margin="0,16,0,0" Background="Transparent" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding CustomFoldersTitle}" Style="{StaticResource TinyCapsText}" />
-                                                <ItemsControl ItemsSource="{Binding CustomFolders}" Margin="0,6,0,0">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <TextBlock Text="{Binding}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" ToolTip="{Binding}" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <TextBlock Text="{Binding SourcesNoteText}" TextWrapping="Wrap" Margin="0,2,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding CustomFolders.Count}" Value="0">
-                                                                    <Setter Property="Visibility" Value="Visible" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </StackPanel>
+                        </Border.Style>
+                        <Grid>
+                            <!-- Empty library -->
+                            <Grid Visibility="{Binding HasLibraryItems, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Center">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="460" Margin="20">
+                                        <Border Width="56" Height="56" CornerRadius="12" Background="{StaticResource BrushSurfaceRaised}" HorizontalAlignment="Center">
+                                            <ContentControl Style="{StaticResource LineIcon}" Width="24" Height="24" Content="{StaticResource IconLibrary}" Foreground="{StaticResource BrushTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
+                                        <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,16,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding EmptyText}" Style="{StaticResource SecondaryBodyText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                        <WrapPanel HorizontalAlignment="Center" Margin="0,16,0,0">
+                                            <Button Style="{StaticResource PrimaryButton}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding ScanAllText}" Command="{Binding ScanAllCommand}" AutomationProperties.Name="{Binding ScanAllText}" MinHeight="36" Padding="14,8" Margin="4" />
+                                            <Button Style="{StaticResource SubtleButton}" helpers:ButtonIcon.Data="{StaticResource IconPlus}" Content="{Binding AddManuallyText}" Command="{Binding OpenManageLibraryCommand}" AutomationProperties.Name="{Binding AddManuallyText}" MinHeight="36" Margin="4" />
+                                            <Button Style="{StaticResource SubtleButton}" helpers:ButtonIcon.Data="{StaticResource IconFolderPlus}" Content="{Binding AddFolderText}" Command="{Binding AddFolderCommand}" AutomationProperties.Name="{Binding AddFolderText}" MinHeight="36" Margin="4" />
+                                        </WrapPanel>
                                     </StackPanel>
-                                </Border>
+                                </ScrollViewer>
+                                <!-- What "scan all" reads; the three launchers with their own scan can be picked one by one. -->
+                                <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="12,0,12,12" AutomationProperties.Name="{Binding IndividualSourcesText}">
+                                    <Button Style="{StaticResource EmptySource}" Content="Steam" Command="{Binding ScanSteamCommand}" ToolTip="{Binding ScanSteamText}" AutomationProperties.Name="{Binding ScanSteamText}" />
+                                    <Button Style="{StaticResource EmptySource}" Content="Epic" Command="{Binding ScanEpicCommand}" ToolTip="{Binding ScanEpicText}" AutomationProperties.Name="{Binding ScanEpicText}" />
+                                    <Button Style="{StaticResource EmptySource}" Content="GOG" IsHitTestVisible="False" Focusable="False" />
+                                    <Button Style="{StaticResource EmptySource}" Content="Ubisoft" IsHitTestVisible="False" Focusable="False" />
+                                    <Button Style="{StaticResource EmptySource}" Content="Riot" Command="{Binding ScanRiotCommand}" ToolTip="{Binding ScanRiotText}" AutomationProperties.Name="{Binding ScanRiotText}" />
+                                </WrapPanel>
                             </Grid>
-                            <StackPanel HorizontalAlignment="Center" MaxWidth="480" Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding EmptyFilteredText}" Style="{StaticResource SecondaryBodyText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <!-- A filter or search with no hits -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480" Margin="20" Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="{Binding EmptyFilteredText}" Style="{StaticResource SecondaryBodyText}" TextAlignment="Center" TextWrapping="Wrap" />
                                 <Button Style="{StaticResource SubtleButton}" Content="{Binding ClearFilterText}" Command="{Binding ClearLibraryFilterCommand}" AutomationProperties.Name="{Binding ClearFilterText}" HorizontalAlignment="Center" Margin="0,16,0,0" />
                             </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </ScrollViewer>
+                        </Grid>
+                    </Border>
                 </Grid>
             </Grid>
 
             <!-- Game inspector: identity and actions stay put, each tab scrolls on its own. -->
-            <Border x:Name="LibraryInspectorPanel" Grid.Column="2" CornerRadius="8" Padding="16" Background="{StaticResource BrushSurface}"
+            <Border x:Name="LibraryInspectorPanel" Grid.Column="2" CornerRadius="8" Padding="16" Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}"
                     Visibility="{Binding ShowSelectedDetail, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
                     <DockPanel x:Name="InspectorHeader">
-                        <Button x:Name="InspectorBackButton" DockPanel.Dock="Left" Style="{StaticResource InspectorIconButton}" Margin="0,0,8,0" VerticalAlignment="Center"
+                        <Button x:Name="InspectorBackButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" MinHeight="36" Padding="8,0" Margin="0,0,8,0" VerticalAlignment="Center"
                                 Command="{Binding Cs2Optimization.BackToLibraryCommand}" ToolTip="{Binding Cs2Optimization.BackToLibraryText}" AutomationProperties.Name="{Binding Cs2Optimization.BackToLibraryText}">
-                            <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <StackPanel Orientation="Horizontal">
+                                <ContentControl Style="{StaticResource LineIcon}" Content="{StaticResource IconArrowLeft}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource CaptionText}" FontSize="14" VerticalAlignment="Center" Margin="8,0,0,0"
+                                           Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            </StackPanel>
                         </Button>
+                        <Border x:Name="InspectorArt" DockPanel.Dock="Left" Width="32" Height="40" Background="{StaticResource BrushSurfaceRaised}" CornerRadius="4" Margin="0,0,12,0">
+                            <Grid>
+                                <TextBlock Text="{Binding SelectedItem.Initials}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image helpers:GameArt.Item="{Binding SelectedItem.Item}" helpers:GameArt.CornerRadius="4" helpers:GameArt.IconInset="3"
+                                       Visibility="{DynamicResource GameArtworkVisibility}"/>
+                            </Grid>
+                        </Border>
                         <StackPanel x:Name="InspectorIconActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                             <Button Style="{StaticResource InspectorIconButton}" Command="{Binding OpenSelectedFolderCommand}" ToolTip="{Binding OpenFolderText}" AutomationProperties.Name="{Binding OpenFolderText}">
-                                <TextBlock Text="&#xE838;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                                <ContentControl Style="{StaticResource LineIcon}" Content="{StaticResource IconFolderOpen}" Foreground="{StaticResource BrushTextSecondary}" />
                             </Button>
                             <Button Style="{StaticResource InspectorIconButton}" Command="{Binding RemoveItemCommand}" CommandParameter="{Binding SelectedItem}" ToolTip="{Binding RemoveText}" AutomationProperties.Name="{Binding RemoveText}" Margin="4,0,0,0">
-                                <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                                <ContentControl Style="{StaticResource LineIcon}" Content="{StaticResource IconTrash}" Foreground="{StaticResource BrushTextSecondary}" />
                             </Button>
                         </StackPanel>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding InspectorTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InspectorTitle}">
+                        <StackPanel x:Name="InspectorTitleBlock" VerticalAlignment="Center">
+                            <TextBlock x:Name="InspectorTitleText" Text="{Binding InspectorTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InspectorTitle}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource ChapterTitleText}">
                                         <Setter Property="FontSize" Value="24" />
@@ -545,12 +592,12 @@
 
                     <!-- The session bar holds the accent action, so these stay neutral. -->
                     <UniformGrid x:Name="InspectorActions" Grid.Row="1" Rows="1" Margin="0,12,-8,0">
-                        <Button Style="{StaticResource OutlineButton}" Command="{Binding LaunchSelectedCommand}" ToolTip="{Binding LaunchText}" AutomationProperties.Name="{Binding LaunchText}" Margin="0,0,8,0">
+                        <Button Style="{StaticResource OutlineButton}" helpers:ButtonIcon.Data="{StaticResource IconPlay}" Padding="6,0" Command="{Binding LaunchSelectedCommand}" ToolTip="{Binding LaunchText}" AutomationProperties.Name="{Binding LaunchText}" Margin="0,0,8,0">
                             <!-- The Riot label is longer than a third of the panel. -->
                             <TextBlock Text="{Binding LaunchText}" TextWrapping="Wrap" TextAlignment="Center" />
                         </Button>
-                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding BenchmarkText}" Command="{Binding BenchmarkSelectedCommand}" ToolTip="{Binding BenchmarkButtonTooltip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" />
-                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding ApplyProfileText}" Command="{Binding ApplyLinkedProfileCommand}" ToolTip="{Binding ApplyProfileButtonTooltip}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconBenchmark}" Content="{Binding BenchmarkText}" Padding="6,0" Command="{Binding BenchmarkSelectedCommand}" ToolTip="{Binding BenchmarkButtonTooltip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconZap}" Content="{Binding ApplyProfileText}" Padding="6,0" Command="{Binding ApplyLinkedProfileCommand}" ToolTip="{Binding ApplyProfileButtonTooltip}" Margin="0,0,8,0" />
                     </UniformGrid>
 
                     <StackPanel Grid.Row="2" Margin="0,12,0,0" Visibility="{Binding SelectedItem.IsBackgroundApp, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -558,7 +605,7 @@
                         <TextBlock Text="{Binding RemoteControlOptInHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="22,3,0,0" />
                     </StackPanel>
 
-                    <TabControl Grid.Row="3" Margin="0,8,0,0" Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
+                    <TabControl x:Name="InspectorTabs" SelectionChanged="InspectorTabs_SelectionChanged" Grid.Row="3" Margin="0,8,0,0" Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
                         <TabItem Header="{Binding CpuTabTitle}">
                             <DockPanel Margin="0,8,0,0">
                                 <!-- Saving stays in view however many cores the map has. -->
@@ -604,168 +651,221 @@
                         </TabItem>
 
                     <TabItem Header="{Binding GraphicsTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,16,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Cs2OptimizerTitle}" Style="{StaticResource SectionTitleText}" />
-                                <TextBlock Text="{Binding Cs2OptimizerSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,16" />
-
-                                <StackPanel Margin="0,0,0,16">
-                                        <TextBlock Text="{Binding Cs2OverviewTitle}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,12" />
-                                        <UniformGrid Columns="2" Rows="2">
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="0,0,8,8">
-                                                <StackPanel><TextBlock Text="{Binding Cs2ResolutionTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2ResolutionDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="8,0,0,8">
-                                                <StackPanel><TextBlock Text="{Binding Cs2DisplayModeTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2DisplayModeDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="0,8,8,0">
-                                                <StackPanel><TextBlock Text="{Binding Cs2VsyncTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2VsyncDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSuccessSoft}" CornerRadius="8" Padding="12" Margin="8,8,0,0">
-                                                <StackPanel><TextBlock Text="{Binding Cs2BaselineTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource BrushSuccess}" /></StackPanel>
-                                            </Border>
-                                        </UniformGrid>
-                                        <TextBlock Text="{Binding Cs2ConfigPathLabel}" Style="{StaticResource TinyCapsText}" Margin="0,12,0,4" />
-                                        <TextBlock Text="{Binding Cs2ConfigPath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" />
-                                </StackPanel>
-
-                                <WrapPanel Margin="0,0,0,12">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding ScanCs2Text}" Command="{Binding ScanCs2Command}" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding BackupCs2Text}" Command="{Binding BackupCs2Command}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding ApplyCs2Text}" Command="{Binding ApplyCs2PresetCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding RestoreCs2Text}" Command="{Binding RestoreCs2BackupCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
+                        <DockPanel Margin="0,14,0,0">
+                            <DockPanel DockPanel.Dock="Top">
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconScan}" Content="{Binding ScanCs2Text}" Command="{Binding ScanCs2Command}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconArchive}" Content="{Binding BackupCs2Text}" Command="{Binding BackupCs2Command}" IsEnabled="{Binding CanEditCs2Config}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource OutlineButton}" helpers:ButtonIcon.Data="{StaticResource IconRestore}" Content="{Binding RestoreCs2Text}" Command="{Binding RestoreCs2BackupCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="8,0,0,0" />
                                 </WrapPanel>
-                                <TextBlock Text="{Binding Cs2StatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                                <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{StaticResource BrushWarning}" />
+                                <WrapPanel VerticalAlignment="Center">
+                                    <StackPanel Margin="0,0,28,4"><TextBlock Text="{Binding Cs2ResolutionTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding Cs2ResolutionDisplay}" Style="{StaticResource Cs2Figure}" /></StackPanel>
+                                    <StackPanel Margin="0,0,28,4"><TextBlock Text="{Binding Cs2DisplayModeTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding Cs2DisplayModeDisplay}" Style="{StaticResource Cs2Figure}" /></StackPanel>
+                                    <StackPanel Margin="0,0,28,4"><TextBlock Text="{Binding Cs2VsyncTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding Cs2VsyncDisplay}" Style="{StaticResource Cs2Figure}" /></StackPanel>
+                                    <StackPanel Margin="0,0,0,4"><TextBlock Text="{Binding Cs2BaselineTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource Cs2Figure}" /></StackPanel>
+                                </WrapPanel>
+                            </DockPanel>
 
-                                <StackPanel Visibility="{Binding NeedsCs2AccountSelection, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,0,0,12">
-                                    <TextBlock Text="{Binding Cs2AccountLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,4" />
-                                    <ComboBox ItemsSource="{Binding Cs2Accounts}" SelectedItem="{Binding SelectedCs2Account}" DisplayMemberPath="UserdataId" Width="260" HorizontalAlignment="Left" />
-                                    <TextBlock Text="{Binding Cs2AccountSelectionMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                            <Grid DockPanel.Dock="Top" Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel Width="248" Margin="0,0,12,0">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers><DataTrigger Binding="{Binding Cs2Accounts.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="{Binding Cs2AccountLabel}" Style="{StaticResource FaintText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Cs2Accounts}" SelectedItem="{Binding SelectedCs2Account}" DisplayMemberPath="UserdataId" AutomationProperties.Name="{Binding Cs2AccountLabel}" />
                                 </StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="240" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                        <TextBlock Text="{Binding Cs2PresetText}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                                        <ComboBox ItemsSource="{Binding Cs2Presets}" SelectedItem="{Binding SelectedCs2Preset}" DisplayMemberPath="DisplayName" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Cs2PresetDescription}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" VerticalAlignment="Bottom" />
-                                </Grid>
+                                <StackPanel Grid.Column="1" Width="220" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Cs2PresetText}" Style="{StaticResource FaintText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Cs2Presets}" SelectedItem="{Binding SelectedCs2Preset}" DisplayMemberPath="DisplayName" ToolTip="{Binding Cs2PresetDescription}" AutomationProperties.Name="{Binding Cs2PresetText}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{Binding Cs2ConfigPathLabel}" Style="{StaticResource FaintText}" Margin="0,0,0,4" />
+                                    <Border BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="6" Height="36" Padding="12,0">
+                                        <TextBlock Text="{Binding Cs2ConfigPath}" Style="{StaticResource DimText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Cs2ConfigPath}" VerticalAlignment="Center" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
 
-                                <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="16" IsEnabled="{Binding CanEditCs2Config}">
-                                    <StackPanel>
-                                        <Grid Margin="0,0,0,10">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Cs2SettingsListTitle}" Style="{StaticResource SectionTitleText}" />
-                                                <TextBlock Text="{Binding Cs2SettingsListHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource StatusText}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Top" Margin="12,3,0,0" />
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding Cs2EditLockMessage}" Style="{StaticResource FaintText}" Foreground="{StaticResource BrushWarning}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding CanEditCs2Config, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding Cs2StatusMessage}" Style="{StaticResource Cs2StatusLine}" />
+
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource ContrastButton}" helpers:ButtonIcon.Data="{StaticResource IconCheck}" Content="{Binding ApplyCs2SelectionText}"
+                                        Command="{Binding ApplyCs2PresetCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="16,0,0,0" />
+                                <ContentControl Style="{StaticResource LineIcon}" Content="{StaticResource IconShieldCheck}" Foreground="{StaticResource BrushSuccess}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Cs2SafetyNote}" Style="{StaticResource FaintText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <Border Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10" Margin="0,12,0,0">
+                                <DockPanel IsEnabled="{Binding CanEditCs2Config}">
+                                    <Border DockPanel.Dock="Top" Padding="14,12,14,8" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="140" /><ColumnDefinition Width="184" /></Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="1" Text="{Binding Cs2TableSettingHeader}" Style="{StaticResource FaintText}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Cs2TableCurrentHeader}" Style="{StaticResource FaintText}" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Cs2TableRecommendedHeader}" Style="{StaticResource FaintText}" />
+                                            <TextBlock Grid.Column="4" Text="{Binding Cs2TableSetHeader}" Style="{StaticResource FaintText}" />
                                         </Grid>
-
-                                        <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="1.15*" /></Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="1" Text="{Binding Cs2TableSettingHeader}" Style="{StaticResource TinyCapsText}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Cs2TableCurrentHeader}" Style="{StaticResource TinyCapsText}" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Cs2TableRecommendedHeader}" Style="{StaticResource TinyCapsText}" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Cs2TableSetHeader}" Style="{StaticResource TinyCapsText}" />
-                                            </Grid>
-                                        </Border>
-
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <ItemsControl ItemsSource="{Binding Cs2SettingChanges}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type opt:Cs2SettingChangeViewModel}">
-                                                    <Border Background="{StaticResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                                    <Border MinHeight="48" Padding="14,6" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
                                                         <Grid VerticalAlignment="Center">
-                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="1.15*" /></Grid.ColumnDefinitions>
-                                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}" ToolTip="{Binding ApplyHint}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="140" /><ColumnDefinition Width="184" /></Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}" ToolTip="{Binding ApplyHint}" AutomationProperties.Name="{Binding DisplayName}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
-                                                                <TextBlock Text="{Binding Description}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource RowLabel}" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding Description}" Style="{StaticResource FaintText}" TextWrapping="Wrap" />
                                                             </StackPanel>
-                                                            <Border Grid.Column="2" Background="{StaticResource BrushBackgroundAlt}" CornerRadius="6" Padding="9,7" Margin="0,0,8,0" MinHeight="48"><TextBlock Text="{Binding CurrentDisplayValue}" TextWrapping="Wrap" VerticalAlignment="Top" /></Border>
-                                                            <Border Grid.Column="3" Background="{StaticResource BrushSuccessSoft}" CornerRadius="6" Padding="9,7" Margin="0,0,8,0" MinHeight="48"><TextBlock Text="{Binding RecommendedDisplayValue}" TextWrapping="Wrap" VerticalAlignment="Top" Foreground="{StaticResource BrushSuccess}" /></Border>
-                                                            <ComboBox Grid.Column="4" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsEnabled="{Binding CanApply}" DisplayMemberPath="DisplayName" MinHeight="36" Padding="10,7" VerticalAlignment="Top" Margin="0,6,0,0" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding CurrentDisplayValue}" Style="{StaticResource DimText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding RecommendedDisplayValue}" Style="{StaticResource DimText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                            <ComboBox Grid.Column="4" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsEnabled="{Binding CanApply}" DisplayMemberPath="DisplayName" MinHeight="32" Padding="10,5" VerticalAlignment="Center" AutomationProperties.Name="{Binding DisplayName}" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-                            </ScrollViewer>
-                        </TabItem>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </DockPanel>
+                    </TabItem>
 
                     <TabItem Header="{Binding ConfigTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Border Background="Transparent" Padding="0" Margin="0,16,0,0">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding ConfigTabTitle}" Style="{StaticResource SectionTitleText}" />
-                                        <TextBlock Text="{Binding Cs2AutoexecSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                        <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource BrushWarning}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="{Binding Cs2AutoexecOpenFolderText}" Command="{Binding OpenCs2AutoexecFolderCommand}" />
+                        <DockPanel Margin="0,14,0,0">
+                            <DockPanel DockPanel.Dock="Top">
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource GhostButton}" helpers:ButtonIcon.Data="{StaticResource IconFolderOpen}" Content="{Binding Cs2AutoexecOpenFolderText}" Command="{Binding OpenCs2AutoexecFolderCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconFileDown}" Content="{Binding LoadAutoexecText}" ToolTip="{Binding Cs2AutoexecOpenCreateText}" Command="{Binding LoadCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconEraser}" Content="{Binding ClearShortText}" ToolTip="{Binding AutoexecClearText}" Command="{Binding ClearCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource ContrastButton}" helpers:ButtonIcon.Data="{StaticResource IconSave}" Content="{Binding SaveShortText}" ToolTip="{Binding Cs2AutoexecSaveText}" Command="{Binding SaveCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="8,0,0,0" />
+                                </WrapPanel>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="autoexec.cfg" Style="{StaticResource Cs2Figure}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding Cs2AutoexecFolderText}" Style="{StaticResource FaintText}" MaxWidth="260" TextTrimming="CharacterEllipsis" ToolTip="{Binding Cs2AutoexecPath}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding UnsavedText, StringFormat=' · {0}'}" Style="{StaticResource FaintText}" Foreground="{StaticResource BrushWarning}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Visibility="{Binding IsCs2AutoexecDirty, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </WrapPanel>
+                            </DockPanel>
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="360" /></Grid.ColumnDefinitions>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="{Binding Cs2EditLockMessage}" Style="{StaticResource FaintText}" Foreground="{StaticResource BrushWarning}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Visibility="{Binding CanEditCs2Config, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Cs2AutoexecStatusMessage}" Style="{StaticResource Cs2StatusLine}" />
+                                    <Border Style="{StaticResource AutoexecFrame}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="48" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Canvas Margin="0,14" ClipToBounds="True">
+                                                <TextBlock x:Name="AutoexecLineNumbers" Text="1" Width="34" TextAlignment="Right" FontFamily="{StaticResource FrameHubMonoFontFamily}" FontSize="13"
+                                                           TextBlock.LineHeight="24" TextBlock.LineStackingStrategy="BlockLineHeight" Foreground="{StaticResource BrushTextMuted}" />
+                                            </Canvas>
+                                            <TextBox Grid.Column="1" Style="{StaticResource CodeEditorTextBox}" Text="{Binding Cs2AutoexecText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                     AutomationProperties.Name="{Binding AutoexecPreviewTitle}" ToolTip="{Binding Cs2AutoexecSubtitle}" IsEnabled="{Binding CanEditCs2Config}"
+                                                     FontSize="13" TextBlock.LineHeight="24" TextBlock.LineStackingStrategy="BlockLineHeight" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,14"
+                                                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                                     TextChanged="AutoexecEditor_TextChanged" ScrollViewer.ScrollChanged="AutoexecEditor_ScrollChanged" />
+                                        </Grid>
+                                    </Border>
+                                </DockPanel>
+
+                                <Border Grid.Column="2" Background="{StaticResource BrushSurface}" BorderBrush="{DynamicResource BrushPanelBorder}" BorderThickness="{DynamicResource PanelBorderThickness}" CornerRadius="10" IsEnabled="{Binding CanEditCs2Config}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel Margin="16,14">
+                                            <TextBlock Text="{Binding QuickInsertsTitle}" Style="{StaticResource PanelTitle}" Margin="0,0,0,10" />
+                                                <Grid Margin="0,0,0,6" ToolTip="{Binding Cs2AutoexecFpsLabel}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="fps_max" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Style="{StaticResource HintTextBox}" Tag="{Binding FpsMaxPlaceholder}" Text="{Binding SelectedCs2FpsMax, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Cs2AutoexecFpsLabel}" />
+                                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2FpsMaxCommand}" Margin="8,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6" ToolTip="{Binding MouseSensitivityText}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="sensitivity" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Style="{StaticResource HintTextBox}" Tag="{Binding MouseSensitivityPlaceholder}" Text="{Binding Cs2MouseSensitivity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding MouseSensitivityText}" />
+                                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2SensitivityCommand}" Margin="8,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6" ToolTip="{Binding VolumeText}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="volume" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Style="{StaticResource HintTextBox}" Tag="{Binding VolumePlaceholder}" Text="{Binding Cs2Volume, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding VolumeText}" />
+                                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2VolumeCommand}" Margin="8,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6" ToolTip="{Binding Cs2AutoexecRadarText}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding RadarScaleText}" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Style="{StaticResource HintTextBox}" Tag="{Binding RadarScalePlaceholder}" Text="{Binding Cs2RadarScale, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Cs2AutoexecRadarText}" />
+                                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2RadarCommand}" Margin="8,0,0,0" />
+                                                </Grid>
+                                                <Button Style="{StaticResource QuickInsertButton}" Content="{Binding AutoexecConsoleText}" Command="{Binding InsertCs2ConsoleCommand}" />
+                                                <Expander Style="{StaticResource QuickExpander}" Header="{Binding GrenadeBindsText}">
+                                                    <StackPanel>
+                                                        <Grid Margin="0,6,0,0" ToolTip="{Binding SmokeKeyTooltip}">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding SmokeBindText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Cs2SmokeKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SmokeKeyTooltip}" />
+                                                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2SmokeBindCommand}" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                        <Grid Margin="0,6,0,0" ToolTip="{Binding FlashKeyTooltip}">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding FlashBindText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Cs2FlashKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FlashKeyTooltip}" />
+                                                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2FlashBindCommand}" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                        <Grid Margin="0,6,0,0" ToolTip="{Binding MolotovKeyTooltip}">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding MolotovBindText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Cs2MolotovKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding MolotovKeyTooltip}" />
+                                                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2MolotovBindCommand}" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                        <Grid Margin="0,6,0,0" ToolTip="{Binding HeKeyTooltip}">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding HeBindText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Cs2HeKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding HeKeyTooltip}" />
+                                                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2HeBindCommand}" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Expander>
+                                                <Expander Style="{StaticResource QuickExpander}" Header="{Binding VoiceBindGroupText}">
+                                                    <StackPanel>
+                                                        <Grid Margin="0,6,0,0" ToolTip="{Binding VoiceKeyTooltip}">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding VoiceBindText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Cs2VoiceKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding VoiceKeyTooltip}" />
+                                                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2VoiceBindCommand}" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Expander>
+                                                <Expander Style="{StaticResource QuickExpander}" Header="{Binding JumpWheelText}">
+                                                    <Grid Margin="0,6,0,0">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                        <ComboBox ItemsSource="{Binding Cs2JumpBindModes}" SelectedItem="{Binding SelectedCs2JumpBindMode}" AutomationProperties.Name="{Binding JumpWheelText}" />
+                                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2JumpBindCommand}" Margin="8,0,0,0" />
+                                                    </Grid>
+                                                </Expander>
+                                                <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,8,0,10" />
+                                                <TextBlock Text="{Binding AutoexecCustomBindTitle}" Style="{StaticResource FaintText}" Margin="0,0,0,8" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                    <TextBlock Text="{Binding KeyText}" Style="{StaticResource FaintText}" Margin="0,0,0,4" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding CommandText}" Style="{StaticResource FaintText}" Margin="8,0,0,4" />
+                                                    <TextBox Grid.Row="1" Text="{Binding Cs2CustomBindKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding KeyText}" />
+                                                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource HintTextBox}" Tag="say_team …" Text="{Binding Cs2CustomBindCommandText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding CommandText}" Margin="8,0,0,0" />
+                                                    <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2CustomBindCommand}" Margin="8,0,0,0" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
                                 </Grid>
-
-                                <Border Style="{StaticResource SoftCardBorder}" IsEnabled="{Binding CanEditCs2Config}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Cs2AutoexecTitle}" Style="{StaticResource SectionTitleText}" />
-                                        <TextBlock Text="{Binding Cs2AutoexecSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,8" />
-                                        <TextBlock Text="{Binding Cs2AutoexecPathLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,4" />
-                                        <TextBlock Text="{Binding Cs2AutoexecPath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                                        <WrapPanel Margin="0,0,0,16">
-                                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecOpenCreateText}" Command="{Binding LoadCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                            <Button Style="{StaticResource DangerSubtleButton}" Content="{Binding AutoexecClearText}" Command="{Binding ClearCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding Cs2AutoexecSaveText}" Command="{Binding SaveCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                        </WrapPanel>
-
-                                        <TextBlock Text="{Binding AutoexecPreviewTitle}" Style="{StaticResource DataTitleText}" Margin="0,0,0,8" />
-                                        <TextBox Style="{StaticResource CodeEditorTextBox}" Text="{Binding Cs2AutoexecText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Height="340" />
-                                        <TextBlock Text="{Binding Cs2AutoexecStatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,14" />
-
-                                        <UniformGrid Columns="3" Margin="0,0,0,16">
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="0,0,8,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecGeneralSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <TextBlock Text="{Binding Cs2AutoexecFpsLabel}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FpsMaxPlaceholder}" Text="{Binding SelectedCs2FpsMax, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2FpsMaxCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding MouseSensitivityText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MouseSensitivityPlaceholder}" Text="{Binding Cs2MouseSensitivity, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2SensitivityCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding VolumeText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VolumePlaceholder}" Text="{Binding Cs2Volume, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2VolumeCommand}" Margin="8,0,0,0" /></Grid>
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="4,0,4,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecQolSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecRadarText}" Command="{Binding InsertCs2RadarCommand}" Margin="0,0,0,8" />
-                                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding AutoexecConsoleText}" Command="{Binding InsertCs2ConsoleCommand}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="8,0,0,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecBindsSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding SmokeKeyPlaceholder}" Text="{Binding Cs2SmokeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SmokeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding SmokeBindText}" Command="{Binding InsertCs2SmokeBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FlashKeyPlaceholder}" Text="{Binding Cs2FlashKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding FlashKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding FlashBindText}" Command="{Binding InsertCs2FlashBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MolotovKeyPlaceholder}" Text="{Binding Cs2MolotovKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MolotovKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding MolotovBindText}" Command="{Binding InsertCs2MolotovBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding HeKeyPlaceholder}" Text="{Binding Cs2HeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding HeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding HeBindText}" Command="{Binding InsertCs2HeBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VoiceKeyPlaceholder}" Text="{Binding Cs2VoiceKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding VoiceKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding VoiceBindText}" Command="{Binding InsertCs2VoiceBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><ComboBox ItemsSource="{Binding Cs2JumpBindModes}" SelectedItem="{Binding SelectedCs2JumpBindMode}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding JumpBindText}" Command="{Binding InsertCs2JumpBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding AutoexecCustomBindTitle}" Style="{StaticResource TinyCapsText}" Margin="0,6,0,6" />
-                                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Text="{Binding Cs2CustomBindKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding KeyText}" /><TextBox Grid.Column="1" Text="{Binding Cs2CustomBindCommandText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding CommandText}" Margin="8,0,0,0" /><Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2CustomBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                </StackPanel>
-                                            </Border>
-                                        </UniformGrid>
-
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-                            </ScrollViewer>
+                            </DockPanel>
                         </TabItem>
                     </TabControl>
                 </Grid>

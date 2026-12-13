@@ -42,6 +42,8 @@ public sealed class DashboardCaptureViewModel : ViewModelBase
     public string Caption => _latest is null ? string.Empty
         : $"{_latest.Metadata.Game.DisplayName} · {_latest.Metadata.StartUtc.ToLocalTime().ToString("g", _localization.UiCulture)}";
 
+    public string DateText => _latest is null ? string.Empty : _latest.Metadata.StartUtc.ToLocalTime().ToString("g", _localization.UiCulture);
+
     public IReadOnlyList<BenchmarkChartPoint> Points { get; private set; } = [];
     public bool HasChart => Points.Count > 0;
 

@@ -40,7 +40,8 @@ public sealed class OverhaulCHighContrastTests
                     Assert.IsTrue(dictionary.Contains(key), $"HighContrast must override {key}.");
                 }
 
-                Assert.AreEqual(System.Windows.Visibility.Collapsed, dictionary["GameArtworkVisibility"]);
+                // No artwork behind the hero text; game thumbnails stay, as in the approved high contrast design.
+                Assert.AreEqual(System.Windows.Visibility.Collapsed, dictionary["HeroArtVisibility"]);
                 Assert.IsInstanceOfType<System.Windows.Media.SolidColorBrush>(dictionary["BrushDashboardArtScrim"]);
                 Assert.IsInstanceOfType<System.Windows.Media.SolidColorBrush>(dictionary["BrushDashboardFallback"]);
                 var background = (System.Windows.Media.SolidColorBrush)dictionary["BrushBackground"]!;

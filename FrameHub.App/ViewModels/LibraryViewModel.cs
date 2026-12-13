@@ -83,7 +83,11 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string RefreshStatusText => _localization.T("Library.RefreshStatus");
     public string SafetyNoteDescription => _localization.T("Library.SafetyDescription");
     public string RemoveText => _localization.T("Library.Remove");
-    public string ReadyCountText => string.Format(_localization.T("Library.ReadyCount"), Items.Count(x => x.IsReady), Items.Count);
+    public string ReadyCountText => $"{CountText("Library.Games.", Items.Count)} · {CountText("Library.Ready.", Items.Count(x => x.IsReady))}";
+    public string EmptyCountText => CountText("Library.Games.", 0);
+
+    private string CountText(string keyPrefix, int count) =>
+        string.Format(_localization.UiCulture, _localization.T(keyPrefix + Helpers.PluralForm.Of(count)), count);
     public string DetailsTitle => _localization.T("Library.DetailsTitle");
     public string NoSelectionText => _localization.T("Library.NoSelection");
     private bool IsSelectedItemRiot => SelectedItem?.Item.Source == LibrarySource.Riot;
@@ -118,16 +122,9 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string DisableECoresText => _localization.T("Processes.DisableECores");
     public string PriorityLabel => _localization.T("Processes.Priority");
     public string ModeLabel => _localization.T("Processes.Mode");
-    public string CpuInfoTitle => _localization.T("Library.CpuInfo.Title");
-    public string DetectedProcessorLabel => _localization.T("Library.CpuInfo.DetectedProcessor");
-    public string DetectedProcessorText => BuildDetectedProcessorText();
     public string RecommendedPresetTitle => _localization.T("Library.CpuInfo.RecommendedPresetTitle");
-    public string RecommendedPresetText => BuildRecommendedPresetText();
-    public string CpuModeExplanationTitle => _localization.T("Library.CpuInfo.ModeExplanationTitle");
     public string CpuSetsExplanation => _localization.T("Library.CpuInfo.CpuSetsExplanation");
     public string AffinityExplanation => _localization.T("Library.CpuInfo.AffinityExplanation");
-    public string TestWarningText => _localization.T("Library.CpuInfo.TestWarning");
-    public string CpuTipsTitle => _localization.T("Library.CpuInfo.TipsTitle");
     public string CoreZeroTitle => _localization.T("Library.CpuInfo.CoreZeroTitle");
     public string CoreZeroExplanation => _localization.T("Library.CpuInfo.CoreZeroExplanation");
     public string SmtTitle => _localization.T("Library.CpuInfo.SmtTitle");
@@ -367,18 +364,21 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private LibraryLaunchNotice? _launchNotice;
+    public LibraryLaunchNotice? LaunchNotice { get => _launchNotice; private set => SetProperty(ref _launchNotice, value); }
+
     public LibraryItemViewModel? SelectedItem
     {
         get => _selectedItem;
         set
         {
             if (!SetProperty(ref _selectedItem, value)) return;
+            LaunchNotice = null;
             LoadProfileForSelectedItem();
             Cs2Optimization.SelectedLibraryItem = value;
             OnPropertyChanged(nameof(CurrentOptimizationProfileText));
             OnPropertyChanged(nameof(IsCs2Selected));
             OnPropertyChanged(nameof(InspectorTitle));
-            OnPropertyChanged(nameof(ShowLibraryHome));
             OnPropertyChanged(nameof(ShowSelectedDetail));
             OnPropertyChanged(nameof(LaunchText));
             OnPropertyChanged(nameof(BenchmarkButtonTooltip));
@@ -400,7 +400,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public bool ShowLibraryHome => SelectedItem == null;
     public bool ShowSelectedDetail => SelectedItem != null;
     public Cs2OptimizationViewModel Cs2Optimization { get; }
     public bool IsCs2Selected => Cs2Optimization.IsCs2Selected;
@@ -1075,16 +1074,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     {
         if (SelectedItem?.Item == null) return;
         var result = _launchService.Launch(SelectedItem.Item);
-        if (!result.Success)
-        {
-            StatusMessage = result.ErrorCode switch
-            {
-                "executable_missing" => _localization.T("Library.ExecutableMissing"),
-                "launch_target_missing" => _localization.T("Library.ExecutableMissing"),
-                _ => _localization.T("Library.LaunchFailed")
-            };
-            return;
-        }
+        LaunchNotice = result.Success ? null : LibraryLaunchNotice.For(_localization, SelectedItem, result.ErrorCode);
+        if (!result.Success) return;
 
         SchedulePostLaunchRuntimeRefresh();
     }

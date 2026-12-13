@@ -20,7 +20,8 @@ public sealed class ModernDialogConfirmDefaultTests
         {
             Action<Window> original = ModernDialogService.ShowModal;
             ModernDialogService.ShowModal = dialog => buttons.AddRange(
-                Buttons(dialog).Select(button => ((string)button.Content, button.IsDefault, button.IsCancel)));
+                // The close cross has an icon instead of text; it must stay neither default nor cancel.
+                Buttons(dialog).Select(button => (button.Content as string ?? "close", button.IsDefault, button.IsCancel)));
             try
             {
                 confirmed = ModernDialogService.ShowConfirm(null, "Title", "Message", "Exit anyway", "Cancel");
@@ -40,7 +41,7 @@ public sealed class ModernDialogConfirmDefaultTests
 
         Assert.IsNull(failure, failure?.ToString());
         Assert.IsFalse(confirmed);
-        CollectionAssert.AreEquivalent(new[] { ("Cancel", true, true), ("Exit anyway", false, false) }, buttons);
+        CollectionAssert.AreEquivalent(new[] { ("close", false, false), ("Cancel", true, true), ("Exit anyway", false, false) }, buttons);
     }
 
     [TestMethod]

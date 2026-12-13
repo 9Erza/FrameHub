@@ -95,14 +95,31 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string DiagnosticsLogFileText => AppPaths.ResolveUserLogFilePath(_settings.LogFilePath);
 
-    public string DiagnosticsLogLevelText => _settings.LogLevelValue switch
+    public IReadOnlyList<string> LogLevelOptions { get; } = ["Debug", "Info", "Warn", "Error", "Fatal"];
+
+    /// <summary>The file-log threshold; the runtime applies it as soon as settings are saved.</summary>
+    public int SelectedLogLevelIndex
     {
-        <= 0 => "Debug",
-        1 => "Info",
-        2 => "Warn",
-        3 => "Error",
-        _ => "Fatal"
-    };
+        get => Math.Clamp(_settings.LogLevelValue, 0, LogLevelOptions.Count - 1);
+        set
+        {
+            if (value < 0 || value >= LogLevelOptions.Count || _settings.LogLevelValue == value) return;
+            _settings.LogLevelValue = value;
+            SaveSettings();
+            OnPropertyChanged();
+        }
+    }
+
+    public string VersionText => string.Format(_localization.T("Settings.VersionLabel"), new FrameHub.Core.Models.AppInfo().Version);
+    public string MinimizeToTrayDescription => _localization.T("Settings.MinimizeToTrayDescription");
+    public string CloseToTrayDescription => _localization.T("Settings.CloseToTrayDescription");
+    public string CompanionLanHint => _localization.T("Settings.CompanionLanHint");
+    public string CompanionLanAddressHint => _localization.T("Settings.CompanionLanAddressHint");
+    public string CompanionPairingTitle => _localization.T("Settings.CompanionPairingTitle");
+    public string CompanionPendingHint => _localization.T("Settings.CompanionPendingHint");
+    public string CompanionPermissionsNote => _localization.T("Settings.CompanionPermissionsNote");
+    public string AllowRealtimeDescription => _localization.T("Settings.AllowRealtimeDescription");
+    public string StorageSensorsDescription => _localization.T("Settings.StorageSensorsDescription");
 
     /// <summary>
     /// Raised when the user clicks the normal (non-elevated) Restart button.
@@ -939,13 +956,12 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             return prompt(deviceName);
         }
 
-        return ModernDialogService.ShowWarningConfirm(
+        return ModernDialogService.ShowConfirm(
             System.Windows.Application.Current?.MainWindow,
-            new ConfirmationDialogText(
-                _localization.T("Settings.CompanionRevokeConfirmTitle"),
-                string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
-                _localization.T("Settings.CompanionRevoke"),
-                _localization.T("Dialog.Cancel")));
+            _localization.T("Settings.CompanionRevokeConfirmTitle"),
+            string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
+            _localization.T("Settings.CompanionRevokeConfirm"),
+            _localization.T("Dialog.Cancel"));
     }
 
     /// <summary>
@@ -1355,7 +1371,17 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CompanionPortText));
         OnPropertyChanged(nameof(CompanionPort));
         OnPropertyChanged(nameof(DiagnosticsLogFileText));
-        OnPropertyChanged(nameof(DiagnosticsLogLevelText));
+        OnPropertyChanged(nameof(SelectedLogLevelIndex));
+        OnPropertyChanged(nameof(VersionText));
+        OnPropertyChanged(nameof(MinimizeToTrayDescription));
+        OnPropertyChanged(nameof(CloseToTrayDescription));
+        OnPropertyChanged(nameof(CompanionLanHint));
+        OnPropertyChanged(nameof(CompanionLanAddressHint));
+        OnPropertyChanged(nameof(CompanionPairingTitle));
+        OnPropertyChanged(nameof(CompanionPendingHint));
+        OnPropertyChanged(nameof(CompanionPermissionsNote));
+        OnPropertyChanged(nameof(AllowRealtimeDescription));
+        OnPropertyChanged(nameof(StorageSensorsDescription));
         UpdateCompanionStatusProperties();
     }
 

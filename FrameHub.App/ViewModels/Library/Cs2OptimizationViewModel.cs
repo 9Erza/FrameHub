@@ -4,6 +4,7 @@ using FrameHub.App.ViewModels.GameOptimization;
 using FrameHub.Core.Models.GameOptimization;
 using FrameHub.Core.Services.GameOptimization;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -48,6 +49,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     private const string MolotovKeyFallback = "c";
     private const string HeKeyFallback = "v";
     private const string VoiceKeyFallback = "k";
+    private const string RadarScaleFallback = "0.3";
     private static readonly HashSet<string> DisplayPreferenceKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "cs2.resolution",
@@ -89,6 +91,8 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     private bool _disposed;
     private string _cs2StatusMessage = string.Empty;
     private string _cs2AutoexecText = string.Empty;
+    private string _savedAutoexecText = string.Empty;
+    private string _cs2RadarScale = string.Empty;
     private string _cs2AutoexecStatusMessage = string.Empty;
     private string _selectedCs2FpsMax = string.Empty;
     private string _cs2MouseSensitivity = string.Empty;
@@ -153,14 +157,29 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
 
     private bool CanOpenAutoexecFolder(object? _) => IsCs2Selected;
 
-    public string Cs2OptimizerTitle => _localization.T("CS2.Title");
-    public string Cs2OptimizerSubtitle => _localization.T("CS2.Subtitle");
     public string ScanCs2Text => _localization.T("CS2.Scan");
     public string BackupCs2Text => _localization.T("CS2.Backup");
     public string ApplyCs2Text => _localization.T("CS2.ApplyPreset");
+    public string ApplyCs2SelectionText
+    {
+        get
+        {
+            int count = Cs2SettingChanges.Count(x => x.IsSelected);
+            return count == 0 ? ApplyCs2Text : string.Format(_localization.T("CS2.ApplySelected." + Helpers.PluralForm.Of(count)), count);
+        }
+    }
+    public string Cs2SafetyNote => _localization.T("CS2.SafetyNote");
+    public string QuickInsertsTitle => _localization.T("CS2.Autoexec.Quick");
+    public string RadarScaleText => _localization.T("CS2.Autoexec.RadarScale");
+    public string GrenadeBindsText => _localization.T("CS2.Autoexec.GrenadeBinds");
+    public string VoiceBindGroupText => _localization.T("CS2.Autoexec.VoiceBind");
+    public string JumpWheelText => _localization.T("CS2.Autoexec.JumpWheel");
+    public string UnsavedText => _localization.T("CS2.Autoexec.Unsaved");
+    public string LoadAutoexecText => _localization.T("CS2.Autoexec.Load");
+    public string ClearShortText => _localization.T("CS2.Autoexec.Clear");
+    public string SaveShortText => _localization.T("CS2.Autoexec.SaveShort");
     public string RestoreCs2Text => _localization.T("CS2.RestoreLatest");
     public string Cs2PresetText => _localization.T("CS2.Preset");
-    public string Cs2OverviewTitle => _localization.T("CS2.OverviewTitle");
     public string Cs2ResolutionTitle => _localization.T("CS2.Card.Resolution");
     public string Cs2DisplayModeTitle => _localization.T("CS2.Card.DisplayMode");
     public string Cs2VsyncTitle => _localization.T("CS2.Card.VSync");
@@ -181,11 +200,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2TableCurrentHeader => _localization.T("CS2.Table.Current");
     public string Cs2TableRecommendedHeader => _localization.T("CS2.Table.Recommended");
     public string Cs2TableSetHeader => _localization.T("CS2.Table.SetTo");
-    public string Cs2SettingsListTitle => _localization.T("CS2.SettingsListTitle");
-    public string Cs2SettingsListHint => _localization.T("CS2.SettingsListHint");
-    public string Cs2AutoexecTitle => _localization.T("CS2.Autoexec.Title");
     public string Cs2AutoexecSubtitle => _localization.T("CS2.Autoexec.Subtitle");
-    public string Cs2AutoexecPathLabel => _localization.T("CS2.Autoexec.Path");
     public string Cs2AutoexecOpenCreateText => _localization.T("CS2.Autoexec.OpenCreate");
     public string Cs2AutoexecSaveText => _localization.T("CS2.Autoexec.Save");
     public string Cs2AutoexecOpenFolderText => _localization.T("CS2.Autoexec.OpenFolder");
@@ -201,21 +216,14 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         ? "CS2 jest zamknięty — edycja configu jest odblokowana."
         : "CS2 is closed — config editing is unlocked.";
     public string AutoexecClearText => IsPolish ? "Wyczyść zawartość autoexec.cfg" : "Clear autoexec.cfg content";
-    public string AutoexecGeneralSectionTitle => IsPolish ? "Ogólne ustawienia" : "General settings";
-    public string AutoexecQolSectionTitle => IsPolish ? "Ułatwienia" : "Quality-of-life";
-    public string AutoexecBindsSectionTitle => IsPolish ? "Bindy" : "Binds";
     public string AutoexecCustomBindTitle => IsPolish ? "Własny bind" : "Custom bind";
-    public string AddText => IsPolish ? "Dodaj" : "Add";
+    public string AddText => IsPolish ? "Wstaw" : "Insert";
     public string FpsMaxPlaceholder => FpsMaxFallback;
     public string MouseSensitivityPlaceholder => MouseSensitivityFallback;
     public string VolumePlaceholder => VolumeFallback;
-    public string SmokeKeyPlaceholder => SmokeKeyFallback;
-    public string FlashKeyPlaceholder => FlashKeyFallback;
-    public string MolotovKeyPlaceholder => MolotovKeyFallback;
-    public string HeKeyPlaceholder => HeKeyFallback;
-    public string VoiceKeyPlaceholder => VoiceKeyFallback;
+    public string RadarScalePlaceholder => RadarScaleFallback;
     public string KeyText => IsPolish ? "Klawisz" : "Key";
-    public string CommandText => IsPolish ? "Komenda" : "Command";
+    public string CommandText => IsPolish ? "Polecenie" : "Command";
     public string MouseSensitivityText => IsPolish ? "Czułość myszy" : "Mouse sensitivity";
     public string VolumeText => IsPolish ? "Głośność" : "Volume";
     public string AutoexecConsoleText => IsPolish ? "Włącz konsolę" : "Enable console";
@@ -224,7 +232,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string MolotovBindText => IsPolish ? "Molotov" : "Molotov";
     public string HeBindText => IsPolish ? "HE" : "HE";
     public string VoiceBindText => IsPolish ? "Mikrofon" : "Voice";
-    public string JumpBindText => IsPolish ? "Skok" : "Jump";
     public string SmokeKeyTooltip => IsPolish ? "Klawisz granatu dymnego" : "Smoke key";
     public string FlashKeyTooltip => IsPolish ? "Klawisz granatu błyskowego" : "Flash key";
     public string MolotovKeyTooltip => IsPolish ? "Klawisz mołotowa" : "Molotov key";
@@ -311,6 +318,8 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public bool CanEditCs2Config => (!IsCs2Selected || !IsCs2Running) && !NeedsCs2AccountSelection && (_cs2Analysis?.UserdataResolution.IsResolved ?? true);
     public string Cs2EditLockMessage => IsCs2Running
         ? Cs2RunningLockText
+        : NeedsCs2AccountSelection
+            ? Cs2AccountSelectionMessage
         : IsCs2Selected && _cs2Analysis != null && !_cs2Analysis.UserdataResolution.IsResolved
             ? _localization.T("CS2.Account.Unresolved")
             : Cs2StoppedEditText;
@@ -328,7 +337,32 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     }
 
     public string Cs2StatusMessage { get => _cs2StatusMessage; set => SetProperty(ref _cs2StatusMessage, value); }
-    public string Cs2AutoexecText { get => _cs2AutoexecText; set => SetProperty(ref _cs2AutoexecText, value); }
+    public string Cs2AutoexecText
+    {
+        get => _cs2AutoexecText;
+        set
+        {
+            if (SetProperty(ref _cs2AutoexecText, value)) OnPropertyChanged(nameof(IsCs2AutoexecDirty));
+        }
+    }
+
+    /// <summary>The editor differs from what was last read from or written to disk.</summary>
+    public bool IsCs2AutoexecDirty => !string.Equals(_cs2AutoexecText, _savedAutoexecText, StringComparison.Ordinal);
+
+    /// <summary>The last folders of the autoexec path; the full path stays in the tooltip.</summary>
+    public string Cs2AutoexecFolderText
+    {
+        get
+        {
+            string? path = _cs2Service.GetAutoexecPath(_cs2Analysis);
+            string? folder = string.IsNullOrWhiteSpace(path) ? null : Path.GetDirectoryName(path);
+            if (folder == null) return Cs2AutoexecPath;
+            string[] parts = folder.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            return @"...\" + string.Join('\\', parts.TakeLast(3));
+        }
+    }
+
+    public string Cs2RadarScale { get => _cs2RadarScale; set => SetProperty(ref _cs2RadarScale, value); }
     public string Cs2AutoexecStatusMessage { get => _cs2AutoexecStatusMessage; set => SetProperty(ref _cs2AutoexecStatusMessage, value); }
     public string SelectedCs2FpsMax { get => _selectedCs2FpsMax; set => SetProperty(ref _selectedCs2FpsMax, value); }
     public string Cs2MouseSensitivity { get => _cs2MouseSensitivity; set => SetProperty(ref _cs2MouseSensitivity, value); }
@@ -452,6 +486,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         SelectedCs2Preset = null;
         Cs2StatusMessage = string.Empty;
         Cs2AutoexecText = string.Empty;
+        MarkAutoexecSaved();
         Cs2AutoexecStatusMessage = string.Empty;
     }
 
@@ -487,7 +522,8 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
             ? (analysis.UserdataResolution.Candidates.Count > 1
                 ? _localization.T("CS2.Account.Multiple")
                 : _localization.T("CS2.Account.None"))
-            : (analysis.Paths.IsComplete ? _localization.T("CS2.Detected") : _localization.T("CS2.NotDetected"));
+            // A found config needs no message: its path is already on screen.
+            : (analysis.Paths.IsComplete ? string.Empty : _localization.T("CS2.NotDetected"));
     }
 
     private void AddLocalizedPresets(Cs2ConfigAnalysis analysis)
@@ -503,14 +539,22 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     private void RefreshCs2Changes()
     {
         Cs2SettingChanges.Clear();
+        OnPropertyChanged(nameof(ApplyCs2SelectionText));
         if (SelectedCs2Preset == null) return;
 
         foreach (var change in SelectedCs2Preset.Changes)
         {
             var vm = new Cs2SettingChangeViewModel(change, _localization);
             vm.TargetValueChangedByUser += (_, _) => MarkCs2PresetAsCustom();
+            vm.PropertyChanged += OnCs2SettingPropertyChanged;
             Cs2SettingChanges.Add(vm);
         }
+        OnPropertyChanged(nameof(ApplyCs2SelectionText));
+    }
+
+    private void OnCs2SettingPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Cs2SettingChangeViewModel.IsSelected)) OnPropertyChanged(nameof(ApplyCs2SelectionText));
     }
 
     private void MarkCs2PresetAsCustom()
@@ -660,6 +704,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Cs2BaselineMatchDisplay));
         OnPropertyChanged(nameof(Cs2PresetDescription));
         OnPropertyChanged(nameof(Cs2AutoexecPath));
+        OnPropertyChanged(nameof(Cs2AutoexecFolderText));
     }
 
     private bool EnsureCs2Analysis()
@@ -746,6 +791,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         if (result.Success)
         {
             Cs2AutoexecText = result.Content;
+            MarkAutoexecSaved();
         }
         Cs2AutoexecStatusMessage = result.Success
             ? string.Format(_localization.T("CS2.Operation.AutoexecLoaded"), result.Path)
@@ -758,11 +804,18 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         if (!EnsureCs2CanEdit(Cs2ConfigOperation.SaveAutoexec)) return;
         if (!EnsureCs2Analysis() || _cs2Analysis == null) return;
         var result = _cs2Service.SaveAutoexec(_cs2Analysis, Cs2AutoexecText);
+        if (result.Success) MarkAutoexecSaved();
         Cs2AutoexecStatusMessage = result.Success
             ? string.Format(_localization.T("CS2.Operation.AutoexecSaved"), _cs2Service.GetAutoexecPath(_cs2Analysis))
             : _localization.T("CS2.Operation.AutoexecSaveFailed");
         _runtime.AddActivity(result.Success ? Cs2AutoexecStatusMessage : Cs2AutoexecStatusMessage + Environment.NewLine + result.Message, result.Success ? "Info" : "Warn");
         OnPropertyChanged(nameof(Cs2AutoexecPath));
+    }
+
+    private void MarkAutoexecSaved()
+    {
+        _savedAutoexecText = _cs2AutoexecText;
+        OnPropertyChanged(nameof(IsCs2AutoexecDirty));
     }
 
     private void OpenCs2AutoexecFolder()
@@ -786,9 +839,10 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     private void InsertCs2RadarSettings()
     {
         if (!EnsureCs2CanEdit(Cs2ConfigOperation.InsertRadarSettings)) return;
+        string scale = SanitizeValue(Cs2RadarScale, RadarScaleFallback);
         UpsertFrameHubCommand("radar", Cs2AutoexecCategory.Qol, new[]
         {
-            "cl_radar_scale \"0.3\"",
+            $"cl_radar_scale \"{scale}\"",
             "cl_radar_always_centered \"0\""
         });
     }

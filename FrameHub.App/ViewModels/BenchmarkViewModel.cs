@@ -86,14 +86,12 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string CaptureActiveHint => _localization.T("Benchmark.Capture.ActiveHint");
     public string CaptureHotkeyLabel => _localization.T("Benchmark.Capture.HotkeyLabel");
     public string CaptureHotkeyAlternative => _localization.T("Benchmark.Capture.HotkeyAlternative");
-    public string EngineLabel => _localization.T("Benchmark.Engine.Label");
     public string EngineStatus => _engineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Engine.Unavailable");
     public string EngineHint => _engineReady ? _localization.T("Benchmark.Engine.ReadyHint") : _localization.T("Benchmark.Engine.NoService");
     public string SendToCompareText => _localization.T("Benchmark.History.SendToCompare");
     public string ExportNoteText => _localization.T("Benchmark.History.ExportNote");
     public bool CanSendToCompare => SelectedHistory is not null;
     public ICommand SendToCompareCommand { get; }
-    public string EngineVersionText => _engineVersion ?? _localization.T("Benchmark.Unavailable");
     public string EmptyGamesText => _localization.T("Benchmark.Games.Empty");
     /// <summary>Hint under the "No running game detected" title (the title already says it).</summary>
     public string NoRunningGameHint => _localization.T("Benchmark.Game.NoneHint");
@@ -139,7 +137,22 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         first.Entry.Metadata.SessionId != second.Entry.Metadata.SessionId
         && BenchmarkComparisonService.IsSameGame(first.Entry.Metadata.Game, second.Entry.Metadata.Game);
     public string DiagnosticsText => _localization.T("Benchmark.Diagnostics");
-    public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
+    public string StatusMessage { get => _statusMessage; private set { if (SetProperty(ref _statusMessage, value)) OnPropertyChanged(nameof(PanelStatus)); } }
+
+    private string? _failureCode;
+    private BenchmarkNotice.Commands? _noticeCommands;
+
+    public BenchmarkNotice? Notice => _noticeCommands is null ? null : BenchmarkNotice.For(
+        _localization,
+        new(EngineReady, SelectedGame?.HasMultipleInstances == true, _failureCode, _failureCode is null ? string.Empty : FriendlyError(_failureCode)),
+        _noticeCommands);
+
+    /// <summary>The status line of the capture panel, without what the notice above already says.</summary>
+    public string PanelStatus => Notice?.Replaces == StatusMessage ? string.Empty : StatusMessage;
+
+    public Action? LogsRequested { get; set; }
+
+
     public string TechnicalError { get => _technicalError; private set => SetProperty(ref _technicalError, value); }
     public bool HasGames => Games.Count > 0;
     public bool HasHistory => History.Count > 0;
@@ -165,8 +178,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             return gesture is null ? [_localization.T("Benchmark.Hotkey.NotConfigured")] : gesture.Value.ToString().Split(" + ", StringSplitOptions.RemoveEmptyEntries);
         }
     }
-    public string TestConfigurationTitle => _localization.T("Benchmark.Capture.Configuration");
-    public string CurrentStateTitle => _localization.T("Benchmark.Capture.CurrentState");
     public string LatestResultTitle => _localization.T(IsCaptureActive ? "Benchmark.Capture.PreviousResult" : "Benchmark.Capture.LatestResult");
     public string ChangeGameText => _localization.T("Benchmark.Game.Change");
     public string NoRunningGameTitle => _localization.T("Benchmark.Game.NoneTitle");
@@ -193,7 +204,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     }
     public bool HasInsufficientComparisonSessions => !HasEnoughComparisonSessions;
     public bool CanStart => !IsCaptureActive && EngineReady && SelectedGame?.IsRunning == true;
-    public bool EngineReady { get => _engineReady; private set { if (SetProperty(ref _engineReady, value)) { OnPropertyChanged(nameof(EngineStatus)); OnPropertyChanged(nameof(CaptureEngineStatus)); OnPropertyChanged(nameof(EngineHint)); OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates(); } } }
+    public bool EngineReady { get => _engineReady; private set { if (SetProperty(ref _engineReady, value)) { OnPropertyChanged(nameof(EngineStatus)); OnPropertyChanged(nameof(CaptureEngineStatus)); OnPropertyChanged(nameof(EngineHint)); OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates(); OnPropertyChanged(nameof(Notice)); OnPropertyChanged(nameof(PanelStatus)); } } }
     public int RequestedDurationSeconds => UseCustomDuration ? Math.Clamp(CustomDuration, 10, 600) : SelectedDuration;
     public double ProgressValue => RequestedDurationSeconds <= 0 ? 0 : Math.Clamp(ElapsedSeconds / RequestedDurationSeconds * 100, 0, 100);
 
@@ -216,6 +227,8 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             if (!SetProperty(ref _selectedGame, value)) return;
             _preselectedLibraryItemId = value?.Item.Id;
             StatusMessage = value?.HasMultipleInstances == true ? _localization.T("Benchmark.Error.MultipleInstances") : string.Empty;
+            _failureCode = null;
+            OnPropertyChanged(nameof(Notice)); OnPropertyChanged(nameof(PanelStatus));
             OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(HasSelectedGame)); OnPropertyChanged(nameof(HasNoSelectedGame)); RaiseCommandStates();
             if (value is not null && !string.Equals(previousId, value.Item.Id, StringComparison.OrdinalIgnoreCase))
                 _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.TargetSelected"), value.DisplayName));
@@ -293,6 +306,8 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         ExportComparisonCommand = new RelayCommand(ExportComparison, _ => CanExportComparison);
         SendToCompareCommand = new RelayCommand(_ => SendToCompare(), _ => CanSendToCompare);
 
+        _noticeCommands = new(
+            new RelayCommand(_ => ProbeEngine()), new RelayCommand(_ => LogsRequested?.Invoke()), StartCommand, RefreshGamesCommand);
         State = BenchmarkUiState.Idle;
         ProbeEngine();
         _ = TrackBackgroundWork(RefreshHistoryAsync());
@@ -375,7 +390,9 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         if (terminal == BenchmarkUiState.Failed)
         {
             string code = snapshot.ErrorCode ?? "capture_failed";
+            _failureCode = code;
             StatusMessage = FriendlyError(code);
+            OnPropertyChanged(nameof(Notice));
             TechnicalError = $"[{code}]";
         }
         else
@@ -497,6 +514,8 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
 
         _visualResetCts?.Cancel();
         TechnicalError = string.Empty;
+        _failureCode = null;
+        OnPropertyChanged(nameof(Notice)); OnPropertyChanged(nameof(PanelStatus));
         ElapsedSeconds = 0;
 
         BenchmarkCaptureRequest request = CreateCaptureRequest(running, effectiveCountdownSeconds);
@@ -592,7 +611,9 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         State = BenchmarkUiState.Failed;
         _localTerminalApplied = true;
         string code = outcome.ErrorCode ?? "capture_failed";
+        _failureCode = code;
         StatusMessage = FriendlyError(code);
+        OnPropertyChanged(nameof(Notice));
         TechnicalError = string.IsNullOrWhiteSpace(outcome.TechnicalDetail) ? $"[{code}]" : $"[{code}] {outcome.TechnicalDetail}";
         _logger.Error($"Benchmark capture failed [{code}].");
         _runtime.AddActivity(string.Format(_localization.T("Benchmark.Log.Failed"), code), "Error");
@@ -749,6 +770,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             ComparisonRows.Clear();
             EnvironmentDifferenceRows.Clear();
             OnPropertyChanged(nameof(CompareValidationText));
+            OnPropertyChanged(nameof(ShowCompareNotice));
             OnPropertyChanged(nameof(HasEnvironmentDifferences));
             if (!CanExportComparison) return;
             foreach (BenchmarkComparisonMetric metric in BenchmarkComparisonService.Compare(ComparisonA!.Entry, ComparisonB!.Entry))
@@ -786,6 +808,9 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     private string EnvironmentDifferenceLabel(string key) =>
         EnvironmentLabelKeys.TryGetValue(key, out string? labelKey) ? _localization.T(labelKey) : key;
 
+    /// <summary>A comparison that is simply ready needs no sentence; anything else does.</summary>
+    public bool ShowCompareNotice => CompareValidationText != _localization.T("Benchmark.Compare.Ready");
+
     string BuildCompareValidationText()
     {
         if (ComparisonA is null || ComparisonB is null) return _localization.T("Benchmark.Compare.SelectTwo");
@@ -808,7 +833,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             EngineReady = ready;
             _engineVersion = version;
             TechnicalError = error ?? string.Empty;
-            OnPropertyChanged(nameof(EngineVersionText));
             return;
         }
         try
@@ -816,7 +840,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             string path = new PresentMonApiDllLocator().Locate();
             EngineReady = true;
             _engineVersion = FileVersionInfo.GetVersionInfo(path).FileVersion;
-            OnPropertyChanged(nameof(EngineVersionText));
         }
         catch (Exception ex)
         {

@@ -22,7 +22,6 @@
     <Color x:Key="ColorTextDisabled">#6E7583</Color>
 
     <Color x:Key="ColorAccentPrimary">#FF5B36</Color>
-    <Color x:Key="ColorAccentSecondary">#FF5B36</Color>
     <Color x:Key="ColorAccentSoft">#24FF5B36</Color>
     <Color x:Key="ColorAccentInk">#1C0904</Color>
     <Color x:Key="ColorFocus">#F4F5F7</Color>
@@ -33,15 +32,10 @@
     <Color x:Key="ColorWarningSoft">#1CF5C451</Color>
     <Color x:Key="ColorError">#FF4F7B</Color>
     <Color x:Key="ColorErrorSoft">#1CFF4F7B</Color>
-    <Color x:Key="ColorInformationSoft">#24FF5B36</Color>
-    <Color x:Key="ColorLive">#3DD68C</Color>
     <!-- Support gold: reserved exclusively for voluntary-support surfaces. Never a product CTA. -->
     <Color x:Key="ColorSupport">#D6B66E</Color>
-    <Color x:Key="ColorSupportSoft">#332C20</Color>
     <Color x:Key="ColorSupportInk">#241B08</Color>
-    <Color x:Key="ColorBand">#121317</Color>
 
-    <CornerRadius x:Key="CornerSmall">6</CornerRadius>
     <CornerRadius x:Key="CornerMedium">10</CornerRadius>
     <CornerRadius x:Key="CornerLarge">10</CornerRadius>
 
@@ -62,23 +56,17 @@
     <SolidColorBrush x:Key="BrushTextMuted" Color="{StaticResource ColorTextMuted}" />
     <SolidColorBrush x:Key="BrushTextDisabled" Color="{StaticResource ColorTextDisabled}" />
     <SolidColorBrush x:Key="BrushAccentPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
-    <SolidColorBrush x:Key="BrushBenchmarkOverlay" Color="#65AAF9" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorFocus}" />
-    <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />
     <SolidColorBrush x:Key="BrushSuccessSoft" Color="{StaticResource ColorSuccessSoft}" />
     <SolidColorBrush x:Key="BrushWarning" Color="{StaticResource ColorWarning}" />
     <SolidColorBrush x:Key="BrushWarningSoft" Color="{StaticResource ColorWarningSoft}" />
     <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushErrorSoft" Color="{StaticResource ColorErrorSoft}" />
-    <SolidColorBrush x:Key="BrushInformationSoft" Color="{StaticResource ColorInformationSoft}" />
     <SolidColorBrush x:Key="BrushSupport" Color="{StaticResource ColorSupport}" />
-    <SolidColorBrush x:Key="BrushSupportSoft" Color="{StaticResource ColorSupportSoft}" />
     <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
-    <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
     <!-- Panels carry no visible border; high contrast overrides this so they stay distinct. -->
     <SolidColorBrush x:Key="BrushPanelBorder" Color="{StaticResource ColorSurface}" />
 
@@ -87,10 +75,16 @@
     <SolidColorBrush x:Key="BrushBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushBorderSoft" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
-    <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
     <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
+    <!-- High contrast keeps game thumbnails but drops the artwork behind the hero text. -->
+    <Visibility x:Key="HeroArtVisibility">Visible</Visibility>
+    <Thickness x:Key="PanelBorderThickness">0</Thickness>
+    <SolidColorBrush x:Key="BrushNavSelected" Color="{StaticResource ColorSurfaceInteractive}" />
+    <SolidColorBrush x:Key="BrushNavSelectedText" Color="{StaticResource ColorTextPrimary}" />
+    <SolidColorBrush x:Key="BrushNavSelectedIcon" Color="{StaticResource ColorAccentPrimary}" />
+    <!-- The fill alone marks a selected thread; high contrast adds a check mark. -->
+    <Visibility x:Key="ThreadCheckVisibility">Collapsed</Visibility>
     <LinearGradientBrush x:Key="BrushDashboardArtScrim" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FF17191E" Offset="0.2" />
         <GradientStop Color="#C017191E" Offset="0.5" />

@@ -47,7 +47,20 @@
 - The Dashboard is redesigned around the chosen game: its Steam banner, CPU profile and what launching
   would suspend, a quick switcher, the newest benchmark with its frametime line, CPU load and recent
   activity. During a session it lists what each rule holds suspended.
-- Frametime charts show a millisecond scale.
+- Frametime charts show a millisecond scale, and Compare draws both captures on one chart.
+- One CPU core map is shared by the Library, Processes and Profiles. In Processes the list and the
+  inspector stay side by side from 1100 px.
+- The Hardware monitor shows each processor and graphics card by name with its load, clock, power and
+  temperatures, and numbers core temperatures by core.
+- The setup wizard, the session bar states and every confirmation share the new layout. Erasing all
+  data asks for `RESET` in its own window.
+- Failed launches, an unavailable or failed benchmark, several copies of a game, conflicting profiles,
+  an incomplete restore and a damaged paired device list are shown as banners with the next action.
+- The activity log has a details pane. Settings offers the log level, the DNS servers to compare, the
+  paired devices with their permissions and an About button.
+- The CS2 graphics tab switches between Steam accounts; the autoexec editor numbers its lines, marks
+  unsaved changes and offers a radar scale.
+- High contrast has its own design: cyan accent, a filled selected menu item and bordered panels.
 
 ## [1.1.1] - 2026-11-22
 

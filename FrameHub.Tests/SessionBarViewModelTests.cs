@@ -226,7 +226,7 @@ public sealed class SessionBarViewModelTests
         _benchmark.SetActive(true);
 
         Assert.AreEqual(
-            new Shown(SessionBarState.Benchmark, "Benchmark running", "Quick start returns when the capture ends", "Quick start", Enabled: false),
+            new Shown(SessionBarState.Benchmark, "Benchmark running", "“Launch and optimize” returns when the capture ends", "Launch and optimize", Enabled: false),
             Read(bar));
     }
 
@@ -241,7 +241,7 @@ public sealed class SessionBarViewModelTests
         SetSession(state);
 
         Assert.AreEqual(
-            new Shown(SessionBarState.Recovery, "Restore required", "3 suspended processes", "Restore session", Enabled: true),
+            new Shown(SessionBarState.Recovery, "Restore required", "3 processes still suspended", "Restore session", Enabled: true),
             Read(bar));
         Assert.IsTrue(bar.ShowSessionList);
         Assert.IsFalse(bar.CanChangeGame);

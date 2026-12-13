@@ -60,9 +60,8 @@ public partial class ProfilesView : WpfUserControl
         bool stacked = selected && ActualWidth > 0 && ActualWidth < 1000;
         ProfilesWorkspace.Height = stacked ? Math.Max(680, ActualHeight - 120) : double.NaN;
         ProfilesWorkspaceScroller.VerticalScrollBarVisibility = stacked ? System.Windows.Controls.ScrollBarVisibility.Auto : System.Windows.Controls.ScrollBarVisibility.Disabled;
-        ProfilesWorkspace.ColumnDefinitions[0].Width = new System.Windows.GridLength(selected && !stacked ? 1.15 : 1, System.Windows.GridUnitType.Star);
-        ProfilesWorkspace.ColumnDefinitions[1].Width = new System.Windows.GridLength(selected && !stacked ? 16 : 0);
-        ProfilesWorkspace.ColumnDefinitions[2].Width = new System.Windows.GridLength(selected && !stacked ? 1 : 0, System.Windows.GridUnitType.Star);
+        ProfilesWorkspace.ColumnDefinitions[1].Width = new System.Windows.GridLength(selected && !stacked ? 14 : 0);
+        ProfilesWorkspace.ColumnDefinitions[2].Width = new System.Windows.GridLength(selected && !stacked ? 420 : 0);
         ProfilesWorkspace.RowDefinitions[0].Height = new System.Windows.GridLength(stacked ? 1.3 : 1, System.Windows.GridUnitType.Star);
         ProfilesWorkspace.RowDefinitions[1].Height = new System.Windows.GridLength(stacked ? 12 : 0);
         ProfilesWorkspace.RowDefinitions[2].Height = new System.Windows.GridLength(stacked ? 1 : 0, System.Windows.GridUnitType.Star);

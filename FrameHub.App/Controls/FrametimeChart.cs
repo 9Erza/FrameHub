@@ -56,7 +56,9 @@ public sealed class FrametimeChart : FrameworkElement
         drawingContext.DrawRectangle(WpfBrushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
         if (Points.Count == 0 || ActualWidth < 80 || ActualHeight < 80) return;
 
-        WpfBrush line = Resource("BrushAccentPrimary", WpfBrushes.DeepSkyBlue);
+        WpfBrush accent = Resource("BrushAccentPrimary", WpfBrushes.DeepSkyBlue);
+        // Two series read as before and after: the first recedes to grey, the second takes the accent.
+        WpfBrush line = OverlayPoints.Count > 0 ? Resource("BrushTextMuted", WpfBrushes.Gray) : accent;
         Rect plot = PlotArea();
         double maxX = Math.Max(LastSecond(Points), LastSecond(OverlayPoints));
         double step = GridStep(Math.Max(Slowest(Points), Slowest(OverlayPoints)));
@@ -67,11 +69,7 @@ public sealed class FrametimeChart : FrameworkElement
         drawingContext.DrawGeometry(null, new WpfPen(line, 1.5), BuildLine(Points, plot, maxX, maxY));
         if (OverlayPoints.Count > 0)
         {
-            var overlayPen = new WpfPen(Resource("BrushBenchmarkOverlay", WpfBrushes.DeepSkyBlue), 1.5)
-            {
-                DashStyle = DashStyles.Dash
-            };
-            drawingContext.DrawGeometry(null, overlayPen, BuildLine(OverlayPoints, plot, maxX, maxY));
+            drawingContext.DrawGeometry(null, new WpfPen(accent, 1.5), BuildLine(OverlayPoints, plot, maxX, maxY));
         }
         if (_hoverPoint is BenchmarkChartPoint hoverPoint)
         {

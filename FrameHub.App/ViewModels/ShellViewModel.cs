@@ -84,7 +84,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     public string MaximizeRestoreTooltip => _localization.T("Window.MaximizeRestore");
     public string CloseTooltip => _localization.T("Window.Close");
     public string RepositoryTooltip => _localization.T("Footer.Repository");
-    public string AuthorTooltip => _localization.T("Footer.Author");
     public string AuthorLabel => _localization.T("Footer.AuthorLabel");
     public string WebsiteTooltip => _localization.T("Footer.Website");
     public string SupportTooltip => _localization.T("Footer.Support");
@@ -125,6 +124,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         SessionBar = new SessionBarViewModel(_localization, _runtime, () => _sessionOptimizationViewModel.IsAutoArmed);
         SessionBar.NavigationRequested = key => Navigate(key);
         _sessionOptimizationViewModel.PropertyChanged += OnSessionPagePropertyChanged;
+        _sessionOptimizationViewModel.NavigationRequested = key => Navigate(key);
+        // One chosen game: the bar and the session page follow each other.
+        SessionBar.SelectGame(_sessionOptimizationViewModel.SelectedGame?.Id);
+        SessionBar.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SessionBarViewModel.SelectedGame))
+                _sessionOptimizationViewModel.SelectGame(SessionBar.SelectedGame?.Id);
+        };
         _dashboardViewModel = new DashboardViewModel(_localization, _runtime, SessionBar);
         _benchmarkViewModel = new BenchmarkViewModel(_localization, _runtime);
         _processesViewModel = new ProcessesViewModel(_localization, _runtime);
@@ -166,11 +173,13 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _profilesViewModel.CreateFirstProfileRequested += OnCreateFirstProfileRequested;
         _runtime.RuntimeStateChanged += OnRuntimeStateChanged;
         _benchmarkViewModel.UserNotificationRequested += OnBenchmarkUserNotification;
+        _benchmarkViewModel.LogsRequested = () => Navigate("Logs");
         _dashboardViewModel.BenchmarkNavigationRequested = () => Navigate("Benchmarks");
         _dashboardViewModel.LibraryNavigationRequested = () => Navigate("Library");
         _dashboardViewModel.NavigationRequested = key => Navigate(key);
         _dashboardViewModel.Hero.BenchmarkRequested = OnLibraryBenchmarkRequested;
         _dashboardViewModel.Hero.SettingsRequested = OnGameSettingsRequested;
+        _hardwareViewModel.StorageSettingsRequested = OnStorageSettingsRequested;
         _dashboardViewModel.IsBenchmarkEngineReady = _benchmarkViewModel.EngineReady;
 
         _currentViewModel = _dashboardViewModel;
@@ -265,6 +274,11 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     private void OnSessionPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SessionOptimizationViewModel.SelectedGame))
+        {
+            SessionBar.SelectGame(_sessionOptimizationViewModel.SelectedGame?.Id);
+        }
+
         if (e.PropertyName is nameof(SessionOptimizationViewModel.AutoModeEnabled) or nameof(SessionOptimizationViewModel.IsAutoArmed))
         {
             SessionBar.Present();
@@ -275,6 +289,13 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         _benchmarkViewModel.Preselect(item);
         Navigate("Benchmarks");
+    }
+
+    // The storage sensor switch lives with the other advanced settings.
+    private void OnStorageSettingsRequested()
+    {
+        _settingsViewModel.SelectedSettingsCategoryIndex = 5;
+        Navigate("Settings");
     }
 
     private void OnGameSettingsRequested(FrameHub.Core.Models.Library.LibraryItem item)
@@ -318,7 +339,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SidebarToolsTitle));
         OnPropertyChanged(nameof(AboutEntryText));
         OnPropertyChanged(nameof(RepositoryTooltip));
-        OnPropertyChanged(nameof(AuthorTooltip));
         OnPropertyChanged(nameof(AuthorLabel));
         OnPropertyChanged(nameof(WebsiteTooltip));
         OnPropertyChanged(nameof(SupportTooltip));

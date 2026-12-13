@@ -18,10 +18,10 @@ Windows conventions; stay usable at practical window sizes.
 
 ## Current focus
 
-The accepted desktop redesign (below), delivered in stages. It stays on
-WPF and .NET 10 and keeps every existing capability and all saved data. No new module, launcher, system
-tweak, HUD, cloud service or language migration. Reduce visible complexity before removing anything;
-removal or migration needs explicit owner approval.
+Verifying the accepted desktop redesign (below) on a real window. Work stays on WPF and .NET 10 and
+keeps every existing capability and all saved data. No new module, launcher, system tweak, HUD, cloud
+service or language migration. Reduce visible complexity before removing anything; removal or
+migration needs explicit owner approval.
 
 Common jobs the interface must make clear:
 
@@ -58,35 +58,27 @@ Common jobs the interface must make clear:
 - PL/EN text fit at 125–200% system DPI, screen reader, keyboard-only walkthrough.
 - DNS diagnostics UI and admin restart on a real system.
 
-## Desktop redesign handoff for Claude Sonnet 5.5 High
+## Desktop redesign (A+)
 
-Compare the implementation with the approved A+ frames in `C:\FrameHubDesign\FrameHub.pen`
-(Pencil MCP) and the numbered PNGs in `C:\FrameHubDesign\Export`. Design foundations are
-frame `QGDmK` (export 43). Use the actual export filenames when numbers and frame labels differ.
+Accepted by the owner on 2026-12-13 and implemented. Source: the owner's design file `FrameHub.pen`
+(kept outside the repository), 43 screens with PNG exports. The LAN Companion web frontend is not part
+of it. It was compared with the exports only as offscreen renders of synthetic data.
 
-| Area | Implementation |
-|---|---|
-| Shell, design system, session bar, Library | PRs 108–115 |
-| Dashboard and shared CPU map | PRs 116–117 |
-| Hardware and Benchmarks | PRs 118–119 |
-| Session, Settings, Logs, onboarding and confirmations | PRs 120–121 |
+Still to verify on a real window, with temporary data:
 
-The local visual harnesses are `LedgerPrototypeRenders` for the whole shell and
-`OverhaulCScreenshots` for application views in EN/PL, with synthetic fixtures and 96/120/144/192 DPI
-bitmap output. Compare geometry at the corresponding DIP size. Bitmap scaling cannot exercise
-Windows display transitions, actual keyboard focus or screen-reader announcements.
+- Real Ready, Active and Recovery sessions, a live capture, real sensors and Steam covers.
+- 880×460, 125–200% DPI and moving between displays.
+- Keyboard-only walkthrough, screen reader announcements and Windows high contrast.
+- Startup, memory and CPU against the previous release, with the
+  [overhead procedure](DEVELOPMENT.md#overhead-procedure). No baseline has been measured.
 
-For the independent audit, prioritize the populated Library and CS2 inspectors (exports 02–03,
-09–10, 13–14), Dashboard with Steam art and a completed capture, the benchmark in-progress layout,
-and Companion pairing, device permissions and DNS states in Settings. Compare these with the
-approved fixtures before calling those states visually verified. In particular, the full data wipe
-still uses the inline typed confirmation, and the high-contrast palette uses fixed contrast colors
-when Windows enables the mode.
+Parts of the design that are not implemented, each needing an owner decision:
 
-Real Ready/Active/Recovery, actual sensors, Steam art, screen readers and DPI transitions require a
-controlled Windows setup. Use the existing [overhead procedure](DEVELOPMENT.md#overhead-procedure)
-for startup, memory and CPU comparisons. Keep the existing session and benchmark owners and use
-temporary data. No release or tag without owner approval.
+- Pointing a library item at a moved executable from the failed launch banner.
+- A success banner that closes itself after a restore; the page status line reports it today.
+
+Changes to the interface keep EN/PL parity, keyboard access, screen reader names and high contrast,
+reflow or scroll down to 880×460 and never use text smaller than 12 px.
 
 ### Testing beside an installed FrameHub
 
@@ -105,46 +97,7 @@ Not tested by anyone; treat as unverified until the owner reports a result.
 | Graphics card on a PC with two GPUs | The whole check |
 | Uninstall removes the startup task and Run value | The whole check, in a VM or Windows Sandbox |
 | Session game list, Dashboard session status, suspend failure log | The whole check |
-| Redesign stages | Appearance and behaviour on a real window; only offscreen renders of synthetic data were reviewed |
-
-## Desktop redesign (A+)
-
-Accepted by the owner on 2026-12-13. Source: the owner's design file `FrameHub.pen` (kept outside the
-repository), 43 screens. Kept from it: colors, Barlow and Barlow Condensed, side navigation, cover and
-table Library, the new CPU core map and one global session bar. Also accepted: covers, table view,
-average FPS and last capture date, the latest frametime chart on the Dashboard, overlaid comparison
-charts and contextual repair actions. The LAN Companion web frontend is not part of it.
-
-Rules for every stage:
-
-- One pull request, the app fully working after it. No new package, service, timer or animation.
-- Business logic and state keep their owners; views change first, view models only where a stage says so.
-- EN/PL parity, keyboard access, screen reader names, high contrast, 880×460 and 125–200% DPI.
-  Smallest text 12 px; layouts reflow or scroll, type never shrinks.
-- Tests that pin XAML are moved to the new structure with the same guarantee; the PR names each one.
-- CodeScene gates and CI as usual. Visual acceptance is the owner's (`UI NOT VERIFIED` until then).
-
-| Stage | Scope | Reuses | Main risk |
-|---|---|---|---|
-| 0 | Measurement procedure in [DEVELOPMENT.md](DEVELOPMENT.md); no baseline has been measured | — | Without a baseline, "no slower" cannot be shown |
-| 1 | Bundled Barlow fonts (OFL), color and type tokens, control styles, high contrast | `Themes/*.xaml` keys | Wider text clips PL/EN; small-size rendering in WPF |
-| 2 | Window chrome, navigation rail (wide and collapsed), page header | `MainWindow`, `ShellViewModel` | Keyboard focus and window geometry regressions |
-| 3 | Global session bar with all states, "Launch and optimize"; Dashboard start/restore moves into it | `SessionOptimizationCoordinator`, `GamingQuickActionService`, `BenchmarkCaptureCoordinator` state | A second session state; restore is refused during a capture and must say so |
-| 4 | Game art: local launcher covers, large EXE icon, then initials; async, bounded cache | `GameIconCache`, Library scanners | Local cover layout verified for none but Steam; the current icon call returns 32 px only; memory |
-| 5 | Library: cover grid, then table with average FPS and last capture, then game inspector (three PRs) | `LibraryViewModel`, `BenchmarkStorageService` | WPF has no virtualizing wrap panel; history reading must stay off the UI thread |
-| 6 | One CPU core map control for Library, Processes and Profiles | Existing topology and selection models | Wrong P/E/SMT grouping on other CPUs; affinity meaning must not change |
-| 7 | Dashboard: compact hero during a session, latest frametime chart, empty states | `DashboardViewModel`, `FrametimeChart`, `BenchmarkStorageService` | Loading raw frames on activation; downsample |
-| 8 | Benchmarks: capture, history, comparison with overlaid charts | `BenchmarkViewModel`, `FrametimeChart` | Aligning captures of different length |
-| 9 | Session Optimization, Processes, Profiles layouts | Their view models | Dense tables; recovery must stay reachable |
-| 10 | Hardware monitor, showing already collected clocks, power, hot spot and core temperatures | `HardwareMonitorService`, `HardwareViewModel` | Missing sensors must read "—", never zero |
-| 11 | Settings, Logs, first-run wizard, one dialog style, contextual repair actions | `ModernDialogService`, existing commands | Replacing system message boxes changes modal flow |
-| 12 | Accessibility, DPI and performance pass against the baseline; user guide and release notes | — | Needs real hardware and the owner's eyes |
-
-`SessionBarViewModel` presents the bar. It owns only the selected game and its own busy state; session
-lifecycle and arbitration stay where they are.
-
-No external artwork service, API key or account. Launchers without a usable local cover show the EXE
-icon. Mockup images are never shipped as game art.
+| Desktop redesign | Listed under Desktop redesign (A+) |
 
 ## Open code and test items
 

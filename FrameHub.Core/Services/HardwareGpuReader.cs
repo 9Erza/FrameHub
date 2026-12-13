@@ -3,7 +3,7 @@ using LibreHardwareMonitor.Hardware;
 namespace FrameHub.Core.Services;
 
 /// <summary>The sensors of one graphics adapter, as read during a single poll.</summary>
-public sealed record GpuSensors(HardwareType Type, IReadOnlyList<IHardwareSensorData> Sensors);
+public sealed record GpuSensors(HardwareType Type, IReadOnlyList<IHardwareSensorData> Sensors, string Name = "");
 
 /// <summary>Maps graphics adapter sensors to <see cref="HardwareMetrics"/>.</summary>
 public static class HardwareGpuReader
@@ -20,7 +20,9 @@ public static class HardwareGpuReader
             .OrderBy(a => HardwareSensorReader.ReadGpuVramBytes(a.Sensors).TotalBytes ?? 0)
             .ThenBy(a => a.Type != HardwareType.GpuIntel)
             .LastOrDefault();
-        if (primary != null) Apply(metrics, primary.Sensors);
+        if (primary == null) return;
+        metrics.GpuName = primary.Name;
+        Apply(metrics, primary.Sensors);
     }
 
     private static void Apply(HardwareMetrics metrics, IReadOnlyList<IHardwareSensorData> sensors)

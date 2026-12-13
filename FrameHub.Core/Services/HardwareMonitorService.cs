@@ -91,54 +91,68 @@ namespace FrameHub.Core.Services
                 hardware.Update();
                 var sensorAdapters = hardware.Sensors.Select(s => new SensorAdapter(s)).ToList();
 
-                if (hardware.HardwareType == HardwareType.Cpu)
-                {
-                    if (!_cpuSensorsLogged)
-                    {
-                        _cpuSensorsLogged = true;
-                        var tempSensors = hardware.Sensors
-                            .Where(s => s.SensorType == SensorType.Temperature)
-                            .Select(s => $"{s.Name} ({s.SensorType}): {(s.Value.HasValue ? $"{s.Value.Value:N1}°C" : "null")}")
-                            .ToList();
-                        _logger.Info($"CPU temperature sensors discovered [{hardware.Name}]: {(tempSensors.Count > 0 ? string.Join(", ", tempSensors) : "none")}");
-                    }
-
-                    metrics.CpuLoad = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name.Contains("Total"))?.Value ?? 0;
-                    metrics.CpuTemp = HardwareSensorReader.SelectCpuTemperature(sensorAdapters);
-                    metrics.CpuPower = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Power && s.Name.Contains("Package"))?.Value ?? 0;
-                    metrics.CpuClock = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Clock)?.Value ?? 0;
-
-                    metrics.CoreTemps.Clear();
-                    var coreSensors = hardware.Sensors.Where(x => x.SensorType == SensorType.Temperature && x.Name.Contains("Core")).ToList();
-                    foreach (var s in coreSensors)
-                    {
-                        metrics.CoreTemps.Add($"{s.Name}: {(s.Value.HasValue ? $"{s.Value.Value:N1}°C" : "--")}");
-                    }
-                }
+                if (hardware.HardwareType == HardwareType.Cpu) ReadCpu(hardware, sensorAdapters, metrics);
 
                 if (hardware.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
                 {
-                    gpus.Add(new GpuSensors(hardware.HardwareType, sensorAdapters));
+                    gpus.Add(new GpuSensors(hardware.HardwareType, sensorAdapters, hardware.Name));
                 }
 
-                if (hardware.HardwareType == HardwareType.Memory)
-                {
-                    metrics.RamUsagePct = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name == "Memory")?.Value ?? 0;
-                    metrics.RamUsedGB = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Data && s.Name == "Memory Used")?.Value ?? 0;
-                    metrics.RamAvailableGB = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Data && s.Name == "Memory Available")?.Value ?? 0;
-                }
-
-                if (_enableStorageSensors && hardware.HardwareType == HardwareType.Storage)
-                {
-                    var temp = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature);
-                    if (temp != null)
-                        metrics.StorageInfo = $"{hardware.Name}: {temp.Value:N0}°C";
-                }
+                if (hardware.HardwareType == HardwareType.Memory) ReadMemory(hardware, metrics);
+                if (_enableStorageSensors && hardware.HardwareType == HardwareType.Storage) ReadStorage(hardware, metrics);
             }
 
             HardwareGpuReader.ApplyPrimary(metrics, gpus);
             FillRamFallback(metrics);
             return metrics;
+        }
+
+        private void ReadCpu(IHardware hardware, IReadOnlyList<IHardwareSensorData> adapters, HardwareMetrics metrics)
+        {
+            LogCpuTemperatureSensorsOnce(hardware);
+            metrics.CpuName = hardware.Name;
+            metrics.CpuLoad = FirstValue(hardware, SensorType.Load, "Total");
+            metrics.CpuTemp = HardwareSensorReader.SelectCpuTemperature(adapters);
+            metrics.CpuPower = FirstValue(hardware, SensorType.Power, "Package");
+            metrics.CpuClock = FirstValue(hardware, SensorType.Clock, string.Empty);
+            metrics.CoreTemps = hardware.Sensors.Where(IsCoreTemperature).Select(DescribeCoreTemperature).ToList();
+        }
+
+        private void LogCpuTemperatureSensorsOnce(IHardware hardware)
+        {
+            if (_cpuSensorsLogged) return;
+            _cpuSensorsLogged = true;
+            var sensors = hardware.Sensors.Where(s => s.SensorType == SensorType.Temperature).Select(DescribeDiscovered).ToList();
+            _logger.Info($"CPU temperature sensors discovered [{hardware.Name}]: {(sensors.Count > 0 ? string.Join(", ", sensors) : "none")}");
+        }
+
+        private static string DescribeDiscovered(ISensor sensor) =>
+            $"{sensor.Name} ({sensor.SensorType}): {(sensor.Value.HasValue ? $"{sensor.Value.Value:N1}°C" : "null")}";
+
+        // "Distance to TjMax" is headroom, not a temperature.
+        private static bool IsCoreTemperature(ISensor sensor) =>
+            sensor.SensorType == SensorType.Temperature && sensor.Name.Contains("Core") && !sensor.Name.Contains("Distance");
+
+        private static string DescribeCoreTemperature(ISensor sensor) =>
+            $"{sensor.Name}: {(sensor.Value.HasValue ? $"{sensor.Value.Value:N1}°C" : "--")}";
+
+        private static float FirstValue(IHardware hardware, SensorType type, string namePart) =>
+            hardware.Sensors.FirstOrDefault(s => s.SensorType == type && s.Name.Contains(namePart))?.Value ?? 0;
+
+        private static float NamedValue(IHardware hardware, SensorType type, string name) =>
+            hardware.Sensors.FirstOrDefault(s => s.SensorType == type && s.Name == name)?.Value ?? 0;
+
+        private static void ReadMemory(IHardware hardware, HardwareMetrics metrics)
+        {
+            metrics.RamUsagePct = NamedValue(hardware, SensorType.Load, "Memory");
+            metrics.RamUsedGB = NamedValue(hardware, SensorType.Data, "Memory Used");
+            metrics.RamAvailableGB = NamedValue(hardware, SensorType.Data, "Memory Available");
+        }
+
+        private static void ReadStorage(IHardware hardware, HardwareMetrics metrics)
+        {
+            var temperature = hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature);
+            if (temperature != null) metrics.StorageInfo = $"{hardware.Name}: {temperature.Value:N0}°C";
         }
 
         private static void FillRamFallback(HardwareMetrics metrics)
@@ -179,6 +193,8 @@ namespace FrameHub.Core.Services
 
     public class HardwareMetrics
     {
+        public string CpuName { get; set; } = string.Empty;
+        public string GpuName { get; set; } = string.Empty;
         public double CpuLoad { get; set; }
         public double? CpuTemp { get; set; }
         public double CpuPower { get; set; }

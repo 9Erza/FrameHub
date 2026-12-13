@@ -11,9 +11,13 @@ namespace FrameHub.App.Views;
 
 public partial class SettingsView : WpfUserControl
 {
+    private Guid _selectedDeviceId;
+
     public SettingsView()
     {
         InitializeComponent();
+        ((System.Collections.Specialized.INotifyCollectionChanged)PairedDevicesList.Items).CollectionChanged +=
+            (_, _) => Dispatcher.BeginInvoke(RestoreDeviceSelection, DispatcherPriority.DataBind);
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         DataContextChanged += (_, e) =>
         {
@@ -42,6 +46,18 @@ public partial class SettingsView : WpfUserControl
         };
     }
 
+    private void PairedDevicesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PairedDevicesList.SelectedItem is PairedDeviceItemViewModel device) _selectedDeviceId = device.Id;
+    }
+
+    // A permission change rebuilds the device list; the permissions card must keep showing the same device.
+    private void RestoreDeviceSelection()
+    {
+        var devices = PairedDevicesList.Items.OfType<PairedDeviceItemViewModel>().ToList();
+        PairedDevicesList.SelectedItem ??= devices.FirstOrDefault(d => d.Id == _selectedDeviceId) ?? devices.FirstOrDefault();
+    }
+
     private void SettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SettingsViewModel.SelectedSettingsCategoryIndex)) UpdateResponsiveLayout();
@@ -51,7 +67,7 @@ public partial class SettingsView : WpfUserControl
     {
         if (DataContext is not SettingsViewModel viewModel) return;
         Window? owner = Window.GetWindow(this);
-        if (ModernDialogService.ShowWarningConfirm(
+        if (ModernDialogService.ShowRestoreConfirm(
             owner,
             new ConfirmationDialogText(
                 viewModel.ResetConfirmTitle,
@@ -77,7 +93,7 @@ public partial class SettingsView : WpfUserControl
         {
             viewModel.FactoryResetConfirmationText = value;
             return viewModel.FactoryResetCommand.CanExecute(null);
-        });
+        }, "RESET");
 
         try
         {

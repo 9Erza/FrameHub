@@ -3,7 +3,7 @@
     <!-- FrameHub HighContrast overrides (QA R1 P2): merged LAST, only when
          SystemParameters.HighContrast is true at startup (see App.xaml.cs).
          Same keys as Themes/Colors.xaml, opaque system-style values: black
-         surfaces, white primary text, yellow focus/accent. No transparency,
+         surfaces, white primary text, cyan focus/accent. No transparency,
          no blur, no animation — contrast first. -->
     <Color x:Key="ColorBackground">#000000</Color>
     <Color x:Key="ColorBackgroundAlt">#000000</Color>
@@ -14,7 +14,7 @@
     <Color x:Key="ColorSurfaceRaised">#0A0A0A</Color>
     <Color x:Key="ColorSurfaceInteractive">#1A1A1A</Color>
     <Color x:Key="ColorSurfaceHover">#1A1A1A</Color>
-    <Color x:Key="ColorSurfaceSelected">#3A3000</Color>
+    <Color x:Key="ColorSurfaceSelected">#00363B</Color>
 
     <Color x:Key="ColorBorderSubtle">#FFFFFF</Color>
     <Color x:Key="ColorBorderDefault">#FFFFFF</Color>
@@ -25,9 +25,8 @@
     <Color x:Key="ColorTextMuted">#E8E8E8</Color>
     <Color x:Key="ColorTextDisabled">#A6A6A6</Color>
 
-    <Color x:Key="ColorAccentPrimary">#FFFF00</Color>
-    <Color x:Key="ColorAccentSecondary">#FFFF00</Color>
-    <Color x:Key="ColorAccentSoft">#3A3000</Color>
+    <Color x:Key="ColorAccentPrimary">#1AEBFF</Color>
+    <Color x:Key="ColorAccentSoft">#00363B</Color>
     <Color x:Key="ColorAccentInk">#000000</Color>
 
     <Color x:Key="ColorSuccess">#00FF7F</Color>
@@ -36,15 +35,19 @@
     <Color x:Key="ColorWarningSoft">#3A3000</Color>
     <Color x:Key="ColorError">#FF6B6B</Color>
     <Color x:Key="ColorErrorSoft">#3A0000</Color>
-    <Color x:Key="ColorInformationSoft">#00202F</Color>
-    <Color x:Key="ColorLive">#00FFFF</Color>
 
     <SolidColorBrush x:Key="BrushBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushBackgroundAlt" Color="{StaticResource ColorBackgroundAlt}" />
     <SolidColorBrush x:Key="BrushSidebar" Color="{StaticResource ColorSidebar}" />
     <SolidColorBrush x:Key="BrushTitlebar" Color="{StaticResource ColorTitlebar}" />
     <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
-    <Visibility x:Key="GameArtworkVisibility">Collapsed</Visibility>
+    <Visibility x:Key="GameArtworkVisibility">Visible</Visibility>
+    <Visibility x:Key="HeroArtVisibility">Collapsed</Visibility>
+    <Thickness x:Key="PanelBorderThickness">1</Thickness>
+    <SolidColorBrush x:Key="BrushNavSelected" Color="{StaticResource ColorAccentPrimary}" />
+    <SolidColorBrush x:Key="BrushNavSelectedText" Color="{StaticResource ColorAccentInk}" />
+    <SolidColorBrush x:Key="BrushNavSelectedIcon" Color="{StaticResource ColorAccentInk}" />
+    <Visibility x:Key="ThreadCheckVisibility">Visible</Visibility>
     <SolidColorBrush x:Key="BrushDashboardArtScrim" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushDashboardFallback" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushSurfaceRaised" Color="{StaticResource ColorSurfaceRaised}" />
@@ -59,12 +62,9 @@
     <SolidColorBrush x:Key="BrushTextMuted" Color="{StaticResource ColorTextMuted}" />
     <SolidColorBrush x:Key="BrushTextDisabled" Color="{StaticResource ColorTextDisabled}" />
     <SolidColorBrush x:Key="BrushAccentPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
-    <SolidColorBrush x:Key="BrushBenchmarkOverlay" Color="{StaticResource ColorTextPrimary}" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />
     <SolidColorBrush x:Key="BrushSuccessSoft" Color="{StaticResource ColorSuccessSoft}" />
     <SolidColorBrush x:Key="BrushWarning" Color="{StaticResource ColorWarning}" />
@@ -72,22 +72,16 @@
     <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushErrorSoft" Color="{StaticResource ColorErrorSoft}" />
     <Color x:Key="ColorSupport">#FFFF00</Color>
-    <Color x:Key="ColorSupportSoft">#3A3000</Color>
     <Color x:Key="ColorSupportInk">#000000</Color>
-    <Color x:Key="ColorBand">#000000</Color>
 
     <SolidColorBrush x:Key="BrushSupport" Color="{StaticResource ColorSupport}" />
-    <SolidColorBrush x:Key="BrushSupportSoft" Color="{StaticResource ColorSupportSoft}" />
     <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
-    <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
     <SolidColorBrush x:Key="BrushPanelBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushSurfaceAlt" Color="{StaticResource ColorSurfaceInteractive}" />
     <SolidColorBrush x:Key="BrushBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushBorderSoft" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
-    <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
     <SolidColorBrush x:Key="BrushPrimaryGradient" Color="{StaticResource ColorAccentPrimary}" />
     <SolidColorBrush x:Key="BrushSelectedGradient" Color="{StaticResource ColorSurfaceSelected}" />
 </ResourceDictionary>

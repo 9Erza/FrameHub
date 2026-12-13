@@ -23,7 +23,9 @@ public sealed class BenchmarkGameOptionViewModel : ViewModelBase
     public string DisplayName => Item.DisplayName;
     public string Initials => GameArt.Initials(DisplayName);
     public required string SourceText { get; init; }
-    public string ProcessDetail => RunningGame is null ? string.Empty : $"PID {RunningGame.Process.ProcessId}";
+    public string ProcessDetail => RunningGame is null
+        ? string.Empty
+        : $"· {Path.GetFileNameWithoutExtension(RunningGame.Process.ProcessName)}.exe · PID {RunningGame.Process.ProcessId}";
     public ImageSource? IconSource
     {
         get
@@ -49,7 +51,11 @@ public sealed class BenchmarkHistoryItemViewModel
     public BenchmarkQualityLevel? QualityLevel => Entry.Summary?.Quality.Level;
     public string AverageLabel => _localization.T("Benchmark.Metric.average_fps");
     public string OneLowLabel => _localization.T("Benchmark.Metric.one_percent_low");
-    public string ComparisonDisplayText => $"{GameName} — {DateText} — {AverageLabel} {AverageFpsText} FPS";
+    public string ComparisonDisplayText => $"{GameName} · {Local:dd.MM, HH:mm} · {ListFpsText}";
+    public string ListDateText => Local.ToString("dd.MM · HH:mm", Culture);
+    public string ShortDateText => Local.ToString("dd.MM", Culture);
+    public string ListFpsText => $"{Format(Entry.Summary?.PrimaryPresentedMetrics?.AverageFps, "0")} FPS";
+    private DateTime Local => Entry.Metadata.StartUtc.ToLocalTime();
     public string CpuProfileText => string.IsNullOrWhiteSpace(Entry.Metadata.ActiveCpuProfileName) ? _localization.T("Benchmark.Context.NoProfile") : Entry.Metadata.ActiveCpuProfileName!;
     public bool IsCompleted => Entry.Metadata.Status == BenchmarkSessionStatus.Completed && Entry.Summary is not null;
     private CultureInfo Culture => CultureInfo.GetCultureInfo(_localization.CurrentLanguage == "pl" ? "pl-PL" : "en-US");
@@ -102,7 +108,6 @@ public sealed class BenchmarkResultViewModel
     public string PointOnePercentLow => Format(Metrics?.PointOnePercentLowFps, "0.0");
     public string P95 => Format(Metrics?.P95FrameTimeMs, "0.00") + Unit(Metrics?.P95FrameTimeMs, " ms");
     public string P99 => Format(Metrics?.P99FrameTimeMs, "0.00") + Unit(Metrics?.P99FrameTimeMs, " ms");
-    public string P99Value => Format(Metrics?.P99FrameTimeMs, "0.00");
     public string CaptureAverageFps => Format(Metrics?.AverageFps, "0");
     public string CaptureOnePercentLow => Format(Metrics?.OnePercentLowFps, "0");
     public string CapturePointOnePercentLow => Format(Metrics?.PointOnePercentLowFps, "0");
@@ -159,14 +164,11 @@ public sealed class BenchmarkResultViewModel
     public string CaptureDurationLabel => _localization.T("Benchmark.Result.CaptureDuration");
     public string AnalyzedDurationLabel => _localization.T("Benchmark.Metric.analyzed_duration");
     public string DroppedLabel => _localization.T("Benchmark.Metric.dropped_count");
-    public string QualityLabel => _localization.T("Benchmark.Result.Quality");
     public string ChartLabel => _localization.T("Benchmark.Result.Chart");
-    public string ContextLabel => _localization.T("Benchmark.Result.Context");
     public string CpuProfileLabel => _localization.T("Benchmark.Context.CpuProfile");
     public string SessionOptimizationLabel => _localization.T("Benchmark.Context.SessionOptimization");
     public string RequestedDurationLabel => _localization.T("Benchmark.Duration");
     public string AdvancedLabel => _localization.T("Benchmark.AdvancedDetails");
-    public string EnvironmentLabel => _localization.T("Benchmark.Result.Environment");
     public IReadOnlyList<BenchmarkEnvironmentRowViewModel> EnvironmentRows => BuildEnvironmentRows();
     private string MetricSummary(BenchmarkMetricSet? metrics) => metrics is null ? _localization.T("Benchmark.Unavailable") : $"{metrics.ValidFrameCount:N0} · P95 {metrics.P95FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms · P99 {metrics.P99FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms";
 
@@ -242,9 +244,21 @@ public sealed class BenchmarkComparisonRowViewModel
     {
         Metric = metric; Name = name; _culture = CultureInfo.GetCultureInfo(language == "pl" ? "pl-PL" : "en-US");
     }
-    public string SessionA => Format(Metric.SessionA);
-    public string SessionB => Format(Metric.SessionB);
-    public string Delta => Metric.Delta is double value && double.IsFinite(value) ? value.ToString("+0.00;-0.00;0.00", _culture) : "—";
-    public string Percentage => Metric.PercentageDelta is double value && double.IsFinite(value) ? value.ToString("+0.0;-0.0;0.0", _culture) + " %" : "—";
-    private string Format(double? value) => value is double number && double.IsFinite(number) ? number.ToString("0.00", _culture) : "—";
+    public string SessionA => Format(Metric.SessionA, "0.#");
+    public string SessionB => Format(Metric.SessionB, "0.#");
+    public string Delta => WithArrow(Format(Metric.Delta, "+0.#;-0.#;0"));
+    public string Percentage => Metric.PercentageDelta is double value && double.IsFinite(value) ? WithArrow(value.ToString("+0.0;-0.0;0.0", _culture) + "%") : "—";
+
+    /// <summary>Whether B beats A in the direction this metric counts; neutral metrics are neither.</summary>
+    public bool IsBetter => Judged && (Metric.Delta > 0) == (Metric.Direction == BenchmarkMetricDirection.HigherIsBetter);
+    public bool IsWorse => Judged && !IsBetter;
+    private bool Judged => Metric.Direction != BenchmarkMetricDirection.Neutral && Metric.Delta is double value && double.IsFinite(value) && value != 0;
+
+    // The arrow repeats what the colour says, so the result does not depend on colour.
+    private string WithArrow(string text) => !Judged ? text : $"{(Metric.Delta > 0 ? "↑" : "↓")} {text}";
+
+    private string Suffix => Metric.Key.EndsWith("frame_time", StringComparison.Ordinal) ? " ms"
+        : Metric.Key.EndsWith("duration", StringComparison.Ordinal) ? " s" : string.Empty;
+
+    private string Format(double? value, string format) => value is double number && double.IsFinite(number) ? number.ToString(format, _culture) + Suffix : "—";
 }

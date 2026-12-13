@@ -1,154 +1,224 @@
 <UserControl x:Class="FrameHub.App.Views.HardwareView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:FrameHub.App.Helpers">
     <UserControl.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushPanelBorder}" />
+            <Setter Property="BorderThickness" Value="{DynamicResource PanelBorderThickness}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style x:Key="Figure" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FrameHubMetricFontFamily}" />
+            <Setter Property="FontStretch" Value="Condensed" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="44" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+        </Style>
+        <Style x:Key="FigureUnit" TargetType="TextBlock" BasedOn="{StaticResource FaintText}">
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="6,0,0,9" />
+        </Style>
+        <Style x:Key="LevelBar" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Maximum" Value="100" />
+        </Style>
+        <Style x:Key="StripItem" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,32,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="WatcherValue" TargetType="TextBlock" BasedOn="{StaticResource RowLabel}">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsProfileWatcherWorking}" Value="True"><Setter Property="Foreground" Value="{StaticResource BrushSuccess}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="BehaviorRow" TargetType="Border" BasedOn="{StaticResource RowDivider}">
+            <Setter Property="Padding" Value="0,9" />
+        </Style>
         <DataTemplate x:Key="SensorDetail">
-            <Border BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,1,0,0" Padding="0,7">
+            <Border BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,0,0,1" Padding="0,7">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource DataTitleText}" Margin="8,0,0,0" />
-                    <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource RowLabel}" Margin="8,0,0,0" />
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource DimText}" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-        <StackPanel Margin="0,0,0,24">
-            <DockPanel Margin="0,4,0,14">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,14">
                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsMonitorEnabled}"
-                          Content="{Binding TelemetryTitle}" AutomationProperties.Name="{Binding TelemetryTitle}"
-                          VerticalAlignment="Center" Margin="12,0,0,0" />
-                <StackPanel>
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                          AutomationProperties.Name="{Binding TelemetryTitle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding TelemetryTitle}" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0"
+                            Visibility="{Binding IsMonitorEnabled, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding BackendStatusText}" Style="{StaticResource DimText}" />
                 </StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" AutomationProperties.Name="{Binding Title}" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageHeaderNote}" Margin="14,4,12,0"
+                               Visibility="{Binding IsMonitorEnabled, Converter={StaticResource BoolToVisibilityConverter}}" />
+                </WrapPanel>
             </DockPanel>
-            <Border x:Name="HardwareOffPanel" Style="{StaticResource SectionSurface}" Margin="0,0,0,14"
+
+            <Border x:Name="HardwareOffPanel" Style="{StaticResource Card}" Margin="0,0,0,14"
                     Visibility="{Binding IsMonitorEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding EnableMonitorText}"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" helpers:ButtonIcon.Data="{StaticResource IconPower}" Content="{Binding EnableMonitorText}"
                             Command="{Binding EnableMonitorCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                    <TextBlock DockPanel.Dock="Left" Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                               FontSize="26" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                    <StackPanel>
-                        <TextBlock Text="{Binding MonitorOffTitle}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding MonitorDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="8" Background="{StaticResource BrushSurfaceRaised}" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <ContentControl Style="{StaticResource LineIcon}" Width="22" Height="22" Content="{StaticResource IconHardware}" Foreground="{StaticResource BrushTextSecondary}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MonitorOffTitle}" Style="{StaticResource PageHeaderTitle}" FontSize="22" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding MonitorDescription}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
                 </DockPanel>
             </Border>
 
-            <!-- QA E F4: sensor cards only (behavior panel moved below, always visible). -->
-            <Grid x:Name="HardwareSensorCards">
-                <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsMonitorEnabled}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+            <StackPanel x:Name="HardwareSensorCards">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers><DataTrigger Binding="{Binding IsMonitorEnabled}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Grid x:Name="ProcessorCards">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Border x:Name="CpuCard" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <WrapPanel>
+                                <TextBlock Text="{Binding CpuLabel}" Style="{StaticResource PanelTitle}" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding CpuName}" Style="{StaticResource FaintText}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <Grid Margin="0,10,0,12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel AutomationProperties.Name="{Binding CpuTempText}">
+                                    <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource FaintText}" />
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding CpuTempValue}" Style="{StaticResource Figure}" /><TextBlock Text="°C" Style="{StaticResource FigureUnit}" /></StackPanel>
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuTempBar, Mode=OneWay}" AutomationProperties.Name="{Binding TemperatureLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding CpuLoadText}">
+                                    <TextBlock Text="{Binding CpuLoadLabel}" Style="{StaticResource FaintText}" />
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding CpuLoadValue}" Style="{StaticResource Figure}" /><TextBlock Text="%" Style="{StaticResource FigureUnit}" /></StackPanel>
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding CpuLoad, Mode=OneWay}" AutomationProperties.Name="{Binding CpuLoadLabel}" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding CpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Focusable="False" />
+                            <TextBlock Text="{Binding CoreTemperatureLabel}" Style="{StaticResource FaintText}" Margin="0,12,0,8" />
+                            <ItemsControl ItemsSource="{Binding CoreTemperatureRows}" Focusable="False" Margin="0,0,-6,-6">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="4" Padding="8,5" Margin="0,0,6,6" ToolTip="{Binding Sensor}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource RowLabel}" />
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding CpuElevationHintText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                       Visibility="{Binding IsCpuElevationHintVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="GpuCard" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <WrapPanel>
+                                <TextBlock Text="{Binding GpuLabel}" Style="{StaticResource PanelTitle}" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding GpuName}" Style="{StaticResource FaintText}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <Grid Margin="0,10,0,12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel AutomationProperties.Name="{Binding GpuTempText}">
+                                    <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource FaintText}" />
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding GpuTempValue}" Style="{StaticResource Figure}" /><TextBlock Text="°C" Style="{StaticResource FigureUnit}" /></StackPanel>
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuTemp, Mode=OneWay}" AutomationProperties.Name="{Binding TemperatureLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding GpuLoadText}">
+                                    <TextBlock Text="{Binding GpuLoadLabel}" Style="{StaticResource FaintText}" />
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding GpuLoadValue}" Style="{StaticResource Figure}" /><TextBlock Text="%" Style="{StaticResource FigureUnit}" /></StackPanel>
+                                    <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding GpuLoad, Mode=OneWay}" AutomationProperties.Name="{Binding GpuLoadLabel}" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding GpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Focusable="False" />
+                            <TextBlock Text="{Binding MissingValueNote}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-                <StackPanel>
-                    <UniformGrid Columns="2" Margin="0,0,0,12">
-                        <Border Style="{StaticResource MetricCardBorder}" Margin="0,0,6,0">
-                            <StackPanel>
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding CpuLabel}" Style="{StaticResource CardTitleText}" /><TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource TinyCapsText}" Foreground="{StaticResource BrushAccentPrimary}" /></Grid>
-                                <UniformGrid Columns="2" Margin="0,12,0,6">
-                                    <StackPanel Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource CaptionText}" />
-                                        <TextBlock Text="{Binding CpuTempText}" Style="{StaticResource CardValueText}" />
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding CpuLoadLabel}" Style="{StaticResource CaptionText}" />
-                                        <TextBlock Text="{Binding CpuLoadText}" Style="{StaticResource CardValueText}" />
-                                        <ProgressBar Maximum="100" Value="{Binding CpuLoad}" Margin="0,4,0,0" />
-                                    </StackPanel>
-                                </UniformGrid>
-                                <ItemsControl ItemsSource="{Binding CpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Margin="0,10,0,0" />
-                                <TextBlock Text="{Binding CoreTemperatureLabel}" Style="{StaticResource DataTitleText}" Margin="0,10,0,4" />
-                                <ItemsControl ItemsSource="{Binding CoreTemperatureRows}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="104" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="4" Padding="6,4" Margin="0,0,6,6">
-                                                <TextBlock Text="{Binding}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Text="{Binding CpuElevationHintText}" TextWrapping="Wrap" Margin="0,5,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsCpuElevationHintVisible}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource MetricCardBorder}" Margin="6,0,0,0">
-                            <StackPanel>
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding GpuLabel}" Style="{StaticResource CardTitleText}" /><TextBlock Grid.Column="1" Text="GPU" Style="{StaticResource TinyCapsText}" Foreground="{StaticResource BrushAccentSecondary}" /></Grid>
-                                <UniformGrid Columns="2" Margin="0,12,0,6">
-                                    <StackPanel Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding TemperatureLabel}" Style="{StaticResource CaptionText}" />
-                                        <TextBlock Text="{Binding GpuTempText}" Style="{StaticResource CardValueText}" />
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding GpuLoadLabel}" Style="{StaticResource CaptionText}" />
-                                        <TextBlock Text="{Binding GpuLoadText}" Style="{StaticResource CardValueText}" />
-                                        <ProgressBar Maximum="100" Value="{Binding GpuLoad}" Margin="0,4,0,0" />
-                                    </StackPanel>
-                                </UniformGrid>
-                                <ItemsControl ItemsSource="{Binding GpuDetails}" ItemTemplate="{StaticResource SensorDetail}" Margin="0,10,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-                    <UniformGrid Columns="3">
-                        <Border Style="{StaticResource SoftCardBorder}" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding RamLabel}" Style="{StaticResource CardTitleText}" />
-                                <TextBlock Text="{Binding RamUsedTotalText}" Style="{StaticResource MetricText}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding RamUsageText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
-                                <ProgressBar Maximum="100" Value="{Binding RamUsage}" Margin="0,12,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource SoftCardBorder}" Margin="8,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding VramLabel}" Style="{StaticResource CardTitleText}" />
-                                <TextBlock Text="{Binding VramUsedTotalText}" Style="{StaticResource MetricText}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding VramUsageText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
-                                <ProgressBar Maximum="100" Value="{Binding VramUsage}" Margin="0,12,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource SoftCardBorder}" Margin="8,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding StorageLabel}" Style="{StaticResource CardTitleText}" />
-                                <TextBlock Text="{Binding StorageInfoText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap"
-                                           Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-                </StackPanel>
-            </Grid>
+                <Grid x:Name="MemoryCards" Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="0.72*" /></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel AutomationProperties.Name="{Binding RamUsedTotalText}">
+                            <TextBlock Text="{Binding RamLabel}" Style="{StaticResource FaintText}" />
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding RamUsedValue}" Style="{StaticResource Figure}" /><TextBlock Text="{Binding RamTotalValueText}" Style="{StaticResource FigureUnit}" /></StackPanel>
+                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding RamUsage, Mode=OneWay}" AutomationProperties.Name="{Binding RamLabel}" />
+                            <TextBlock Text="{Binding RamShareText}" Style="{StaticResource DimText}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel AutomationProperties.Name="{Binding VramUsedTotalText}">
+                            <TextBlock Text="{Binding VramLabel}" Style="{StaticResource FaintText}" />
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding VramUsedValue}" Style="{StaticResource Figure}" /><TextBlock Text="{Binding VramTotalValueText}" Style="{StaticResource FigureUnit}" /></StackPanel>
+                            <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding VramUsage, Mode=OneWay}" AutomationProperties.Name="{Binding VramLabel}" />
+                            <TextBlock Text="{Binding VramShareText}" Style="{StaticResource DimText}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="4" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding StorageLabel}" Style="{StaticResource FaintText}" />
+                            <TextBlock Text="{Binding StorageInfoText}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+                            <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconSettings}" Content="{Binding EnableStorageText}"
+                                    Command="{Binding OpenStorageSettingsCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                    Visibility="{Binding AreStorageSensorsOff, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-            <Grid x:Name="HardwareOverview" Margin="0,16,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <!-- With the sensors open the background facts fit one line under them. -->
+                <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,14,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding TimerResolutionRefreshText}"
+                                Command="{Binding RefreshTimerResolutionCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <StackPanel Style="{StaticResource StripItem}"><TextBlock Text="{Binding ProfileWatcherTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding ProfileWatcherShort}" Style="{StaticResource WatcherValue}" ToolTip="{Binding ProfileWatcherStatus}" /></StackPanel>
+                            <StackPanel Style="{StaticResource StripItem}"><TextBlock Text="{Binding StorageSensorsTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding StorageSensorsShort}" Style="{StaticResource RowLabel}" /></StackPanel>
+                            <StackPanel Style="{StaticResource StripItem}"><TextBlock Text="{Binding ProcessRefreshTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding ProcessRefreshText}" Style="{StaticResource RowLabel}" /></StackPanel>
+                            <StackPanel Style="{StaticResource StripItem}"><TextBlock Text="{Binding HardwareRefreshTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding HardwareRefreshText}" Style="{StaticResource RowLabel}" /></StackPanel>
+                            <StackPanel Style="{StaticResource StripItem}"><TextBlock Text="{Binding TimerResolutionTitle}" Style="{StaticResource FaintText}" /><TextBlock Text="{Binding TimerResolutionShort}" Style="{StaticResource RowLabel}" ToolTip="{Binding TimerResolutionDescription}" /></StackPanel>
+                        </WrapPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Without sensors the same facts have room for two cards. -->
+            <Grid x:Name="HardwareOverview" Visibility="{Binding IsMonitorEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="0" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-            <Border x:Name="HardwareBehaviorPanel" Style="{StaticResource SectionSurface}">
-                <StackPanel>
-                    <TextBlock Text="{Binding BackgroundBehaviorTitle}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
-                    <Border Style="{StaticResource InlineRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding ProfileWatcherTitle}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding ProfileWatcherStatus}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" /></StackPanel><Ellipse Grid.Column="1" Width="8" Height="8" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource BrushTextMuted}" /><Style.Triggers><DataTrigger Binding="{Binding IsProfileWatcherWorking}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}" /></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse></Grid></Border>
-                    <Border Style="{StaticResource InlineRow}"><StackPanel><TextBlock Text="{Binding StorageSensorsTitle}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding StorageSensorsDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel></Border>
-                    <Border Style="{StaticResource InlineRow}" BorderThickness="0"><StackPanel><TextBlock Text="{Binding RefreshModesTitle}" Style="{StaticResource DataTitleText}" /><TextBlock Text="{Binding RefreshModesDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel></Border>
-                </StackPanel>
-            </Border>
-
-            <Border x:Name="HardwareTimerPanel" Grid.Column="2" Style="{StaticResource SectionSurface}">
-                <StackPanel>
-                    <TextBlock Text="{Binding TimerResolutionTitle}" Style="{StaticResource SectionTitleText}" />
-                    <TextBlock Text="{Binding TimerResolutionDescription}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,8" />
-                    <TextBlock Text="{Binding TimerResolutionStatus}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,0,0,10" />
-                    <Button Content="{Binding TimerResolutionRefreshText}"
-                            Command="{Binding RefreshTimerResolutionCommand}"
-                            Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Left" />
-                </StackPanel>
-            </Border>
+                <Border x:Name="HardwareBehaviorPanel" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding BackgroundBehaviorTitle}" Style="{StaticResource PanelTitle}" Margin="0,0,0,6" />
+                        <Border Style="{StaticResource BehaviorRow}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding ProfileWatcherShort}" Style="{StaticResource WatcherValue}" ToolTip="{Binding ProfileWatcherStatus}" /><TextBlock Text="{Binding ProfileWatcherTitle}" Style="{StaticResource DimText}" /></DockPanel></Border>
+                        <Border Style="{StaticResource BehaviorRow}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding StorageSensorsShort}" Style="{StaticResource RowLabel}" /><TextBlock Text="{Binding StorageSensorsTitle}" Style="{StaticResource DimText}" /></DockPanel></Border>
+                        <Border Style="{StaticResource BehaviorRow}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding ProcessRefreshText}" Style="{StaticResource RowLabel}" /><TextBlock Text="{Binding ProcessRefreshTitle}" Style="{StaticResource DimText}" /></DockPanel></Border>
+                        <Border Style="{StaticResource BehaviorRow}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding HardwareRefreshText}" Style="{StaticResource RowLabel}" /><TextBlock Text="{Binding HardwareRefreshTitle}" Style="{StaticResource DimText}" /></DockPanel></Border>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="HardwareTimerPanel" Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TimerResolutionTitle}" Style="{StaticResource PanelTitle}" />
+                        <TextBlock Text="{Binding TimerResolutionStatus}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,8,0,10" ToolTip="{Binding TimerResolutionDescription}" />
+                        <Button Style="{StaticResource SecondaryButton}" helpers:ButtonIcon.Data="{StaticResource IconRefresh}" Content="{Binding TimerResolutionRefreshText}"
+                                Command="{Binding RefreshTimerResolutionCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </StackPanel>
     </ScrollViewer>
