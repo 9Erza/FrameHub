@@ -24,8 +24,13 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _compareCts;
 
     public sealed record AdapterRow(string Name, string Status, string Addresses, string DnsServers, string Source);
-    public sealed record PresetRow(string Id, string DisplayName, string Servers, string? DohTemplate);
-    public sealed record CompareRow(string Resolver, string Hostname, string Outcome, bool Success);
+    /// <summary>A public resolver and whether the next comparison includes it.</summary>
+    public sealed record PresetRow(string Id, string DisplayName, string Servers, string? DohTemplate)
+    {
+        public bool IsSelected { get; set; } = true;
+    }
+
+    public sealed record CompareRow(string Resolver, string Address, string Latency, bool Success, string Verdict);
 
     public string DetailsText => _localization.T("Dns.Details");
     public string Title => _localization.T("Dns.Title");
@@ -124,6 +129,11 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
     {
         LoadPresets();
         OnPropertyChanged(nameof(DetailsText));
+        OnPropertyChanged(nameof(ColumnServerText));
+        OnPropertyChanged(nameof(ColumnAddressText));
+        OnPropertyChanged(nameof(ColumnLatencyText));
+        OnPropertyChanged(nameof(ColumnResultText));
+        OnPropertyChanged(nameof(LatencyNoteText));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(ReadOnlyNotice));
@@ -142,11 +152,12 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
 
     private void LoadPresets()
     {
+        var excluded = Presets.Where(p => !p.IsSelected).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         Presets.Clear();
         foreach (var preset in DnsDiagnosticsService.Presets)
         {
             string servers = string.Join(", ", preset.Ipv4Servers.Concat(preset.Ipv6Servers));
-            Presets.Add(new PresetRow(preset.Id, preset.DisplayName, servers, preset.DohTemplate));
+            Presets.Add(new PresetRow(preset.Id, preset.DisplayName, servers, preset.DohTemplate) { IsSelected = !excluded.Contains(preset.Id) });
         }
     }
 
@@ -181,12 +192,14 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        foreach (var (label, ip) in BuildCompareTargets(
-            DnsDiagnosticsService.Presets,
-            custom,
-            _localization.T("Dns.CustomLabel")))
+        var selected = DnsDiagnosticsService.Presets.Where(preset => Presets.Any(row => row.Id == preset.Id && row.IsSelected));
+        targets.AddRange(BuildCompareTargets(selected, custom, _localization.T("Dns.CustomLabel")));
+        if (targets.Count == 0)
         {
-            targets.Add((label, ip));
+            _statusText = _localization.T("Dns.NoTargets");
+            OnPropertyChanged(nameof(StatusText));
+            DisposeCompareCts();
+            return;
         }
 
         SetComparing(true);
@@ -212,10 +225,7 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
                 result = new DnsDiagnosticsService.ResolverLatencyResult(ip, hostname, false, 0, ex.Message);
             }
 
-            string outcome = result.Success
-                ? string.Format(System.Globalization.CultureInfo.CurrentCulture, _localization.T("Dns.LatencyValue"), result.LatencyMs)
-                : result.Error ?? _localization.T("Dns.ProbeFailed");
-            var row = new CompareRow($"{label} ({ip})", hostname, outcome, result.Success);
+            var row = DescribeProbe(label, ip, result);
             PostToUi(() => Results.Add(row));
         }
 
@@ -225,6 +235,19 @@ public sealed class DnsDiagnosticsPanelViewModel : ViewModelBase, IDisposable
         PostToUi(() => OnPropertyChanged(nameof(StatusText)));
         PostToUi(() => SetComparing(false));
     }
+
+    private CompareRow DescribeProbe(string label, string ip, DnsDiagnosticsService.ResolverLatencyResult result)
+    {
+        if (!result.Success) return new CompareRow(label, ip, "—", false, result.Error ?? _localization.T("Dns.ProbeFailed"));
+        string latency = string.Format(System.Globalization.CultureInfo.CurrentCulture, _localization.T("Dns.LatencyValue"), result.LatencyMs);
+        return new CompareRow(label, ip, latency, true, _localization.T("Dns.ResultOk"));
+    }
+
+    public string ColumnServerText => _localization.T("Dns.ColumnServer");
+    public string ColumnAddressText => _localization.T("Dns.ColumnAddress");
+    public string ColumnLatencyText => _localization.T("Dns.ColumnLatency");
+    public string ColumnResultText => _localization.T("Dns.ColumnResult");
+    public string LatencyNoteText => _localization.T("Dns.LatencyNote");
 
     /// <summary>
     /// Builds the latency-compare target list: first IPv4 + first IPv6 server of

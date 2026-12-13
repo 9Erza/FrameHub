@@ -831,9 +831,10 @@ public sealed class SettingsCompanionIntegrationTests
 
         // 1. Verify PairedDevices ItemsControl section exists
         int listStart = xaml.IndexOf("ItemsSource=\"{Binding PairedDevices}\"", StringComparison.Ordinal);
-        Assert.IsTrue(listStart >= 0, "SettingsView must contain the PairedDevices ItemsControl.");
-        int listEnd = xaml.IndexOf("</ItemsControl>", listStart, StringComparison.Ordinal);
-        Assert.IsTrue(listEnd > listStart, "PairedDevices ItemsControl closing tag must exist.");
+        Assert.IsTrue(listStart >= 0, "SettingsView must contain the PairedDevices list.");
+        int listEnd = xaml.IndexOf("x:Name=\"DnsSectionBorder\"", listStart, StringComparison.Ordinal);
+        Assert.IsTrue(listEnd > listStart, "The device list and permissions card must precede the DNS section.");
+        StringAssert.Contains(xaml.Substring(listStart, listEnd - listStart), "SelectedItem, ElementName=PairedDevicesList");
         string templateXaml = xaml.Substring(listStart, listEnd - listStart);
 
         // 2. Old free-flowing WrapPanel must NOT exist in the template

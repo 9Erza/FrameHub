@@ -64,6 +64,8 @@
     <Geometry x:Key="IconDatabase">M 4,5 C 4,1.5 20,1.5 20,5 C 20,8.5 4,8.5 4,5 Z M 4,5 V 19 C 4,22.5 20,22.5 20,19 V 5 M 4,12 C 4,15.5 20,15.5 20,12</Geometry>
     <Geometry x:Key="IconLanguage">M 4,5 H 12 M 8,3 V 5 M 11,5 C 10,11 7,14 3,16 M 5,9 C 7,12 9,14 12,15 M 12,21 L 17,10 L 22,21 M 14,17 H 20</Geometry>
     <Geometry x:Key="IconWindow">M 3,4 H 21 V 20 H 3 Z M 3,9 H 21</Geometry>
+    <Geometry x:Key="IconKeyboard">M 4,6 H 20 Q 22,6 22,8 V 16 Q 22,18 20,18 H 4 Q 2,18 2,16 V 8 Q 2,6 4,6 Z M 6,10 H 6.5 M 10,10 H 10.5 M 14,10 H 14.5 M 18,10 H 18.5 M 7,14 H 17</Geometry>
+    <Geometry x:Key="IconExternalLink">M 14,4 H 20 V 10 M 20,4 L 11,13 M 18,14 V 19 Q 18,20 17,20 H 5 Q 4,20 4,19 V 7 Q 4,6 5,6 H 10</Geometry>
     <Geometry x:Key="IconSmartphone">M 7,2 H 17 V 22 H 7 Z M 11,18 H 13</Geometry>
     <!-- A 24 x 24 line icon: Content is the geometry, size and colour come from the control. -->
     <Style x:Key="LineIcon" TargetType="ContentControl">

@@ -260,6 +260,32 @@
 
 
 
+    <!-- Plain radio: a ring that fills with an accent dot when chosen. -->
+    <Style TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                            <Ellipse x:Name="Ring" Stroke="{StaticResource BrushBorderStrong}" StrokeThickness="1.5" Fill="Transparent" />
+                            <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource BrushAccentPrimary}" Visibility="Collapsed" />
+                        </Grid>
+                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{StaticResource BrushAccentPrimary}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{StaticResource BrushAccentPrimary}" /><Setter TargetName="Dot" Property="Visibility" Value="Visible" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{StaticResource BrushFocus}" /><Setter TargetName="Ring" Property="StrokeThickness" Value="2.5" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42" /><Setter Property="Cursor" Value="Arrow" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="SegmentRadioButton" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
         <Setter Property="Background" Value="{StaticResource BrushSurfaceInteractive}" />
