@@ -12,28 +12,41 @@ public sealed class ThemeTypographyTests
     [TestMethod]
     public void BundledFonts_ResolveEveryUsedWeight() => RunWithTheme(theme =>
     {
-        (string Key, FontWeight Weight)[] used =
+        (string Key, FontWeight Weight, FontStretch Stretch)[] used =
         [
-            ("FrameHubFontFamily", FontWeights.Normal),
-            ("FrameHubFontFamily", FontWeights.Medium),
-            ("FrameHubFontFamily", FontWeights.SemiBold),
-            ("FrameHubFontFamily", FontWeights.Bold),
-            ("FrameHubDisplayFontFamily", FontWeights.SemiBold),
-            ("FrameHubDisplayFontFamily", FontWeights.Bold)
+            ("FrameHubFontFamily", FontWeights.Normal, FontStretches.Normal),
+            ("FrameHubFontFamily", FontWeights.Medium, FontStretches.Normal),
+            ("FrameHubFontFamily", FontWeights.SemiBold, FontStretches.Normal),
+            ("FrameHubFontFamily", FontWeights.Bold, FontStretches.Normal),
+            ("FrameHubDisplayFontFamily", FontWeights.SemiBold, FontStretches.Condensed),
+            ("FrameHubDisplayFontFamily", FontWeights.Bold, FontStretches.Condensed),
+            ("FrameHubMetricFontFamily", FontWeights.Bold, FontStretches.Condensed)
         ];
 
-        foreach ((string key, FontWeight weight) in used)
+        foreach ((string key, FontWeight weight, FontStretch stretch) in used)
         {
-            var typeface = new Typeface((FontFamily)theme[key]!, FontStyles.Normal, weight, FontStretches.Normal);
+            var typeface = new Typeface((FontFamily)theme[key]!, FontStyles.Normal, weight, stretch);
 
             Assert.IsTrue(typeface.TryGetGlyphTypeface(out GlyphTypeface glyphs), $"{key} {weight} has no face.");
             Assert.IsTrue(glyphs.FontUri.OriginalString.Contains("assets/fonts/", StringComparison.OrdinalIgnoreCase),
                 $"{key} {weight} fell back to {glyphs.FontUri}.");
             Assert.AreEqual(weight, glyphs.Weight, $"{key} {weight} is not a real face of that weight.");
+            Assert.AreEqual(stretch, glyphs.Stretch, $"{key} {weight} is not drawn at its intended width.");
             foreach (char character in "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ0123456789")
             {
                 Assert.IsTrue(glyphs.CharacterToGlyphMap.ContainsKey(character), $"{key} lacks '{character}'.");
             }
+        }
+    });
+
+    [TestMethod]
+    public void DisplayAndMetricStyles_AskForTheCondensedFace() => RunWithTheme(theme =>
+    {
+        foreach (string key in new[] { "PageTitleText", "ChapterTitleText", "MetricText", "SecondaryMetricText" })
+        {
+            var text = new TextBlock { Style = (Style)theme[key]! };
+
+            Assert.AreEqual(FontStretches.Condensed, text.FontStretch, $"{key} would draw with the normal width.");
         }
     });
 

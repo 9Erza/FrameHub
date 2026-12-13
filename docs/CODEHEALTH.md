@@ -31,6 +31,13 @@ job `8852233`, which predates both cleanups; a new project analysis has not been
 | `ShellViewModel.cs` | 8.29 | 9.07 | Done |
 | `LocalizationService.cs` | 9.10 | 9.09 | Leave unless a real issue appears |
 
+## Desktop redesign
+
+The Dashboard stage's staged Steam artwork lookup initially scored 8.72 and introduced a
+Primitive Obsession finding in `SteamLibraryScanner.cs`. Cover and banner lookup now share one
+typed artwork selection and one lookup path. The file review scores 8.99 and the staged safeguard
+reports no degraded files.
+
 ## Below 9.0
 
 Local values of the large files. None is below 7.0. Change one only together with real work in it,

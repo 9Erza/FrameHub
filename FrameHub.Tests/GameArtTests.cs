@@ -36,7 +36,7 @@ public sealed class GameArtTests
         string cover = CacheFile(relative);
         File.WriteAllBytes(cover, [1]);
 
-        Assert.AreEqual(cover, SteamLibraryScanner.FindCoverPath("730", [_steam]));
+        Assert.AreEqual(cover, SteamLibraryScanner.FindArtPath("730", [_steam], SteamLibraryArt.Cover));
     }
 
     [TestMethod]
@@ -45,10 +45,10 @@ public sealed class GameArtTests
         File.WriteAllBytes(CacheFile(@"730\header.jpg"), [1]);
         File.WriteAllBytes(CacheFile(@"730\library_600x900.jpg"), [1]);
 
-        Assert.IsNull(SteamLibraryScanner.FindCoverPath("731", [_steam]));
-        Assert.IsNull(SteamLibraryScanner.FindCoverPath(@"..\librarycache\730", [_steam]));
-        Assert.IsNull(SteamLibraryScanner.FindCoverPath("", [_steam]));
-        Assert.IsNull(SteamLibraryScanner.FindCoverPath(null, [_steam]));
+        Assert.IsNull(SteamLibraryScanner.FindArtPath("731", [_steam], SteamLibraryArt.Cover));
+        Assert.IsNull(SteamLibraryScanner.FindArtPath(@"..\librarycache\730", [_steam], SteamLibraryArt.Cover));
+        Assert.IsNull(SteamLibraryScanner.FindArtPath("", [_steam], SteamLibraryArt.Cover));
+        Assert.IsNull(SteamLibraryScanner.FindArtPath(null, [_steam], SteamLibraryArt.Cover));
     }
 
     [TestMethod]

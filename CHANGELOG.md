@@ -22,7 +22,7 @@
 - Damaged settings, profiles, library or session settings are restored from their backup copy.
 - A capture without display timing no longer reports every frame as not displayed.
 - Esc closes FrameHub's dialogs, and About has a close button.
-
+- Headlines and large figures use the condensed Barlow faces that were already bundled but never drawn.
 ### Changed
 
 - New look, part of the desktop redesign: graphite surfaces with one ember accent, the bundled
@@ -44,6 +44,10 @@
 - The Library's game panel is redesigned: launch, benchmark and optimize on top, the CPU, CS2
   graphics and CS2 config tabs below, and a core map that shows performance cores with their threads
   and efficiency cores separately. Clicking a core's name selects the whole core.
+- The Dashboard is redesigned around the chosen game: its Steam banner, CPU profile and what launching
+  would suspend, a quick switcher, the newest benchmark with its frametime line, CPU load and recent
+  activity. During a session it lists what each rule holds suspended.
+- Frametime charts show a millisecond scale.
 
 ## [1.1.1] - 2026-11-22
 

@@ -24,7 +24,7 @@
 - Uszkodzone ustawienia, profile, biblioteka i ustawienia sesji są odtwarzane z kopii zapasowej.
 - Przechwytywanie bez czasu wyświetlania nie oznacza już wszystkich klatek jako niewyświetlonych.
 - Esc zamyka okna dialogowe FrameHub, a „O programie” ma przycisk zamknięcia.
-
+- Nagłówki i duże liczby używają zwężonych krojów Barlow, które były dołączone, ale nie były rysowane.
 ### Zmieniono
 
 - Nowy wygląd w ramach przebudowy interfejsu: grafitowe powierzchnie z jednym akcentem, dołączona
@@ -42,6 +42,10 @@
 - Panel gry w Bibliotece ma nowy układ: uruchomienie, benchmark i optymalizacja u góry, niżej zakładki
   procesora, grafiki CS2 i konfiguracji CS2 oraz mapa rdzeni, która osobno pokazuje rdzenie wydajne z
   ich wątkami i rdzenie energooszczędne. Kliknięcie nazwy rdzenia zaznacza cały rdzeń.
+- Panel główny ma nowy układ wokół wybranej gry: baner ze Steama, profil CPU i to, co wstrzyma
+  uruchomienie, szybki przełącznik gier, ostatni benchmark z wykresem czasu klatki, obciążenie CPU i
+  ostatnia aktywność. Podczas sesji pokazuje, ile procesów wstrzymuje każda reguła.
+- Wykresy czasu klatki mają skalę w milisekundach.
 
 ## [1.1.1] — 2026-11-22
 

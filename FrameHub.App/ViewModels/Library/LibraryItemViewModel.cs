@@ -67,21 +67,8 @@ public sealed class LibraryItemViewModel : ViewModelBase
     }
     public bool HasLinkedProfile => LinkedProfile is not null;
 
-    /// <summary>The profile this item runs with: by stored id, by library id, then by process identity.</summary>
-    public ProcessProfile? LinkedProfile
-    {
-        get
-        {
-            var profiles = _profilesProvider();
-            var byId = string.IsNullOrWhiteSpace(Item.LinkedProfileId)
-                ? null
-                : profiles.FirstOrDefault(p => p.Id.Equals(Item.LinkedProfileId, StringComparison.OrdinalIgnoreCase));
-
-            return byId
-                ?? profiles.FirstOrDefault(p => p.LibraryItemId?.Equals(Item.Id, StringComparison.OrdinalIgnoreCase) == true)
-                ?? profiles.FirstOrDefault(p => ProfileService.MatchesIdentity(p, Item.ProcessName, Item.ExecutablePath));
-        }
-    }
+    /// <summary>The profile this item runs with.</summary>
+    public ProcessProfile? LinkedProfile => ProfileService.FindLinked(_profilesProvider(), Item);
 
     public string CpuColumnText
     {

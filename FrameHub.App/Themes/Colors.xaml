@@ -89,6 +89,15 @@
     <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
+    <LinearGradientBrush x:Key="BrushDashboardArtScrim" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF17191E" Offset="0.2" />
+        <GradientStop Color="#C017191E" Offset="0.5" />
+        <GradientStop Color="#0017191E" Offset="0.9" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushDashboardFallback" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource ColorSurface}" Offset="0" />
+        <GradientStop Color="#452713" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="BrushPrimaryGradient" Color="{StaticResource ColorAccentPrimary}" />
     <SolidColorBrush x:Key="BrushSelectedGradient" Color="{StaticResource ColorSurfaceSelected}" />
 

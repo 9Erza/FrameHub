@@ -132,10 +132,11 @@ public sealed class SessionStateChangedMarshalingTests
             RaiseActiveSessionFromThreadPool(runtime.SessionOptimizationCoordinator, CreateActiveSessionWithOneSuspended());
             PumpDispatcher();
 
-            Assert.AreEqual(localization.T("Dashboard.SessionState.ValueActive"), vm.SessionStateValue);
-            StringAssert.Contains(vm.SessionStateDetail, "Game One");
-            Assert.IsTrue(vm.Metrics.Any(metric => metric.Value == localization.T("Metric.SessionOptimization.ValueActive")
-                && metric.TargetKey == "Session"));
+            Assert.IsTrue(vm.IsLiveActive);
+            Assert.AreEqual(1, vm.SuspendedRules.Count, "The suspended process must appear under its rule.");
+            Assert.AreEqual(1, vm.SuspendedRules[0].Count);
+            Assert.AreEqual("Game One", vm.SessionBar.GameName, "The dashboard headline names the session game.");
+            Assert.IsTrue(vm.StatusItems.Any(item => item.TargetKey == "Session"));
         });
     }
 

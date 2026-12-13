@@ -135,6 +135,19 @@ namespace FrameHub.Core.Services
             catch { return path.Trim(); }
         }
 
+        /// <summary>The profile a library item runs with: by stored id, by library id, then by process identity.</summary>
+        public static ProcessProfile? FindLinked(IEnumerable<ProcessProfile> profiles, Models.Library.LibraryItem item)
+        {
+            var all = profiles as IReadOnlyCollection<ProcessProfile> ?? profiles.ToList();
+            var byId = string.IsNullOrWhiteSpace(item.LinkedProfileId)
+                ? null
+                : all.FirstOrDefault(p => p.Id.Equals(item.LinkedProfileId, StringComparison.OrdinalIgnoreCase));
+
+            return byId
+                ?? all.FirstOrDefault(p => p.LibraryItemId?.Equals(item.Id, StringComparison.OrdinalIgnoreCase) == true)
+                ?? all.FirstOrDefault(p => MatchesIdentity(p, item.ProcessName, item.ExecutablePath));
+        }
+
         /// <summary>Path-bound profiles never fall back to a same-name executable.</summary>
         public static bool MatchesIdentity(ProcessProfile profile, string? processName, string? executablePath)
         {

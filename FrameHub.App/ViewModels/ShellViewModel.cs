@@ -176,6 +176,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         _dashboardViewModel.BenchmarkNavigationRequested = () => Navigate("Benchmarks");
         _dashboardViewModel.LibraryNavigationRequested = () => Navigate("Library");
         _dashboardViewModel.NavigationRequested = key => Navigate(key);
+        _dashboardViewModel.Hero.BenchmarkRequested = OnLibraryBenchmarkRequested;
+        _dashboardViewModel.Hero.SettingsRequested = OnGameSettingsRequested;
         _dashboardViewModel.IsBenchmarkEngineReady = _benchmarkViewModel.EngineReady;
 
         _currentViewModel = _dashboardViewModel;
@@ -280,6 +282,12 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     {
         _benchmarkViewModel.Preselect(item);
         Navigate("Benchmarks");
+    }
+
+    private void OnGameSettingsRequested(FrameHub.Core.Models.Library.LibraryItem item)
+    {
+        Navigate("Library");
+        _libraryViewModel.SelectedItem = _libraryViewModel.Items.FirstOrDefault(x => x.Id == item.Id);
     }
 
     // Game CPU settings are created in the Library (one place for games); Processes & CPU stays for
@@ -388,13 +396,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Track("Benchmarks", _benchmarkViewModel.Activate, _benchmarkViewModel.Deactivate);
         Track("Hardware", _hardwareViewModel.Activate, _hardwareViewModel.Deactivate);
         if (IsPage(next, "Dashboard")) _dashboardViewModel.ActivateGamingSection();
+        else if (IsPage(previous, "Dashboard")) _dashboardViewModel.DeactivateGamingSection();
     }
 
     private static bool IsPage(string key, string page) => key.Equals(page, StringComparison.OrdinalIgnoreCase);
 
     private static (string Title, string Subtitle) DescribePage(object viewModel, string key) => viewModel switch
     {
-        DashboardViewModel page => (page.Title, page.Subtitle),
+        DashboardViewModel page => (page.Title, string.Empty),
         LibraryViewModel page => (page.Title, page.Subtitle),
         SessionOptimizationViewModel page => (page.Title, page.Subtitle),
         BenchmarkViewModel page => (page.Title, page.Subtitle),

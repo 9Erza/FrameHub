@@ -20,6 +20,9 @@ internal static class GameIconCache
     /// <summary>Wide enough for a 160 DIP grid tile at 150% scaling.</summary>
     internal const int CoverPixelWidth = 240;
 
+    /// <summary>The dashboard banner; one of these is shown at a time.</summary>
+    internal const int HeroPixelWidth = 1200;
+
     private const int LargeIconSize = 256;
     private static readonly object _gate = new();
     private static readonly Dictionary<string, LinkedListNode<Entry>> _entries = new(StringComparer.OrdinalIgnoreCase);
@@ -58,6 +61,23 @@ internal static class GameIconCache
         }
     }
 
+    /// <summary>The wide banner of a Steam game from its local cache, or null.</summary>
+    internal static async Task<ImageSource?> LoadHeroAsync(LibraryItem item)
+    {
+        if (item.Source != LibrarySource.Steam) return null;
+        await _decodeGate.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            return await Task.Run(() => SteamLibraryScanner.FindHeroPath(item.AppId) is { } path
+                ? GetOrAdd(path + "|hero", () => DecodeImage(path, HeroPixelWidth))
+                : null).ConfigureAwait(true);
+        }
+        finally
+        {
+            _decodeGate.Release();
+        }
+    }
+
     internal static ImageSource? LoadArt(LibraryItem item)
     {
         string? cover = item.Source == LibrarySource.Steam ? SteamLibraryScanner.FindCoverPath(item.AppId) : null;
@@ -70,7 +90,7 @@ internal static class GameIconCache
     }
 
     internal static ImageSource? LoadCoverFile(string path) =>
-        File.Exists(path) ? GetOrAdd(path + "|cover", () => DecodeImage(path)) : null;
+        File.Exists(path) ? GetOrAdd(path + "|cover", () => DecodeImage(path, CoverPixelWidth)) : null;
 
     private static ImageSource? GetOrAdd(string key, Func<ImageSource?> load)
     {
@@ -122,7 +142,7 @@ internal static class GameIconCache
     private static long DecodedBytes(ImageSource image) =>
         image is BitmapSource bitmap ? 4L * bitmap.PixelWidth * bitmap.PixelHeight : 0;
 
-    private static ImageSource? DecodeImage(string path)
+    private static ImageSource? DecodeImage(string path, int pixelWidth)
     {
         try
         {
@@ -131,7 +151,7 @@ internal static class GameIconCache
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = CoverPixelWidth;
+            bitmap.DecodePixelWidth = pixelWidth;
             bitmap.StreamSource = stream;
             bitmap.EndInit();
             bitmap.Freeze();

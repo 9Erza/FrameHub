@@ -111,6 +111,10 @@ bounded by decoded bytes; views attach it with `GameArt.Item` and keep no refere
 The core selection is drawn by the `CpuCoreMap` control over `CpuCoreMapViewModel`, which groups the
 `CoreInfo` flags by physical core and owns no selection state.
 
+The Dashboard reads the chosen game from the session bar and the suspend rules from the session
+coordinator. Its latest-benchmark card reads history off the UI thread when the page is opened, streams
+the raw frames of a new capture once and keeps only the reduced line.
+
 ## Hardware monitoring and live telemetry
 
 `HardwareMonitorService` is the only sensor backend. Sensors open only while `HardwareMonitorEnabled`

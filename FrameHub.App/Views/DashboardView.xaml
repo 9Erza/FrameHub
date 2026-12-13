@@ -1,180 +1,396 @@
 <UserControl x:Class="FrameHub.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:helpers="clr-namespace:FrameHub.App.Helpers"
+             xmlns:controls="clr-namespace:FrameHub.App.Controls"
              UseLayoutRounding="True">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-        <StackPanel Margin="0,0,0,24">
-            <!-- Chapter heading: the single H1 of this page. -->
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+    <UserControl.Resources>
+        <!-- Set by the view from its size. -->
+        <sys:Double x:Key="DashboardHeroHeight">320</sys:Double>
+        <sys:Double x:Key="DashboardFallbackHeight">300</sys:Double>
+        <sys:Double x:Key="DashboardHeroTitleSize">52</sys:Double>
+        <Visibility x:Key="DashboardRoomyOnly">Visible</Visibility>
+        <Thickness x:Key="DashboardEmptyBenchmarkMargin">0,24</Thickness>
 
-            <!-- Hero: the chosen game, or how to add one. Starting and restoring live in the session bar. -->
-            <Border x:Name="HeroCard" Style="{StaticResource LedgerHeroCard}" Margin="0,20,0,0">
+        <Style x:Key="DashboardLeadingCardRow" TargetType="RowDefinition">
+            <Setter Property="Height" Value="Auto" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsLiveActive}" Value="True" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="SharedSizeGroup" Value="ActiveDashboardLeadingCards" />
+                    <Setter Property="MinHeight" Value="250" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DashboardCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,14" />
+        </Style>
+        <Style x:Key="CardLink" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Margin" Value="0,0,-6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="FigureText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FrameHubMetricFontFamily}" />
+            <Setter Property="FontStretch" Value="Condensed" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="34" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+        </Style>
+        <Style x:Key="FigureLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="6,0,28,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid MinHeight="{Binding ViewportHeight, ElementName=DashboardScroll}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <!-- The chosen game. Starting and restoring live in the session bar. -->
+            <Border x:Name="HeroCard" CornerRadius="8" helpers:GameArt.CornerRadius="8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="MinHeight" Value="{DynamicResource DashboardHeroHeight}" />
+                        <Setter Property="Background" Value="{StaticResource BrushSurface}" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Background" Value="{DynamicResource BrushDashboardFallback}" />
+                                <Setter Property="MinHeight" Value="{DynamicResource DashboardFallbackHeight}" />
+                            </MultiDataTrigger>
+                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="MinHeight" Value="176" /></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <Grid>
-                    <Grid Visibility="{Binding SessionBar.HasNoGames, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding HeroNoGamesDetail}" Style="{StaticResource BodyText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,24,0" />
-                        <StackPanel Grid.Column="1" MinWidth="200">
-                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding OpenLibraryText}" Command="{Binding NavigateLibraryCommand}" AutomationProperties.Name="{Binding OpenLibraryText}" HorizontalAlignment="Stretch" />
-                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfigureSessionText}" Command="{Binding NavigateSessionCommand}" AutomationProperties.Name="{Binding ConfigureSessionText}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <Border>
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Hero.Art}" Stretch="UniformToFill" AlignmentX="Right" />
+                        </Border.Background>
+                    </Border>
+                    <Border Background="{DynamicResource BrushDashboardArtScrim}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Hero.Art}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+
+                    <Grid Margin="24,20" Visibility="{Binding SessionBar.HasNoGames, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="460">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" />
+                            <TextBlock Text="{Binding HeroNoGamesDetail}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,8,0,16" />
+                            <WrapPanel>
+                                <Button Style="{StaticResource PrimaryButton}" Content="{Binding OpenLibraryText}" Command="{Binding NavigateLibraryCommand}" Margin="0,0,8,8" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfigureSessionText}" Command="{Binding NavigateSessionCommand}" Margin="0,0,0,8" />
+                            </WrapPanel>
                         </StackPanel>
                     </Grid>
-                    <StackPanel Visibility="{Binding SessionBar.HasGames, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock x:Name="HeroGameName" Text="{Binding SessionBar.GameName}" Style="{StaticResource ChapterTitleText}" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding SessionBar.IsSelectedGameRunning, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding RunningText}" Style="{StaticResource StatusText}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Center" />
+
+                    <Border Width="180" Height="236" Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="8"
+                            Background="{StaticResource BrushSurfaceRaised}" helpers:GameArt.CornerRadius="8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
+                                            <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                            <Condition Binding="{Binding IsLiveActive}" Value="False" />
+                                            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <TextBlock Text="{Binding SessionBar.GameInitials}" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image helpers:GameArt.Item="{Binding Hero.Game}" helpers:GameArt.IconInset="36" />
+                        </Grid>
+                    </Border>
+
+                    <DockPanel Margin="24,20" Visibility="{Binding SessionBar.HasGames, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <!-- Quick switcher. -->
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="{DynamicResource DashboardRoomyOnly}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Hero.Art}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <ItemsControl ItemsSource="{Binding Hero.Tiles}" Focusable="False" Visibility="{Binding Hero.HasTiles, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource QuietButton}" Width="52" Height="72" Padding="0" Margin="0,0,8,0" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                                Command="{Binding DataContext.Hero.SelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                            <Border CornerRadius="6" BorderThickness="2" Background="{StaticResource BrushSurfaceRaised}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource BrushAccentPrimary}" /></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid helpers:GameArt.CornerRadius="4">
+                                                    <TextBlock Text="{Binding Initials}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Image helpers:GameArt.Item="{Binding Item}" helpers:GameArt.IconInset="8" />
+                                                </Grid>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource SubtleButton}" Width="52" Height="72" Padding="0" Content="{Binding Hero.MoreText}" Command="{Binding NavigateLibraryCommand}"
+                                    ToolTip="{Binding OpenLibraryText}" AutomationProperties.Name="{Binding OpenLibraryText}"
+                                    Visibility="{Binding Hero.HasMore, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </StackPanel>
-                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
-                    </StackPanel>
+
+                        <StackPanel HorizontalAlignment="Left" MaxWidth="640">
+                            <TextBlock x:Name="HeroGameName" Text="{Binding SessionBar.GameName}"
+                                       LineHeight="Auto" TextTrimming="CharacterEllipsis" ToolTip="{Binding SessionBar.GameName}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ChapterTitleText}">
+                                        <Setter Property="FontSize" Value="{DynamicResource DashboardHeroTitleSize}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="FontSize" Value="36" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding SessionBar.IsSelectedGameRunning, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Ellipse Width="8" Height="8" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Hero.RunningText}" Style="{StaticResource BodyText}" />
+                                    <TextBlock Text=" · " Style="{StaticResource BodyText}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Hero.Detail}" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Visibility="{DynamicResource DashboardRoomyOnly}">
+                                <WrapPanel Margin="0,10,0,0" Visibility="{Binding Hero.HasSuspendText, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding Hero.SuspendText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource CardLink}" Content="{Binding Hero.ChangeText}" Command="{Binding NavigateSessionCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <WrapPanel Margin="0,12,0,12">
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding Hero.ShowGameActions, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Hero.BenchmarkText}" Command="{Binding Hero.BenchmarkCommand}" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Hero.SettingsText}" Command="{Binding Hero.SettingsCommand}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding Hero.NeedsProfile, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Hero.SetProfileText}" Command="{Binding Hero.SettingsCommand}" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Hero.SessionSettingsText}" Command="{Binding NavigateSessionCommand}" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </DockPanel>
                 </Grid>
             </Border>
 
-            <Border Style="{StaticResource LedgerSectionCard}" Margin="0,16,0,0">
-                <StackPanel>
-                    <TextBlock Text="{Binding SystemOverviewTitle}" Style="{StaticResource SectionHeadingText}" />
-                    <!-- System state is separate from benchmark results. -->
-                    <ItemsControl ItemsSource="{Binding Metrics}" Margin="0,8,0,0">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid><UniformGrid.Style><Style TargetType="UniformGrid"><Setter Property="Columns" Value="4" /><Style.Triggers><DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Columns" Value="2" /></DataTrigger></Style.Triggers></Style></UniformGrid.Style></UniformGrid></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource EvidenceRow}" Margin="0,0,16,0">
-                                    <Button Style="{StaticResource QuietButton}" Command="{Binding DataContext.NavigateMetricCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding TargetKey}" AutomationProperties.Name="{Binding Title}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" VerticalAlignment="Stretch" Padding="0">
-                                        <!-- Title, value, detail stacked: side by side the value squeezed the title
-                                             ("Monitor profil…", "Optymalizac…") at 1280 px windows. -->
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{Binding Accent}" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Value}" Style="{StaticResource SecondaryMetricText}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <!-- Work zones: 1.35:1 two-column composition, single column below 1100 DIP client width. -->
-            <Grid x:Name="MainGrid" Margin="0,16,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-
-                <!-- Live process evidence sits directly below the session workspace. -->
-                <StackPanel x:Name="LeftStack" Grid.Column="0" Grid.Row="0">
-                <Border Style="{StaticResource LedgerSectionCard}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding TopProcessesTitle}" Style="{StaticResource SectionHeadingText}" />
-                        <TextBlock Text="{Binding TopProcessesHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,4" />
-                        <TextBlock Text="{Binding TopProcessesEmpty}" Style="{StaticResource CaptionText}" Visibility="{Binding HasTopProcesses, Converter={StaticResource InverseBoolToVisibilityConverter}}" Margin="0,0,0,8" />
-                        <ItemsControl ItemsSource="{Binding TopProcesses}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource EvidenceRow}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                                                <ProgressBar Value="{Binding CpuRatio, Mode=OneWay}" Maximum="1" Height="4" Margin="0,6,0,0" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="12,0,0,0">
-                                                <TextBlock Text="{Binding CpuText}" Style="{StaticResource DataTitleText}" HorizontalAlignment="Right" FontFamily="{StaticResource FrameHubMonoFontFamily}" />
-                                                <TextBlock Text="{Binding MemoryText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" Margin="0,2,0,0" FontFamily="{StaticResource FrameHubMonoFontFamily}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Style="{StaticResource SubtleButton}" Content="{Binding TopProcessesOpenText}" Command="{Binding NavigateMetricCommand}" CommandParameter="Processes" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding HasTopProcesses, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </StackPanel>
-                </Border>
-                </StackPanel>
-
-                <!-- Right zone: latest benchmark / engine state + activity. -->
-                <StackPanel x:Name="RightStack" Grid.Column="2" Grid.Row="0">
-                    <!-- PresentMon unavailable: own honest panel with diagnostics/history links. -->
-                    <Border Style="{StaticResource LedgerSectionCard}" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="{StaticResource BrushError}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding BenchmarkEngineBadgeText}" Style="{StaticResource DataTitleText}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding LatestBenchmarkResult}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                <Button Style="{StaticResource SubtleButton}" Content="{Binding OpenEngineLogText}" Command="{Binding NavigateLogsCommand}" Margin="0,0,8,0" />
-                                <Button Style="{StaticResource SubtleButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <!-- Engine state: the unavailable band above stays the honest down-state panel.
-                         This card always renders so the engine-independent system rows below
-                         balance the right column (QA E F4); the benchmark-specific header rows
-                         only render once the engine is ready. -->
-                    <Border Style="{StaticResource LedgerSectionCard}" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <StackPanel>
-                    <TextBlock Text="{Binding LatestBenchmarkTitle}" Style="{StaticResource SectionHeadingText}"
-                               Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <Grid Margin="0,10,0,0" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{Binding LatestBenchmarkGame}" Style="{StaticResource DataTitleText}" />
-                            <TextBlock Text="{Binding LatestBenchmarkResult}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,7,0">
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding StatusItems}" Focusable="False">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Hero.Art}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding Capture.HasNoCapture}" Value="True" />
+                                    <Condition Binding="{Binding SessionBar.HasGames}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource QuietButton}" FontSize="13" MinHeight="28" Padding="6,0" Margin="0,0,12,0" AutomationProperties.Name="{Binding Text}"
+                                Command="{Binding DataContext.NavigateMetricCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding TargetKey}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
                                     <Ellipse.Style>
                                         <Style TargetType="Ellipse">
-                                            <Setter Property="Fill" Value="{StaticResource BrushSuccess}" />
+                                            <Setter Property="Fill" Value="{StaticResource BrushTextMuted}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsBenchmarkEngineReady}" Value="False">
-                                                    <Setter Property="Fill" Value="{StaticResource BrushError}" />
-                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsOn}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}" /></DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Ellipse.Style>
                                 </Ellipse>
-                                <TextBlock Text="{Binding BenchmarkEngineBadgeText}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource StatusText}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsBenchmarkEngineReady}" Value="False">
-                                                    <Setter Property="Foreground" Value="{StaticResource BrushError}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <TextBlock Text="{Binding Text}" Style="{StaticResource CaptionText}" />
                             </StackPanel>
-                        </StackPanel>
-                        <Button Grid.Column="1" Style="{StaticResource SubtleButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                    </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
+            <Grid x:Name="MainGrid" Grid.Row="2" Margin="0,12,0,0" Grid.IsSharedSizeScope="True">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.9*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource LedgerSectionCard}" Margin="0,16,0,0">
+                <Grid x:Name="LeftStack">
+                    <Grid.RowDefinitions><RowDefinition Style="{StaticResource DashboardLeadingCardRow}" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <Border x:Name="SuspendedCard" Style="{StaticResource DashboardCard}" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
-                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding RecentActivityTitle}" Style="{StaticResource SectionHeadingText}" /><TextBlock Grid.Column="1" Text="{Binding RecentActivityCountText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" /></Grid>
-                            <ItemsControl ItemsSource="{Binding RecentActivity}">
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource CardLink}" Content="{Binding FullListText}" Command="{Binding NavigateSessionCommand}" />
+                                <TextBlock Text="{Binding SuspendedTitle}" Style="{StaticResource SectionTitleText}" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding SuspendedCountColumn}" Style="{StaticResource CaptionText}" />
+                                <TextBlock Text="{Binding SuspendedRuleColumn}" Style="{StaticResource CaptionText}" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding SuspendedRules}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource EvidenceRow}">
-                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="12" /><ColumnDefinition Width="54" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid Grid.Column="0"><Ellipse Width="7" Height="7" Fill="{StaticResource BrushAccentPrimary}" VerticalAlignment="Top" Margin="0,5,0,0" /><Border Width="1" Background="{StaticResource BrushBorderDefault}" Margin="3,15,0,-12" /></Grid><TextBlock Grid.Column="1" Text="{Binding Time}" Style="{StaticResource CaptionText}" Margin="7,1,0,0" FontFamily="{StaticResource FrameHubMonoFontFamily}" /><TextBlock Grid.Column="2" Text="{Binding Message}" Style="{StaticResource BodyText}" TextWrapping="Wrap" /></Grid>
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource BrushBorderSubtle}" Padding="0,7">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource BodyText}" />
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Style="{StaticResource SubtleButton}" Content="{Binding OpenActivityLogText}" Command="{Binding NavigateLogsCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding SuspendedNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
-                </StackPanel>
+
+                    <Border x:Name="BenchmarkCard" Grid.Row="1" Style="{StaticResource DashboardCard}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource CardLink}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" />
+                                <TextBlock Text="{Binding Capture.Title}" Style="{StaticResource SectionTitleText}" />
+                            </DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,0" Visibility="{Binding IsBenchmarkEngineReady, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                <Button Style="{StaticResource CardLink}" Content="{Binding OpenEngineLogText}" Command="{Binding NavigateLogsCommand}" />
+                            </WrapPanel>
+                            <Grid>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="{DynamicResource DashboardEmptyBenchmarkMargin}"
+                                            Visibility="{Binding Capture.HasNoCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource BrushTextSecondary}" Visibility="{DynamicResource DashboardRoomyOnly}" />
+                                    <TextBlock Text="{Binding Capture.EmptyTitle}" Style="{StaticResource PageTitleText}" FontSize="22" LineHeight="Auto" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                    <TextBlock Text="{Binding Capture.EmptyText}" Style="{StaticResource BodyText}" Foreground="{StaticResource BrushTextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,14" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding Capture.HasCapture, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Capture.Average}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.AverageLabel}" Style="{StaticResource FigureLabel}" />
+                                        <TextBlock Text="{Binding Capture.OnePercentLow}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.OnePercentLabel}" Style="{StaticResource FigureLabel}" />
+                                        <TextBlock Text="{Binding Capture.PointOnePercentLow}" Style="{StaticResource FigureText}" />
+                                        <TextBlock Text="{Binding Capture.PointOnePercentLabel}" Style="{StaticResource FigureLabel}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding Capture.Caption}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Visibility="{DynamicResource DashboardRoomyOnly}">
+                                        <StackPanel Visibility="{Binding Capture.HasChart, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <controls:FrametimeChart Points="{Binding Capture.Points}" Height="180" MinHeight="0" Margin="0,8,0,4" AutomationProperties.Name="{Binding Capture.FrameTimeLabel}" />
+                                            <TextBlock Text="{Binding Capture.FrameTimeLabel}" Style="{StaticResource CaptionText}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Idle: CPU load above activity. In a session, or in a short window, activity comes first. -->
+                <Grid x:Name="RightStack" Grid.Column="2">
+                    <Grid.RowDefinitions><RowDefinition Style="{StaticResource DashboardLeadingCardRow}" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+
+                    <Border x:Name="CpuCard">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource DashboardCard}">
+                                <Setter Property="Grid.Row" Value="0" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Grid.Row" Value="1" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Short"><Setter Property="Grid.Row" Value="1" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,4">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource CardLink}" Content="{Binding TopProcessesOpenText}" Command="{Binding NavigateMetricCommand}" CommandParameter="Processes" />
+                                <TextBlock Text="{Binding TopProcessesTitle}" Style="{StaticResource SectionTitleText}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding TopProcessesEmpty}" Style="{StaticResource CaptionText}" Visibility="{Binding HasTopProcesses, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                            <ItemsControl ItemsSource="{Binding TopProcesses}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,5">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="48" /></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource CaptionText}" Margin="8,0,0,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding MemoryText}" Style="{StaticResource CaptionText}" Margin="12,0,0,0" />
+                                            <TextBlock Grid.Column="3" Text="{Binding CpuText}" Style="{StaticResource DataTitleText}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="ActivityCard">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource DashboardCard}">
+                                <Setter Property="Grid.Row" Value="1" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLiveActive}" Value="True"><Setter Property="Grid.Row" Value="0" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Short"><Setter Property="Grid.Row" Value="0" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,4">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource CardLink}" Content="{Binding OpenActivityLogText}" Command="{Binding NavigateLogsCommand}" />
+                                <TextBlock Text="{Binding RecentActivityTitle}" Style="{StaticResource SectionTitleText}" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding RecentActivity}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,4">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="48" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Time}" Style="{StaticResource CaptionText}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Message}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Grid>
-        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

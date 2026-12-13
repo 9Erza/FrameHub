@@ -44,6 +44,8 @@
     <SolidColorBrush x:Key="BrushSidebar" Color="{StaticResource ColorSidebar}" />
     <SolidColorBrush x:Key="BrushTitlebar" Color="{StaticResource ColorTitlebar}" />
     <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
+    <SolidColorBrush x:Key="BrushDashboardArtScrim" Color="{StaticResource ColorSurface}" />
+    <SolidColorBrush x:Key="BrushDashboardFallback" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushSurfaceRaised" Color="{StaticResource ColorSurfaceRaised}" />
     <SolidColorBrush x:Key="BrushSurfaceInteractive" Color="{StaticResource ColorSurfaceInteractive}" />
     <SolidColorBrush x:Key="BrushSurfaceHover" Color="{StaticResource ColorSurfaceHover}" />

@@ -110,7 +110,6 @@ public sealed class EmberOverhaulBTests
 
         Assert.AreEqual(3, vm.RecentActivity.Count);
         StringAssert.Contains(vm.RecentActivity[0].Message, "Synthetic activity 4");
-        StringAssert.Contains(vm.RecentActivityCountText, vm.Activity.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
     }
 
     [TestMethod]
@@ -377,10 +376,10 @@ public sealed class EmberOverhaulBTests
     {
         string[] keys =
         [
-            "Dashboard.Benchmark.EngineDown", "Dashboard.Hero.ScanLibrary", "Dashboard.Hero.HowItWorks",
-            "Dashboard.Hero.NoGamesDetail", "Dashboard.TopProcesses.Title", "Dashboard.TopProcesses.Hint",
+            "Dashboard.Benchmark.EngineDown", "Dashboard.Hero.GameSettings", "Dashboard.Hero.Suspends",
+            "Dashboard.Hero.NoGamesDetail", "Dashboard.TopProcesses.Title", "Dashboard.Suspended.Title",
             "Dashboard.TopProcesses.Empty", "Dashboard.TopProcesses.Open", "Dashboard.TopProcesses.RowDetail",
-            "Dashboard.OpenLogs", "Dashboard.OpenEngineLog", "Dashboard.OpenActivityLog", "Dashboard.RecentActivity.Count", "Dashboard.Monitor.IdleBadge",
+            "Dashboard.OpenLogs", "Dashboard.OpenEngineLog", "Dashboard.OpenActivityLog", "Dashboard.Status.MonitorOn", "Dashboard.Status.AutomationOn",
             "Shell.Footer.PresentMon", "Shell.Footer.License", "Shell.ToggleNav",
             "Shell.About", "Shell.About.Title", "Shell.About.Message",
             "Library.ScanMenu", "Library.AddManually", "Library.SearchPlaceholder", "Library.FilterLabel",

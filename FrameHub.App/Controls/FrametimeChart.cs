@@ -42,25 +42,16 @@ public sealed class FrametimeChart : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
-        WpfBrush background = Resource("BrushSurface", new SolidColorBrush(WpfColor.FromRgb(19, 22, 27)));
-        WpfBrush border = Resource("BrushBorderSubtle", new SolidColorBrush(WpfColor.FromRgb(36, 42, 50)));
-        WpfBrush muted = Resource("BrushTextMuted", WpfBrushes.Gray);
-        WpfBrush line = Resource("BrushAccentPrimary", WpfBrushes.DeepSkyBlue);
-        drawingContext.DrawRoundedRectangle(background, new WpfPen(border, 1), new Rect(0.5, 0.5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)), 8, 8);
+        // Transparent, so the whole chart reacts to the pointer and sits on its card.
+        drawingContext.DrawRectangle(WpfBrushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
         if (Points.Count == 0 || ActualWidth < 80 || ActualHeight < 80) return;
 
-        Rect plot = new(52, 14, Math.Max(1, ActualWidth - 68), Math.Max(1, ActualHeight - 44));
+        WpfBrush line = Resource("BrushAccentPrimary", WpfBrushes.DeepSkyBlue);
+        Rect plot = PlotArea();
         double maxX = Points[^1].ElapsedSeconds;
-        double maxY = Math.Max(20, Points.Max(point => point.FrameTimeMs) * 1.05);
-        foreach ((double value, string _) in new[] { (4.17, "240"), (8.33, "120"), (16.67, "60") })
-        {
-            if (value > maxY) continue;
-            double y = plot.Bottom - value / maxY * plot.Height;
-            var gridBrush = border.Clone();
-            gridBrush.Opacity = 0.72;
-            drawingContext.DrawLine(new WpfPen(gridBrush, 1) { DashStyle = DashStyles.Dash }, new WpfPoint(plot.Left, y), new WpfPoint(plot.Right, y));
-            DrawText(drawingContext, $"{value:0.00}", muted, new WpfPoint(8, y - 7));
-        }
+        double step = GridStep(Points.Max(point => point.FrameTimeMs));
+        double maxY = step * GridSteps;
+        DrawGrid(drawingContext, plot, step);
 
         IReadOnlyList<BenchmarkChartPoint> rendered = BenchmarkChartData.DownsampleMinMax(Points, Math.Max(1, (int)plot.Width));
         var geometry = new StreamGeometry();
@@ -79,17 +70,37 @@ public sealed class FrametimeChart : FrameworkElement
         if (_hoverPoint is BenchmarkChartPoint hoverPoint)
         {
             WpfPoint marker = Map(hoverPoint, plot, maxX, maxY);
-            drawingContext.DrawEllipse(background, new WpfPen(line, 2), marker, 4.5, 4.5);
+            drawingContext.DrawEllipse(Resource("BrushSurface", WpfBrushes.Black), new WpfPen(line, 2), marker, 4.5, 4.5);
         }
         drawingContext.Pop();
-        DrawText(drawingContext, "0 s", muted, new WpfPoint(plot.Left, plot.Bottom + 5));
-        DrawText(drawingContext, $"{maxX:0.0} s", muted, new WpfPoint(plot.Right - 34, plot.Bottom + 5));
+    }
+
+    private const int GridSteps = 3;
+    private const double LabelWidth = 44;
+
+    /// <summary>Three equal steps of 8 ms or a multiple of it, enough for the slowest frame.</summary>
+    internal static double GridStep(double slowestMs) => 8 * Math.Max(1, Math.Ceiling(slowestMs / (8 * GridSteps)));
+
+    private Rect PlotArea() => new(LabelWidth, 8, Math.Max(1, ActualWidth - LabelWidth - 4), Math.Max(1, ActualHeight - 16));
+
+    private void DrawGrid(DrawingContext context, Rect plot, double step)
+    {
+        var pen = new WpfPen(Resource("BrushBorderSubtle", new SolidColorBrush(WpfColor.FromRgb(42, 46, 55))), 1);
+        WpfBrush text = Resource("BrushTextMuted", WpfBrushes.Gray);
+        for (int index = 0; index <= GridSteps; index++)
+        {
+            double y = plot.Bottom - (double)index / GridSteps * plot.Height;
+            context.DrawLine(pen, new WpfPoint(plot.Left, y), new WpfPoint(plot.Right, y));
+            string label = (index * step).ToString("0", System.Globalization.CultureInfo.CurrentCulture);
+            DrawText(context, index == GridSteps ? label + " ms" : label, text, new WpfPoint(0, y - 7));
+        }
     }
 
     private void OnMouseMove(object sender, WpfMouseEventArgs e)
     {
         if (Points.Count == 0 || ActualWidth < 80) return;
-        double x = Math.Clamp((e.GetPosition(this).X - 52) / Math.Max(1, ActualWidth - 68), 0, 1) * Points[^1].ElapsedSeconds;
+        Rect plot = PlotArea();
+        double x = Math.Clamp((e.GetPosition(this).X - plot.Left) / plot.Width, 0, 1) * Points[^1].ElapsedSeconds;
         BenchmarkChartPoint nearest = Points.MinBy(point => Math.Abs(point.ElapsedSeconds - x));
         _hoverPoint = nearest;
         ToolTip = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.000} s  ·  {1:0.00} ms", nearest.ElapsedSeconds, nearest.FrameTimeMs);
