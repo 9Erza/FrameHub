@@ -1,6 +1,5 @@
 using FrameHub.App.Helpers;
 using FrameHub.App.Services;
-using FrameHub.Core.Models.Library;
 using FrameHub.Core.Models.SessionOptimization;
 using FrameHub.Core.Services.SessionOptimization;
 using FrameHub.Core.Services.Library;
@@ -21,24 +20,18 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     private readonly SessionOptimizationSettingsService _sessionSettingsService = new();
     private readonly LibraryService _libraryService = new();
     private readonly BenchmarkStorageService _benchmarkStorage = new();
-    private bool _isGamingBusy;
-    private bool _isRestoreBusy;
-    private LibraryItem? _selectedGamingGame;
-    private bool _isSelectedGamingGameRunning;
-    private string _gamingStatusMessage = string.Empty;
     private ActiveSessionState? _gamingSession;
     private readonly Dispatcher _uiDispatcher;
     private bool _disposed;
+    private readonly bool _ownsSessionBar;
     public Action? BenchmarkNavigationRequested { get; set; }
     public Action? LibraryNavigationRequested { get; set; }
     public Action<string>? NavigationRequested { get; set; }
     public ICommand OpenBenchmarksCommand { get; }
-    public ICommand StartGamingModeCommand { get; }
     public ICommand NavigateLibraryCommand { get; }
     public ICommand NavigateSessionCommand { get; }
     public ICommand NavigateMetricCommand { get; }
     public ICommand NavigateLogsCommand { get; }
-    public ICommand RestoreGamingModeCommand { get; }
 
     public string Title => _localization.T("Dashboard.Title");
     public string Subtitle => _localization.T("Dashboard.Subtitle");
@@ -120,80 +113,16 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         public required double CpuRatio { get; init; }
     }
 
-    public IReadOnlyList<LibraryItem> GamingGames { get; private set; } = Array.Empty<LibraryItem>();
-    public bool HasGamingGames => GamingGames.Count > 0;
-    public bool HasNoGamingGames => !HasGamingGames;
-    public bool ShowGamingSelector => !IsGamingModeActive && HasGamingGames;
+    /// <summary>The chosen game and its state come from the session bar; the dashboard only shows them.</summary>
+    public SessionBarViewModel SessionBar { get; }
+    public string RunningText => _localization.T("Dashboard.Gaming.Running");
 
-    public LibraryItem? SelectedGamingGame
-    {
-        get => _selectedGamingGame;
-        set
-        {
-            if (SetProperty(ref _selectedGamingGame, value))
-            {
-                _ = RefreshSelectedGameRunningStateAsync();
-            }
-        }
-    }
-
-    public bool IsSelectedGamingGameRunning
-    {
-        get => _isSelectedGamingGameRunning;
-        private set => SetProperty(ref _isSelectedGamingGameRunning, value);
-    }
-
-    public bool IsGamingBusy
-    {
-        get => _isGamingBusy;
-        private set => SetProperty(ref _isGamingBusy, value);
-    }
-
-    public bool IsRestoreBusy
-    {
-        get => _isRestoreBusy;
-        private set => SetProperty(ref _isRestoreBusy, value);
-    }
-
-    public string GamingStatusMessage
-    {
-        get => _gamingStatusMessage;
-        private set => SetProperty(ref _gamingStatusMessage, value);
-    }
-
-    public bool IsGamingModeActive => _gamingSession?.IsActive == true;
-
-    public string GamingModeDetail
-    {
-        get
-        {
-            if (_gamingSession?.IsActive != true)
-            {
-                return string.Empty;
-            }
-
-            string gameName = string.IsNullOrWhiteSpace(_gamingSession.GameName)
-                ? _localization.T("Dashboard.UnknownGame")
-                : _gamingSession.GameName;
-            return string.Format(
-                _localization.T("Dashboard.Gaming.ActiveDetail"),
-                gameName,
-                _gamingSession.SuspendedProcesses.Count);
-        }
-    }
-
-    public string GamingTitle => _localization.T("Dashboard.Gaming.Title");
-    public string GamingDescription => _localization.T("Dashboard.Gaming.Description");
-    public string GamingGameSelectorLabel => _localization.T("Dashboard.Gaming.SelectGame");
-    public string StartGamingModeText => _localization.T("Dashboard.Gaming.Start");
-    public string GamingRunningText => _localization.T("Dashboard.Gaming.Running");
-    public string GamingActiveText => _localization.T("Dashboard.Gaming.Active");
-    public string GamingRestoreText => _localization.T("Dashboard.Gaming.Restore");
-
-    public DashboardViewModel(LocalizationService localization, AppRuntimeService runtime)
+    public DashboardViewModel(LocalizationService localization, AppRuntimeService runtime, SessionBarViewModel? sessionBar = null)
     {
         _localization = localization;
         _runtime = runtime;
+        _ownsSessionBar = sessionBar is null;
+        SessionBar = sessionBar ?? new SessionBarViewModel(localization, runtime);
         _uiDispatcher = Dispatcher.CurrentDispatcher;
         OpenBenchmarksCommand = new RelayCommand(_ => BenchmarkNavigationRequested?.Invoke());
         NavigateLibraryCommand = new RelayCommand(_ =>
@@ -204,12 +133,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         NavigateLogsCommand = new RelayCommand(key => NavigationRequested?.Invoke("Logs"));
         NavigateSessionCommand = new RelayCommand(_ => NavigationRequested?.Invoke("Session"));
         NavigateMetricCommand = new RelayCommand(key => NavigationRequested?.Invoke(key?.ToString() ?? "Dashboard"));
-        StartGamingModeCommand = new RelayCommand(
-            async _ => await StartGamingModeAsync(),
-            _ => !_isGamingBusy && !_isRestoreBusy && SelectedGamingGame != null && !IsGamingModeActive);
-        RestoreGamingModeCommand = new RelayCommand(
-            async _ => await RestoreGamingModeAsync(),
-            _ => !_isRestoreBusy && !_isGamingBusy && IsGamingModeActive);
         _runtime.WatcherStateChanged += OnRuntimePresentationChanged;
         _runtime.RuntimeStateChanged += OnRuntimePresentationChanged;
         _runtime.ProfilesChanged += OnRuntimePresentationChanged;
@@ -218,13 +141,12 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         _runtime.SessionOptimizationCoordinator.SessionStateChanged += OnCoordinatorSessionStateChanged;
         _gamingSession = _runtime.SessionOptimizationCoordinator.ActiveSession;
         RefreshTexts();
-        _ = RefreshGamingStateAsync();
     }
 
     public void ActivateGamingSection()
     {
         RefreshSessionPresentation();
-        _ = RefreshGamingStateAsync();
+        _ = SessionBar.RefreshAsync();
         _ = RefreshTopProcessesAsync();
     }
 
@@ -236,9 +158,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
             if (_disposed) return;
             _gamingSession = session;
             RefreshSessionPresentation();
-            OnPropertyChanged(nameof(IsGamingModeActive));
-            OnPropertyChanged(nameof(ShowGamingSelector));
-            OnPropertyChanged(nameof(GamingModeDetail));
             OnPropertyChanged(nameof(IsLiveActive));
             OnPropertyChanged(nameof(ActivityLiveBadgeText));
         });
@@ -251,41 +170,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     /// Kestrel threads), while the bound WPF controls require UI-thread updates.
     /// </summary>
     private void DispatchIfRequired(Action action) => UiThreadDispatch.Post(action, _uiDispatcher);
-
-    public async Task RefreshGamingStateAsync()
-    {
-        try
-        {
-            string? selectedId = _selectedGamingGame?.Id;
-            var games = _runtime.SessionOptimizationCoordinator.LoadLibraryGames();
-            GamingGames = games;
-            OnPropertyChanged(nameof(GamingGames));
-            OnPropertyChanged(nameof(HasGamingGames));
-            OnPropertyChanged(nameof(HasNoGamingGames));
-
-            var newSelection = games.FirstOrDefault(game => game.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase))
-                ?? games.FirstOrDefault();
-            if (!ReferenceEquals(_selectedGamingGame, newSelection))
-            {
-                SelectedGamingGame = newSelection;
-            }
-            else
-            {
-                await RefreshSelectedGameRunningStateAsync().ConfigureAwait(false);
-            }
-
-            _gamingSession = _runtime.SessionOptimizationCoordinator.ActiveSession;
-            OnPropertyChanged(nameof(IsGamingModeActive));
-            OnPropertyChanged(nameof(ShowGamingSelector));
-            OnPropertyChanged(nameof(GamingModeDetail));
-            OnPropertyChanged(nameof(IsLiveActive));
-            OnPropertyChanged(nameof(ActivityLiveBadgeText));
-        }
-        catch
-        {
-            // Library load or observation unavailable; keep the last presented state.
-        }
-    }
 
     /// <summary>
     /// One bounded observation snapshot for the Top-CPU preview. Display only — never a mutation input.
@@ -346,138 +230,6 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     {
         double megabytes = bytes / 1048576.0;
         return string.Format(_localization.UiCulture, "{0:N0} MB", megabytes);
-    }
-
-    private async Task RefreshSelectedGameRunningStateAsync()
-    {
-        try
-        {
-            var game = _selectedGamingGame;
-            if (game == null)
-            {
-                IsSelectedGamingGameRunning = false;
-                return;
-            }
-
-            // One batch observation request for display only; never a mutation input.
-            var runningIds = await _runtime.ProcessScanner.FindRunningLibraryItemIdsAsync(new[] { game }).ConfigureAwait(false);
-            if (ReferenceEquals(_selectedGamingGame, game))
-            {
-                IsSelectedGamingGameRunning = runningIds.Contains(game.Id);
-            }
-        }
-        catch
-        {
-            IsSelectedGamingGameRunning = false;
-        }
-    }
-
-    private async Task StartGamingModeAsync()
-    {
-        if (_isGamingBusy || _isRestoreBusy)
-        {
-            return;
-        }
-
-        var game = _selectedGamingGame;
-        if (game == null || IsGamingModeActive)
-        {
-            return;
-        }
-
-        IsGamingBusy = true;
-        GamingStatusMessage = string.Empty;
-        try
-        {
-            GamingQuickActionResult result = await _runtime.GamingQuickActions.StartGamingModeAsync(game).ConfigureAwait(true);
-            GamingStatusMessage = BuildGamingStatusMessage(result, game);
-        }
-        catch
-        {
-            GamingStatusMessage = _localization.T("Dashboard.Gaming.Error.Generic");
-        }
-        finally
-        {
-            IsGamingBusy = false;
-        }
-
-        await RefreshGamingStateAsync().ConfigureAwait(true);
-    }
-
-    private async Task RestoreGamingModeAsync()
-    {
-        if (_isRestoreBusy || _isGamingBusy)
-        {
-            return;
-        }
-
-        IsRestoreBusy = true;
-        try
-        {
-            var result = await _runtime.GamingQuickActions.StopGamingModeAsync().ConfigureAwait(true);
-            GamingStatusMessage = result.Success
-                ? string.Format(_localization.T("Dashboard.Gaming.Result.Restored"), result.ResumedCount)
-                : MapRestoreError(result.ErrorCode);
-        }
-        catch
-        {
-            GamingStatusMessage = _localization.T("Dashboard.Gaming.Error.RestoreFailed");
-        }
-        finally
-        {
-            IsRestoreBusy = false;
-        }
-    }
-
-    private string MapRestoreError(string errorCode)
-    {
-        return errorCode switch
-        {
-            "not_active" => _localization.T("Dashboard.Gaming.Error.RestoreNotActive"),
-            "benchmark_active" => _localization.T("Dashboard.Gaming.Error.BenchmarkActive"),
-            "operation_in_progress" => _localization.T("Dashboard.Gaming.Error.Busy"),
-            _ => _localization.T("Dashboard.Gaming.Error.RestoreFailed")
-        };
-    }
-
-    private static readonly Dictionary<string, string> GamingErrorTextKeys = new(StringComparer.Ordinal)
-    {
-        ["no_candidates"] = "Dashboard.Gaming.Result.NoCandidates",
-        ["not_launchable"] = "Dashboard.Gaming.Error.NotLaunchable",
-        ["executable_missing"] = "Library.ExecutableMissing",
-        ["launch_failed"] = "Library.LaunchFailed",
-        ["benchmark_active"] = "Dashboard.Gaming.Error.BenchmarkActive",
-        ["launch_in_progress"] = "Dashboard.Gaming.Error.LaunchInProgress",
-        ["operation_in_progress"] = "Dashboard.Gaming.Error.Busy",
-        ["already_active"] = "Dashboard.Gaming.Error.AlreadyActive",
-        ["state_persist_failed"] = "Dashboard.Gaming.Error.SessionFailed",
-        ["apply_failed"] = "Dashboard.Gaming.Error.SessionFailed",
-        ["coordinator_stopping"] = "Dashboard.Gaming.Error.SessionFailed",
-        ["no_game"] = "Dashboard.Gaming.Error.SessionFailed",
-    };
-
-    private string BuildGamingStatusMessage(GamingQuickActionResult result, LibraryItem game)
-    {
-        string gameName = string.IsNullOrWhiteSpace(game.DisplayName)
-            ? _localization.T("Dashboard.UnknownGame")
-            : game.DisplayName;
-
-        if (result.Success)
-        {
-            return result.Launched
-                ? string.Format(_localization.T("Dashboard.Gaming.Result.Launched"), gameName, result.SuspendedCount)
-                : string.Format(_localization.T("Dashboard.Gaming.Result.OptimizeOnly"), gameName, result.SuspendedCount);
-        }
-
-        string launchPart = result.Stage == "SessionStart" && result.Launched
-            ? string.Format(_localization.T("Dashboard.Gaming.Result.LaunchedOnly"), gameName) + " "
-            : string.Empty;
-
-        string sessionPart = _localization.T(result.ErrorCode is { } code && GamingErrorTextKeys.TryGetValue(code, out string? key)
-            ? key
-            : "Dashboard.Gaming.Error.Generic");
-
-        return launchPart + sessionPart;
     }
 
     public void RefreshTexts()
@@ -637,15 +389,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         nameof(RecentActivityCountText),
         nameof(IsLiveActive),
         nameof(ActivityLiveBadgeText),
-        nameof(GamingTitle),
-        nameof(GamingDescription),
-        nameof(GamingGameSelectorLabel),
-        nameof(StartGamingModeText),
-        nameof(GamingRunningText),
-        nameof(GamingActiveText),
-        nameof(GamingRestoreText),
-        nameof(GamingModeDetail),
-        nameof(ShowGamingSelector),
+        nameof(RunningText),
     };
 
     private sealed record DashboardSnapshot(
@@ -668,6 +412,7 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
         _runtime.ProfilesChanged -= OnRuntimePresentationChanged;
         _runtime.Activity.CollectionChanged -= OnActivityCollectionChanged;
         _runtime.SessionOptimizationCoordinator.SessionStateChanged -= OnCoordinatorSessionStateChanged;
+        if (_ownsSessionBar) SessionBar.Dispose();
     }
 
     private void OnRuntimePresentationChanged(object? sender, EventArgs e)

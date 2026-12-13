@@ -218,69 +218,6 @@ public sealed class GamingQuickActionServiceTests
     }
 
     [TestMethod]
-    public void DashboardViewModel_SelectedGamingGame_IsWritableAndNotifiesChange()
-    {
-        string settingsPath = Path.Combine(_tempDirectory, "dashboard_test_settings.json");
-        var settingsService = new SettingsService(settingsPath);
-        var localization = new LocalizationService(settingsService);
-        using var runtime = new AppRuntimeService(settingsService);
-        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
-
-        var game1 = CreateGame(_fakeGameExe);
-        var game2 = new LibraryItem { Id = "game-2", DisplayName = "Game Two", ProcessName = "game2", Type = LibraryItemType.Game, IsEnabled = true };
-
-        bool propertyChangedRaised = false;
-        dashboard.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(dashboard.SelectedGamingGame))
-            {
-                propertyChangedRaised = true;
-            }
-        };
-
-        dashboard.SelectedGamingGame = game1;
-        Assert.AreEqual(game1, dashboard.SelectedGamingGame);
-        Assert.IsTrue(propertyChangedRaised);
-
-        propertyChangedRaised = false;
-        dashboard.SelectedGamingGame = game2;
-        Assert.AreEqual(game2, dashboard.SelectedGamingGame);
-        Assert.IsTrue(propertyChangedRaised);
-    }
-
-    [TestMethod]
-    public void DashboardViewModel_ShowGamingSelector_ReflectsSessionAndGamesState()
-    {
-        string settingsPath = Path.Combine(_tempDirectory, "dashboard_selector_settings.json");
-        var settingsService = new SettingsService(settingsPath);
-        var localization = new LocalizationService(settingsService);
-        using var runtime = new AppRuntimeService(settingsService);
-        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
-
-        Assert.AreEqual(dashboard.GamingGames.Count > 0, dashboard.HasGamingGames);
-        Assert.AreEqual(dashboard.GamingGames.Count == 0, dashboard.HasNoGamingGames);
-        Assert.AreEqual(!dashboard.IsGamingModeActive && dashboard.HasGamingGames, dashboard.ShowGamingSelector);
-    }
-
-    [TestMethod]
-    public void DashboardViewModel_GamingGameSelectorLabel_IsLocalized()
-    {
-        string settingsPath = Path.Combine(_tempDirectory, "dashboard_selector_label_settings.json");
-        var settingsService = new SettingsService(settingsPath);
-        var localization = new LocalizationService(settingsService);
-        using var runtime = new AppRuntimeService(settingsService);
-        using var dashboard = new FrameHub.App.ViewModels.DashboardViewModel(localization, runtime);
-
-        localization.SetLanguage("en");
-        dashboard.RefreshTexts();
-        Assert.AreEqual("Select a game", dashboard.GamingGameSelectorLabel);
-
-        localization.SetLanguage("pl");
-        dashboard.RefreshTexts();
-        Assert.AreEqual("Wybierz grę", dashboard.GamingGameSelectorLabel);
-    }
-
-    [TestMethod]
     public void DashboardViewModel_Constructor_SubscribesToRuntimeAndCoordinatorEvents()
     {
         string settingsPath = Path.Combine(_tempDirectory, "dashboard_subscribe_settings.json");

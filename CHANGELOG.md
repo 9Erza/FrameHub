@@ -28,6 +28,9 @@
   Barlow typeface and consistent controls. No text is smaller than 12 px.
 - Navigation is one flat list with Settings at the bottom. The project links moved to the About
   window.
+- A session bar under every page shows the chosen game and the session state and has the one action:
+  launch and optimize, or restore. It replaces the Dashboard quick start and the status lines in the
+  navigation.
 - Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.

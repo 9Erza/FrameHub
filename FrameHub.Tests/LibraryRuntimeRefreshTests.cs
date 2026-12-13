@@ -193,7 +193,7 @@ public sealed class LibraryRuntimeRefreshTests
     }
 
     [TestMethod]
-    public void DashboardView_GamingGamesComboBox_HasExplicitDisplayNameItemTemplate()
+    public void SessionBarView_GameSelector_HasExplicitDisplayNameItemTemplate()
     {
         string? repoRoot = FindRepoRoot();
         if (repoRoot == null)
@@ -201,18 +201,18 @@ public sealed class LibraryRuntimeRefreshTests
             Assert.Inconclusive("Repository source root was not discoverable from the test assembly location.");
         }
 
-        string xaml = File.ReadAllText(Path.Combine(repoRoot!, "FrameHub.App", "Views", "DashboardView.xaml"));
-        int comboStart = xaml.IndexOf("ItemsSource=\"{Binding GamingGames}\"", StringComparison.Ordinal);
-        Assert.IsTrue(comboStart >= 0, "DashboardView must contain the GamingGames ComboBox.");
+        string xaml = File.ReadAllText(Path.Combine(repoRoot!, "FrameHub.App", "Views", "SessionBarView.xaml"));
+        int comboStart = xaml.IndexOf("x:Name=\"GameSelector\"", StringComparison.Ordinal);
+        Assert.IsTrue(comboStart >= 0, "The session bar must contain the game selector.");
 
         int comboEnd = xaml.IndexOf("</ComboBox>", comboStart, StringComparison.Ordinal);
-        Assert.IsTrue(comboEnd > comboStart, "GamingGames ComboBox closing tag must exist.");
+        Assert.IsTrue(comboEnd > comboStart, "Game selector closing tag must exist.");
         string comboXaml = xaml.Substring(comboStart, comboEnd - comboStart);
 
         StringAssert.Contains(comboXaml, "Text=\"{Binding DisplayName}\"",
-            "Dashboard ComboBox must explicitly bind DisplayName in its ItemTemplate and not rely on domain model ToString().");
-        StringAssert.Contains(comboXaml, "AutomationProperties.Name=\"{Binding GamingGameSelectorLabel}\"",
-            "Dashboard game selector must expose its localized accessible name.");
+            "The game selector must explicitly bind DisplayName in its ItemTemplate and not rely on domain model ToString().");
+        StringAssert.Contains(comboXaml, "AutomationProperties.Name=\"{Binding SelectorName}\"",
+            "The game selector must expose its localized accessible name.");
 
         // Verify LibraryItem has no custom presentation ToString override
         var item = new LibraryItem();

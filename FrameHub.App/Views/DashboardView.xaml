@@ -8,87 +8,24 @@
             <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" Margin="0,4,0,0" />
             <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
 
-            <!-- Hero: session state left, one dominant local action right. -->
+            <!-- Hero: the chosen game, or how to add one. Starting and restoring live in the session bar. -->
             <Border x:Name="HeroCard" Style="{StaticResource LedgerHeroCard}" Margin="0,20,0,0">
-                <Grid x:Name="HeroGrid">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <StackPanel x:Name="HeroStatusPanel" Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" Margin="0,0,24,0">
-                        <!-- UI 3.0: game context groups by spacing (16 + 14 rhythm kept), no hairline frame. -->
-                        <StackPanel x:Name="HeroGameContext" Margin="0,0,0,8">
-                            <TextBlock Text="{Binding GamingTitle}" Style="{StaticResource SectionHeadingText}" />
-                            <TextBlock x:Name="HeroGameDescription" Text="{Binding GamingDescription}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding HeroNoGamesDetail}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,10,0,0"
-                                       Visibility="{Binding HasNoGamingGames, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <StackPanel Margin="0,14,0,0" Visibility="{Binding ShowGamingSelector, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding GamingGames}" SelectedItem="{Binding SelectedGamingGame, Mode=TwoWay}" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.Name="{Binding GamingGameSelectorLabel}">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding DisplayName}" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <Button Grid.Column="1" Style="{StaticResource SubtleButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                </Grid>
-                            </StackPanel>
-
-                            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsGamingModeActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding GamingActiveText}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding GamingModeDetail}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            </StackPanel>
-                            </StackPanel>
-                        <!-- Live session only: while idle, the monitor and session states are shown once in
-                             "System state" below and in the sidebar; repeating them here contradicted it. -->
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource BrushTextMuted}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource BrushLive}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock Text="{Binding ActivityLiveBadgeText}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource StatusText}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsLiveActive}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource BrushSuccess}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                <Grid>
+                    <Grid Visibility="{Binding SessionBar.HasNoGames, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding HeroNoGamesDetail}" Style="{StaticResource BodyText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,24,0" />
+                        <StackPanel Grid.Column="1" MinWidth="200">
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding OpenLibraryText}" Command="{Binding NavigateLibraryCommand}" AutomationProperties.Name="{Binding OpenLibraryText}" HorizontalAlignment="Stretch" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfigureSessionText}" Command="{Binding NavigateSessionCommand}" AutomationProperties.Name="{Binding ConfigureSessionText}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                         </StackPanel>
-
-                        <TextBlock Text="{Binding SessionStateValue}" Style="{StaticResource DataTitleText}" Margin="0,2,0,0" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <TextBlock Text="{Binding SessionStateDetail}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding IsSelectedGamingGameRunning, Converter={StaticResource BoolToVisibilityConverter}}">
+                    </Grid>
+                    <StackPanel Visibility="{Binding SessionBar.HasGames, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock x:Name="HeroGameName" Text="{Binding SessionBar.GameName}" Style="{StaticResource ChapterTitleText}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding SessionBar.IsSelectedGameRunning, Converter={StaticResource BoolToVisibilityConverter}}">
                             <Ellipse Width="8" Height="8" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding GamingRunningText}" Style="{StaticResource StatusText}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RunningText}" Style="{StaticResource StatusText}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{Binding GamingStatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-
-                    </StackPanel>
-                    <StackPanel x:Name="HeroActionsPanel" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" MinWidth="240">
-                        <!-- Empty library: navigate to the library or the session setup, never mutate. -->
-                        <StackPanel Visibility="{Binding HasNoGamingGames, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding OpenLibraryText}" Command="{Binding NavigateLibraryCommand}" AutomationProperties.Name="{Binding OpenLibraryText}" HorizontalAlignment="Stretch" MinHeight="40" />
-                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfigureSessionText}" Command="{Binding NavigateSessionCommand}" AutomationProperties.Name="{Binding ConfigureSessionText}" HorizontalAlignment="Stretch" Margin="0,8,0,0" MinHeight="36" />
-                        </StackPanel>
-                        <!-- Game ready: the single session entry point. -->
-                        <StackPanel Visibility="{Binding HasGamingGames, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding StartGamingModeText}" Command="{Binding StartGamingModeCommand}" AutomationProperties.Name="{Binding StartGamingModeText}" HorizontalAlignment="Stretch" MinHeight="40"
-                                    Visibility="{Binding IsGamingModeActive, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                            <Button Style="{StaticResource SuccessButton}" Content="{Binding GamingRestoreText}" Command="{Binding RestoreGamingModeCommand}" AutomationProperties.Name="{Binding GamingRestoreText}" HorizontalAlignment="Stretch" MinHeight="40"
-                                    Visibility="{Binding IsGamingModeActive, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        </StackPanel>
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenBenchmarksText}" Command="{Binding OpenBenchmarksCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>

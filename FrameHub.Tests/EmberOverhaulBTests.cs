@@ -211,7 +211,7 @@ public sealed class EmberOverhaulBTests
         string xaml = File.ReadAllText(Path.Combine(repoRoot, "FrameHub.App", "Views", "DashboardView.xaml"));
         StringAssert.Contains(xaml, "{Binding NavigateLibraryCommand}",
             "Dashboard empty Quick Start must bind NavigateLibraryCommand.");
-        StringAssert.Contains(xaml, "Visibility=\"{Binding HasNoGamingGames, Converter={StaticResource BoolToVisibilityConverter}}\"",
+        StringAssert.Contains(xaml, "Visibility=\"{Binding SessionBar.HasNoGames, Converter={StaticResource BoolToVisibilityConverter}}\"",
             "Dashboard library CTA must be visible only in the empty branch.");
         StringAssert.Contains(xaml, "{Binding OpenEngineLogText}",
             "Engine panel must use the dedicated engine-log label.");
@@ -381,7 +381,7 @@ public sealed class EmberOverhaulBTests
             "Dashboard.Hero.NoGamesDetail", "Dashboard.TopProcesses.Title", "Dashboard.TopProcesses.Hint",
             "Dashboard.TopProcesses.Empty", "Dashboard.TopProcesses.Open", "Dashboard.TopProcesses.RowDetail",
             "Dashboard.OpenLogs", "Dashboard.OpenEngineLog", "Dashboard.OpenActivityLog", "Dashboard.RecentActivity.Count", "Dashboard.Monitor.IdleBadge",
-            "Shell.Session.Pill", "Shell.Footer.PresentMon", "Shell.Footer.License", "Shell.ToggleNav",
+            "Shell.Footer.PresentMon", "Shell.Footer.License", "Shell.ToggleNav",
             "Shell.About", "Shell.About.Title", "Shell.About.Message",
             "Library.ScanMenu", "Library.AddManually", "Library.SearchPlaceholder", "Library.FilterLabel",
             "Library.Filter.All", "Library.Filter.Ready", "Library.Filter.Running", "Library.Filter.Cs2",

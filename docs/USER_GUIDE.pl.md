@@ -68,7 +68,7 @@ języka i czasu UTC.
      Podgląd Live FPS to osobna zgoda (**Ustawienia > Companion i sieć > monitorowanie Live FPS**, domyślnie WYŁ.):
      ciągła pętla PresentMon działa tylko przy włączonym Companion **i** Live FPS. Wyłączenie Companion wyłącza
      też Live FPS. Jednorazowe benchmarki działają niezależnie od tego przełącznika.
-   - **Biblioteka i Szybki start**: Przeglądaj wykryte gry i uruchamiaj je zdalnie.
+   - **Biblioteka i uruchamianie gier**: Przeglądaj wykryte gry i uruchamiaj je zdalnie.
    - **Przydział CPU dla gry**: Przy aktywnej grze tymczasowo dostosuj przydział rdzeni procesora przy użyciu presetów topologii (Wszystkie rdzenie, Tylko fizyczne, Wyczyść) lub CPU Sets.
    - **Optymalizacja sesji**: Monitoruj i kontroluj stan wstrzymania aplikacji w tle.
    - **Benchmarki**: Śledź postęp testów lub uruchamiaj pomiary zdalnie.

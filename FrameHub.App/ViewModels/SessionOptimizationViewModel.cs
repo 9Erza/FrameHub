@@ -177,6 +177,9 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Automatic sessions are on and at least one game is waiting to be detected.</summary>
+    public bool IsAutoArmed => AutoModeEnabled && Games.Any(game => game.AutoEnabled);
+
     public bool HideTaskbarDuringSession
     {
         get => _settings.HideTaskbarDuringSession;
@@ -679,6 +682,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         _gamesView?.Refresh();
         NotifyGameListChanged();
         OnPropertyChanged(nameof(HasGames));
+        OnPropertyChanged(nameof(IsAutoArmed));
     }
 
     private void ReportLoadedGames() => SetStatus(Games.Count == 0
@@ -1214,6 +1218,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
     private void SyncLegacyAutoGameIds()
     {
         _settings.AutoEnabledGameIds = Games.Where(x => x.AutoEnabled).Select(x => x.Id).ToList();
+        OnPropertyChanged(nameof(IsAutoArmed));
     }
 
     private bool FilterGameOption(object item)
@@ -1266,7 +1271,7 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasSuspendedProcesses));
     }
 
-    private static int GetRecoveryProcessCount(ActiveSessionState state) =>
+    internal static int GetRecoveryProcessCount(ActiveSessionState state) =>
         state.SuspendedProcesses.Count
         + state.AmbiguousProcesses.Count
         + (state.PendingSuspension == null ? 0 : 1)

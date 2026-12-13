@@ -50,7 +50,7 @@ other product's branding, and show an unavailable measurement as a state, never 
 Terms shared by `LocalizationService.cs` and `wwwroot/js/i18n.js`: Dashboard = Panel główny,
 Library = Biblioteka, Session Optimization = Optymalizacja sesji, Processes & CPU = Procesy i CPU,
 Profiles = Profile, Hardware Monitor = Monitor sprzętu, Logs = Dziennik, Settings = Ustawienia,
-Quick Start = Szybki start, Apply now = Zastosuj, Restore = Przywróć.
+Launch and optimize = Uruchom i optymalizuj, Apply now = Zastosuj, Restore = Przywróć.
 UI numbers and times follow the active culture; CSV/Markdown export is always `InvariantCulture` with
 UTC `yyyy-MM-ddTHH:mm:ssZ`.
 

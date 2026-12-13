@@ -18,7 +18,7 @@ Windows conventions; stay usable at practical window sizes.
 
 ## Current focus
 
-The accepted desktop redesign (below), delivered in stages after the pending pull requests. It stays on
+The accepted desktop redesign (below), delivered in stages. It stays on
 WPF and .NET 10 and keeps every existing capability and all saved data. No new module, launcher, system
 tweak, HUD, cloud service or language migration. Reduce visible complexity before removing anything;
 removal or migration needs explicit owner approval.
@@ -60,27 +60,26 @@ Common jobs the interface must make clear:
 
 ## Resume here
 
-1. The owner finishes the manual checks below.
-2. Merge only on the owner's go-ahead, in this order: #89, #102, #91, #98, #107. A PR that has not
-   passed its check stays open and does not block the others.
-3. Start redesign stage 1 after the owner approves the plan and #89 is merged.
+The owner approved the redesign plan and authorised merging each stage once review and required checks
+pass, without a manual check per pull request. Continue with the first stage below that is not merged.
+No release or tag without the owner's approval.
 
 Before starting a test build beside an installed FrameHub, point `FRAMEHUB_DATA_DIR` and
 `FRAMEHUB_LOCAL_DATA_DIR` to a temporary folder and put `{"OnboardingCompletedVersion":1}` in its
 `settings.json`. Otherwise finishing or skipping the first-run wizard removes the installed app's
 autostart, which the data folder does not isolate.
 
-## Pull requests waiting for a manual check
+## Merged without a complete manual check
 
-Each PR states the steps. The open branches merge together without conflicts and pass both suites.
+Not tested by anyone; treat as unverified until the owner reports a result.
 
-| PR | Manual result so far | Still open |
-|---|---|---|
-| [#89](https://github.com/9Erza/FrameHub/pull/89): restore on Exit and Restart | Manual and automatic suspension work; closing FrameHub resumed Discord | Not reported: hiding to the tray keeps the session, both restarts, the priority restore, recovery after FrameHub is killed. Until it merges, exiting with an active session leaves processes suspended |
-| [#102](https://github.com/9Erza/FrameHub/pull/102): Esc and close buttons in dialogs | Passed | Merge |
-| [#91](https://github.com/9Erza/FrameHub/pull/91): the graphics card on a PC with two GPUs | Not tested | The whole check |
-| [#98](https://github.com/9Erza/FrameHub/pull/98): uninstall removes the startup task and Run value | Not tested | The whole check, in a VM or Windows Sandbox |
-| [#107](https://github.com/9Erza/FrameHub/pull/107): Session game list, Dashboard session status, suspend failure log | Not tested | The whole check |
+| Change | Still to check |
+|---|---|
+| Restore on Exit and Restart | Hiding to the tray keeps the session, both restarts, the priority restore, recovery after FrameHub is killed |
+| Graphics card on a PC with two GPUs | The whole check |
+| Uninstall removes the startup task and Run value | The whole check, in a VM or Windows Sandbox |
+| Session game list, Dashboard session status, suspend failure log | The whole check |
+| Redesign stages | Appearance and behaviour on a real window; only offscreen renders of synthetic data were reviewed |
 
 ## Desktop redesign (A+)
 
@@ -101,7 +100,7 @@ Rules for every stage:
 
 | Stage | Scope | Reuses | Main risk |
 |---|---|---|---|
-| 0 | Pending PRs; baseline of startup time, memory and idle CPU on the owner's PC | — | Without a baseline, "no slower" cannot be shown |
+| 0 | Measurement procedure in [DEVELOPMENT.md](DEVELOPMENT.md); no baseline has been measured | — | Without a baseline, "no slower" cannot be shown |
 | 1 | Bundled Barlow fonts (OFL), color and type tokens, control styles, high contrast | `Themes/*.xaml` keys | Wider text clips PL/EN; small-size rendering in WPF |
 | 2 | Window chrome, navigation rail (wide and collapsed), page header | `MainWindow`, `ShellViewModel` | Keyboard focus and window geometry regressions |
 | 3 | Global session bar with all states, "Launch and optimize"; Dashboard start/restore moves into it | `SessionOptimizationCoordinator`, `GamingQuickActionService`, `BenchmarkCaptureCoordinator` state | A second session state; restore is refused during a capture and must say so |
@@ -115,21 +114,20 @@ Rules for every stage:
 | 11 | Settings, Logs, first-run wizard, one dialog style, contextual repair actions | `ModernDialogService`, existing commands | Replacing system message boxes changes modal flow |
 | 12 | Accessibility, DPI and performance pass against the baseline; user guide and release notes | — | Needs real hardware and the owner's eyes |
 
-Stage 3 adds one presentation view model for the bar. It owns only the selected game and busy state that
-the Dashboard owns today; session lifecycle and arbitration stay where they are.
+`SessionBarViewModel` presents the bar. It owns only the selected game and its own busy state; session
+lifecycle and arbitration stay where they are.
 
 No external artwork service, API key or account. Launchers without a usable local cover show the EXE
 icon. Mockup images are never shipped as game art.
 
 ## Open code and test items
 
-Verify an item against the code before acting on it. The Session game list and the Dashboard status
-found by the manual check are fixed in #107.
+Verify an item against the code before acting on it.
 
 | Priority | Item | Note |
 |---|---|---|
-| P2 | One Discord process sometimes fails to suspend | Not reproduced. #107 logs the reason; read it at the next occurrence |
-| P2 | Automation seems delayed after restarting FrameHub | Not confirmed. The first detection runs 3 s after startup; time it on #89 |
+| P2 | One Discord process sometimes fails to suspend | Not reproduced. The reason is now logged; read it at the next occurrence |
+| P2 | Automation seems delayed after restarting FrameHub | Not confirmed. The first detection runs 3 s after startup; time it on the next build |
 | P2 | Session preview queries on the coordinator | Extract a query service only if another consumer needs them |
 | P3 | Page refresh continues while FrameHub is hidden in the tray | Processes and Hardware keep polling; measure the cost before changing it |
 | P3 | An exception from a session or detection command ends the app | It is only logged; decide between staying open with a message and exiting |
