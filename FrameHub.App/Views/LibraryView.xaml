@@ -80,12 +80,6 @@
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorderStrong}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
-        <Style x:Key="CpuPresetButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Padding" Value="4,0" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Margin" Value="0,0,6,6" />
-        </Style>
         <Style x:Key="LibraryChipItem" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,4,0" />
             <Setter Property="Cursor" Value="Hand" />

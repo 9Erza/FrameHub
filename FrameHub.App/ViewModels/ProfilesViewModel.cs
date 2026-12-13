@@ -103,6 +103,7 @@ public sealed class ProfilesViewModel : ViewModelBase, IDisposable
     public ICommand CreateFirstProfileCommand { get; }
 
     public ObservableCollection<ProcessProfile> Profiles { get; } = new();
+    public CpuCoreMapViewModel CoreMap { get; }
     public ObservableCollection<CoreInfo> PhysicalCores { get; } = new();
     public ObservableCollection<CoreInfo> ThreadCores { get; } = new();
     public ObservableCollection<string> AvailablePriorities { get; } = new();
@@ -180,6 +181,7 @@ public sealed class ProfilesViewModel : ViewModelBase, IDisposable
         _runtime.ProfilesChanged += OnProfilesChanged;
 
         BuildEditorCoreLists();
+        CoreMap = new CpuCoreMapViewModel(PhysicalCores.Concat(ThreadCores), localization);
         RefreshOptimizationModes();
         RefreshPriorities();
 
@@ -278,6 +280,7 @@ public sealed class ProfilesViewModel : ViewModelBase, IDisposable
 
     public void RefreshTexts()
     {
+        CoreMap.RefreshTexts();
         RefreshOptimizationModes();
         RefreshPriorities();
 
