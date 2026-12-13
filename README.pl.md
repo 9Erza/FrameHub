@@ -19,8 +19,42 @@ serwer LAN Companion, konfiguracja CS2 oraz monitoring sprzętu w jednej aplikac
 
 </div>
 
-> [!NOTE]
-> **Wersja: v1.2.0.** Oficjalny instalator Windows znajdziesz w [GitHub Releases](https://github.com/9Erza/FrameHub/releases), gdy plik wydania będzie dostępny. Lista zmian: [PL](CHANGELOG.pl.md) · [EN](CHANGELOG.md).
+<div align="center">
+
+### [⬇ Pobierz FrameHub-Setup-1.2.0.exe](https://github.com/9Erza/FrameHub/releases/download/v1.2.0/FrameHub-Setup-1.2.0.exe)
+
+[**Strona produktu**](https://erza.studio/framehub/) · [Informacje o wydaniu](https://github.com/9Erza/FrameHub/releases/tag/v1.2.0) · [Lista zmian](CHANGELOG.pl.md)
+
+<a href="docs/screenshots/dashboard-pl.webp"><img src="docs/screenshots/dashboard-pl.webp" alt="Panel główny FrameHub z banerem Counter-Strike 2, ostatnim benchmarkiem i paskiem sesji" width="100%"></a>
+
+</div>
+
+---
+
+## Nowości w 1.2.0
+
+- **Zupełnie nowy interfejs** aplikacji w jednym spójnym stylu.
+- **Okładki gier i nowy Panel główny** zbudowany wokół Twojej gry.
+- **Nowa mapa rdzeni CPU** z rdzeniami i ich wątkami, wspólna dla całej aplikacji.
+- **Globalny pasek sesji:** uruchom i optymalizuj albo przywróć z każdego ekranu.
+- **Lepsze benchmarki:** historia i dwa pomiary na jednym wykresie.
+- **Poprawki stabilności i bezpieczeństwa**, m.in. przywracanie sesji przed zamknięciem FrameHub.
+- **Lżejszy kod i mniejsze zużycie zasobów**, np. strumieniowanie długich pomiarów na dysk.
+
+## Zrzuty ekranu
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/library-pl.webp"><img src="docs/screenshots/library-pl.webp" alt="Gry z okładkami, które Steam ma już na dysku, jako siatka lub tabela."></a><br><sub><b>Biblioteka</b> — Gry z okładkami, które Steam ma już na dysku, jako siatka lub tabela.</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/library-cpu-pl.webp"><img src="docs/screenshots/library-cpu-pl.webp" alt="Wybierz rdzenie i wątki, z których może korzystać gra."></a><br><sub><b>Mapa rdzeni CPU</b> — Wybierz rdzenie i wątki, z których może korzystać gra.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/session-pl.webp"><img src="docs/screenshots/session-pl.webp" alt="Zobacz przed startem, co zostanie wstrzymane."></a><br><sub><b>Optymalizacja sesji</b> — Zobacz przed startem, co zostanie wstrzymane.</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/benchmarks-pl.webp"><img src="docs/screenshots/benchmarks-pl.webp" alt="Pomiar czasu klatek z FPS low, percentylami i wykresem."></a><br><sub><b>Benchmarki</b> — Pomiar czasu klatek z FPS low, percentylami i wykresem.</sub></td>
+</tr>
+</table>
+
+Zrzuty pochodzą z wydanej aplikacji 1.2.0. Pełna galeria, także procesy, profile i monitor sprzętu, jest na [erza.studio/framehub](https://erza.studio/framehub/).
 
 ---
 
