@@ -749,6 +749,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             ComparisonRows.Clear();
             EnvironmentDifferenceRows.Clear();
             OnPropertyChanged(nameof(CompareValidationText));
+            OnPropertyChanged(nameof(ShowCompareNotice));
             OnPropertyChanged(nameof(HasEnvironmentDifferences));
             if (!CanExportComparison) return;
             foreach (BenchmarkComparisonMetric metric in BenchmarkComparisonService.Compare(ComparisonA!.Entry, ComparisonB!.Entry))
@@ -785,6 +786,9 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
 
     private string EnvironmentDifferenceLabel(string key) =>
         EnvironmentLabelKeys.TryGetValue(key, out string? labelKey) ? _localization.T(labelKey) : key;
+
+    /// <summary>A comparison that is simply ready needs no sentence; anything else does.</summary>
+    public bool ShowCompareNotice => CompareValidationText != _localization.T("Benchmark.Compare.Ready");
 
     string BuildCompareValidationText()
     {
