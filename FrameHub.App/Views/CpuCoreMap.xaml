@@ -1,0 +1,105 @@
+<UserControl x:Class="FrameHub.App.Views.CpuCoreMap"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FrameHub.App.ViewModels">
+    <UserControl.Resources>
+        <!-- One logical processor. -->
+        <Style x:Key="ThreadToggle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Background" Value="{StaticResource BrushSurfaceRaised}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Face" CornerRadius="4" Background="{TemplateBinding Background}" BorderThickness="2" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushBorderStrong}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushAccentPrimary}" />
+                    <Setter Property="Foreground" Value="{StaticResource BrushAccentInk}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- The name row of a performance core selects the whole core. -->
+        <Style x:Key="CoreToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Face" CornerRadius="4" Padding="4,0" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <DockPanel>
+                                <TextBlock x:Name="Check" DockPanel.Dock="Right" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
+                                           Foreground="{StaticResource BrushAccentPrimary}" VerticalAlignment="Center" Visibility="Hidden" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible" /></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{StaticResource BrushSurfaceInteractive}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ThreadTemplate">
+            <ToggleButton Style="{StaticResource ThreadToggle}" Content="{Binding Index}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                          AutomationProperties.Name="{Binding DisplayName}" ToolTip="{Binding DisplayName}" />
+        </DataTemplate>
+        <DataTemplate x:Key="EfficiencyTemplate">
+            <ToggleButton Style="{StaticResource ThreadToggle}" Content="{Binding Index}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Height="32" Margin="0,0,6,6"
+                          AutomationProperties.Name="{Binding DisplayName}" ToolTip="{Binding DisplayName}" />
+        </DataTemplate>
+        <DataTemplate x:Key="CoreTemplate" DataType="{x:Type vm:CpuCoreGroup}">
+            <Border Margin="0,0,6,6" Padding="3" CornerRadius="6" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSubtle}" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource BrushAccentPrimary}" />
+                                <Setter Property="Background" Value="{StaticResource BrushAccentSoft}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <ToggleButton Style="{StaticResource CoreToggle}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Height="22" Margin="0,0,0,3" AutomationProperties.Name="{Binding Name}">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" />
+                    </ToggleButton>
+                    <ItemsControl ItemsSource="{Binding Threads}" ItemTemplate="{StaticResource ThreadTemplate}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Margin="0,0,-6,0">
+        <TextBlock Text="{Binding PerformanceTitle}" Style="{StaticResource CaptionText}" Margin="0,0,0,6" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding PerformanceCores}" ItemTemplate="{StaticResource CoreTemplate}" Focusable="False">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid x:Name="CoreGrid" Columns="4" VerticalAlignment="Top" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <StackPanel Visibility="{Binding HasEfficiencyCores, Converter={StaticResource BoolToVisibilityConverter}}">
+            <TextBlock Text="{Binding EfficiencyTitle}" Style="{StaticResource CaptionText}" Margin="0,4,0,6" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding EfficiencyThreads}" ItemTemplate="{StaticResource EfficiencyTemplate}" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" VerticalAlignment="Top" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

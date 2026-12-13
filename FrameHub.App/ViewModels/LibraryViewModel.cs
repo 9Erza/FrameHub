@@ -106,15 +106,12 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string RemoteControlOptInHint => _localization.T("Library.RemoteControlOptInHint");
     public string OpenFolderText => _localization.T("Library.OpenFolder");
     public string BenchmarkText => _localization.T("Library.Benchmark");
-    public string ProfileEditorTitle => _localization.T("Library.ProfileEditorTitle");
     public string ProfileEditorHintText => _localization.T("Library.ProfileEditorHint");
-    public string CpuCoresTitle => _localization.T("Library.CpuCores");
-    public string CpuThreadsTitle => _localization.T("Library.CpuThreads");
     public string CreateUpdateProfileText => HasSelectedOptimizationProfile
         ? _localization.T("Library.UpdateOptimizationProfile")
         : _localization.T("Library.CreateOptimizationProfile");
     public string ApplyProfileText => _localization.T("Library.ApplyProfileNow");
-    public string CpuTabTitle => IsPolish ? "Optymalizacja procesora" : "CPU optimization";
+    public string CpuTabTitle => IsPolish ? "Procesor" : "Processor";
     public string SelectAllText => _localization.T("Processes.SelectAll");
     public string ClearAllText => _localization.T("Processes.ClearAll");
     public string DisableSmtText => _localization.T("Processes.DisableSmt");
@@ -293,8 +290,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     }
 
     public ObservableCollection<CoreInfo> Cores { get; } = new();
-    public IEnumerable<CoreInfo> PhysicalCores => Cores.Where(core => !core.IsThread);
-    public IEnumerable<CoreInfo> ThreadCores => Cores.Where(core => core.IsThread);
+    /// <summary>The selection of <see cref="Cores"/> drawn as the chip is built.</summary>
+    public CpuCoreMapViewModel CoreMap { get; }
     public ObservableCollection<string> AvailablePriorities { get; } = new();
     public ObservableCollection<OptimizationModeOptionViewModel> AvailableOptimizationModes { get; } = new();
 
@@ -492,8 +489,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         _launchService = launchService ?? runtime.LaunchService;
 
         foreach (var core in _runtime.Cores) Cores.Add(core);
-        OnPropertyChanged(nameof(PhysicalCores));
-        OnPropertyChanged(nameof(ThreadCores));
+        CoreMap = new CpuCoreMapViewModel(Cores, localization);
         RefreshOptimizationModes();
         RefreshPriorities();
         ApplyUnoptimizedCpuEditorSelection();
@@ -541,6 +537,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public void RefreshTexts()
     {
         Cs2Optimization.RefreshTexts();
+        CoreMap.RefreshTexts();
         foreach (var item in Items) item.RefreshTexts();
         foreach (var mode in AvailableOptimizationModes) mode.RefreshTexts();
         RefreshOptimizationModes();

@@ -93,6 +93,65 @@ public partial class LibraryView : WpfUserControl
         CatalogWorkspace.Margin = new Thickness(0, detailOnly ? 0 : 16, 0, 0);
         UpdateHeaderLabels(ActualWidth > 0 && ActualWidth < 900);
         UpdateTableColumns(sideBySide);
+        ArrangeInspector(detailOnly);
+    }
+
+    /// <summary>Where each part of the inspector goes; the two arrangements differ only in these values.</summary>
+    private sealed record InspectorArrangement
+    {
+        public required GridLength Controls { get; init; }
+        public required GridLength Map { get; init; }
+        public required int MapColumn { get; init; }
+        public required int MapRow { get; init; }
+        public required double ControlsGap { get; init; }
+        public required int ModeColumns { get; init; }
+        public required int PresetColumns { get; init; }
+        public required int ActionsRow { get; init; }
+        public required System.Windows.HorizontalAlignment ActionsAlignment { get; init; }
+        public required Thickness ActionsMargin { get; init; }
+        public required double ActionsWidth { get; init; }
+        public required double HeaderGap { get; init; }
+        public required Visibility Path { get; init; }
+        public required double Padding { get; init; }
+        public required string SurfaceKey { get; init; }
+    }
+
+    /// <summary>Next to the catalog everything stacks.</summary>
+    private static readonly InspectorArrangement BesideCatalog = new()
+    {
+        Controls = new GridLength(1, GridUnitType.Star), Map = new GridLength(0), MapColumn = 0, MapRow = 1, ControlsGap = 0,
+        ModeColumns = 2, PresetColumns = 4, ActionsRow = 1, ActionsAlignment = System.Windows.HorizontalAlignment.Stretch,
+        ActionsMargin = new Thickness(0, 12, -8, 0), ActionsWidth = double.NaN, HeaderGap = 0, Path = Visibility.Visible,
+        Padding = 16, SurfaceKey = "BrushSurface",
+    };
+
+    /// <summary>Alone on the page: controls beside the core map, actions on the title row.</summary>
+    private static readonly InspectorArrangement OwnPage = new()
+    {
+        Controls = new GridLength(248), Map = new GridLength(1, GridUnitType.Star), MapColumn = 1, MapRow = 0, ControlsGap = 16,
+        ModeColumns = 1, PresetColumns = 2, ActionsRow = 0, ActionsAlignment = System.Windows.HorizontalAlignment.Right,
+        ActionsMargin = new Thickness(0), ActionsWidth = 336, HeaderGap = 348, Path = Visibility.Collapsed,
+        Padding = 0, SurfaceKey = "InspectorBareSurface",
+    };
+
+    private void ArrangeInspector(bool alone)
+    {
+        InspectorArrangement layout = alone ? OwnPage : BesideCatalog;
+        CpuEditor.ColumnDefinitions[0].Width = layout.Controls;
+        CpuEditor.ColumnDefinitions[1].Width = layout.Map;
+        System.Windows.Controls.Grid.SetColumn(CpuMap, layout.MapColumn);
+        System.Windows.Controls.Grid.SetRow(CpuMap, layout.MapRow);
+        CpuControls.Margin = new Thickness(0, 0, layout.ControlsGap, 0);
+        CpuModeRow.Columns = layout.ModeColumns;
+        CpuPresets.Columns = layout.PresetColumns;
+        System.Windows.Controls.Grid.SetRow(InspectorActions, layout.ActionsRow);
+        InspectorActions.HorizontalAlignment = layout.ActionsAlignment;
+        InspectorActions.Margin = layout.ActionsMargin;
+        InspectorActions.Width = layout.ActionsWidth;
+        InspectorHeader.Margin = new Thickness(0, 0, layout.HeaderGap, 0);
+        InspectorPath.Visibility = layout.Path;
+        LibraryInspectorPanel.Padding = new Thickness(layout.Padding);
+        LibraryInspectorPanel.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, layout.SurfaceKey);
     }
 
     /// <summary>A narrow table drops the source column before it cuts game names short.</summary>

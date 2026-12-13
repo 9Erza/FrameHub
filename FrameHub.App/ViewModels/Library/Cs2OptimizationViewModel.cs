@@ -192,8 +192,8 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2AutoexecRadarText => _localization.T("CS2.Autoexec.AddRadar");
     public string Cs2AutoexecFpsLabel => _localization.T("CS2.Autoexec.FpsLabel");
     public string BackToLibraryText => IsPolish ? "Zamknij szczegóły" : "Close details";
-    public string GraphicsTabTitle => IsPolish ? "Ustawienia graficzne" : "Graphics settings";
-    public string ConfigTabTitle => "Config";
+    public string GraphicsTabTitle => IsPolish ? "Grafika CS2" : "CS2 graphics";
+    public string ConfigTabTitle => IsPolish ? "Konfiguracja CS2" : "CS2 config";
     public string Cs2RunningLockText => IsPolish
         ? "CS2 jest uruchomiony — zamknij grę, zanim zmienisz ustawienia graficzne albo autoexec.cfg."
         : "CS2 is running — close the game before changing graphics settings or autoexec.cfg.";

@@ -369,10 +369,7 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     // Polish needs three plural forms (1 proces, 3 procesy, 5 procesów); English uses two.
     private string SuspendedText(int count)
     {
-        string form = count == 1 ? "One"
-            : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14 ? "Few"
-            : "Many";
-        return string.Format(_localization.UiCulture, T("SessionBar.Suspended." + form), count);
+        return string.Format(_localization.UiCulture, T("SessionBar.Suspended." + Helpers.PluralForm.Of(count)), count);
     }
 
     private LibraryItem? SessionGame() => Games.FirstOrDefault(game =>

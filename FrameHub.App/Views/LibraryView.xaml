@@ -4,6 +4,7 @@
              xmlns:lib="clr-namespace:FrameHub.App.ViewModels.Library"
              xmlns:controls="clr-namespace:FrameHub.App.Controls"
              xmlns:helpers="clr-namespace:FrameHub.App.Helpers"
+             xmlns:views="clr-namespace:FrameHub.App.Views"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:opt="clr-namespace:FrameHub.App.ViewModels.GameOptimization" xmlns:models="clr-namespace:FrameHub.Core.Models.Library;assembly=FrameHub.Core">
     <UserControl.Resources>
@@ -12,6 +13,7 @@
         <sys:Double x:Key="LibraryCoverHeight">201</sys:Double>
         <sys:Double x:Key="LibrarySlotWidth">178</sys:Double>
         <sys:Double x:Key="LibrarySlotHeight">262</sys:Double>
+        <SolidColorBrush x:Key="InspectorBareSurface" Color="Transparent" />
         <GridLength x:Key="LibrarySourceColumn">76</GridLength>
         <!-- FH-100-002: scoped dark scan menu built only from existing theme brushes.
              The explicit ControlTemplate (Border + ItemsPresenter) replaces the
@@ -66,6 +68,23 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style x:Key="InspectorIconButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorderStrong}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="CpuPresetButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,6,6" />
         </Style>
         <Style x:Key="LibraryChipItem" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,4,0" />
@@ -497,171 +516,99 @@
                 </Grid>
             </Grid>
 
-            <!-- Game inspector. -->
-            <ScrollViewer x:Name="LibraryInspectorPanel" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Visibility="{Binding ShowSelectedDetail, Converter={StaticResource BoolToVisibilityConverter}}">
-                <StackPanel>
-                <Button x:Name="InspectorBackButton" Style="{StaticResource GhostButton}" Content="{Binding Cs2Optimization.BackToLibraryText}" Command="{Binding Cs2Optimization.BackToLibraryCommand}" HorizontalAlignment="Left" Margin="0,0,0,16" />
+            <!-- Game inspector: identity and actions stay put, each tab scrolls on its own. -->
+            <Border x:Name="LibraryInspectorPanel" Grid.Column="2" CornerRadius="8" Padding="16" Background="{StaticResource BrushSurface}"
+                    Visibility="{Binding ShowSelectedDetail, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
-                <Border Style="{StaticResource HeroCardBorder}" Margin="0,0,0,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="0" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <Border Width="56" Height="56" CornerRadius="8" Background="{StaticResource BrushSurfaceInteractive}" Margin="0,0,16,0"><Grid><Image Source="/FrameHub.App;component/Assets/FrameHubLogo.png" Width="38" Height="38" Opacity="0.2" /><Image Source="{Binding SelectedItem.IconSource}" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <!-- FH-100-007: explicit "Optimization: [game]" headline after selection. -->
-                            <TextBlock Text="{Binding InspectorTitle}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding SelectedItem.ExecutablePath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <StackPanel Margin="0,10,0,0" Visibility="{Binding SelectedItem.IsBackgroundApp, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <CheckBox Content="{Binding RemoteControlOptInText}" IsChecked="{Binding SelectedItem.AllowRemoteControl, Mode=TwoWay}" />
-                                <TextBlock Text="{Binding RemoteControlOptInHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="22,3,0,0" />
-                            </StackPanel>
+                    <DockPanel x:Name="InspectorHeader">
+                        <Button x:Name="InspectorBackButton" DockPanel.Dock="Left" Style="{StaticResource InspectorIconButton}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                Command="{Binding Cs2Optimization.BackToLibraryCommand}" ToolTip="{Binding Cs2Optimization.BackToLibraryText}" AutomationProperties.Name="{Binding Cs2Optimization.BackToLibraryText}">
+                            <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                        </Button>
+                        <StackPanel x:Name="InspectorIconActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Style="{StaticResource InspectorIconButton}" Command="{Binding OpenSelectedFolderCommand}" ToolTip="{Binding OpenFolderText}" AutomationProperties.Name="{Binding OpenFolderText}">
+                                <TextBlock Text="&#xE838;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            </Button>
+                            <Button Style="{StaticResource InspectorIconButton}" Command="{Binding RemoveItemCommand}" CommandParameter="{Binding SelectedItem}" ToolTip="{Binding RemoveText}" AutomationProperties.Name="{Binding RemoveText}" Margin="4,0,0,0">
+                                <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            </Button>
                         </StackPanel>
-                            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0">
-                                <Button Style="{StaticResource PrimaryButton}" Content="{Binding LaunchText}" Command="{Binding LaunchSelectedCommand}" ToolTip="{Binding LaunchText}" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{Binding BenchmarkText}" Command="{Binding BenchmarkSelectedCommand}" ToolTip="{Binding BenchmarkButtonTooltip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{Binding ApplyProfileText}" Command="{Binding ApplyLinkedProfileCommand}" ToolTip="{Binding ApplyProfileButtonTooltip}" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource SubtleButton}" Content="{Binding OpenFolderText}" Command="{Binding OpenSelectedFolderCommand}" Margin="0,0,0,8" />
-                                <Button Style="{StaticResource SubtleButton}" Content="{Binding RemoveText}" Command="{Binding RemoveItemCommand}" CommandParameter="{Binding SelectedItem}" Margin="0,0,0,8" />
-                            </WrapPanel>
-                    </Grid>
-                </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding InspectorTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InspectorTitle}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ChapterTitleText}">
+                                        <Setter Property="FontSize" Value="24" />
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock x:Name="InspectorPath" Text="{Binding SelectedItem.ExecutablePath}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedItem.ExecutablePath}" />
+                        </StackPanel>
+                    </DockPanel>
 
-                <TabControl Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
-                    <TabItem Header="{Binding CpuTabTitle}">
-                        <Grid Margin="0,16,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                    <!-- The session bar holds the accent action, so these stay neutral. -->
+                    <UniformGrid x:Name="InspectorActions" Grid.Row="1" Rows="1" Margin="0,12,-8,0">
+                        <Button Style="{StaticResource OutlineButton}" Command="{Binding LaunchSelectedCommand}" ToolTip="{Binding LaunchText}" AutomationProperties.Name="{Binding LaunchText}" Margin="0,0,8,0">
+                            <!-- The Riot label is longer than a third of the panel. -->
+                            <TextBlock Text="{Binding LaunchText}" TextWrapping="Wrap" TextAlignment="Center" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding BenchmarkText}" Command="{Binding BenchmarkSelectedCommand}" ToolTip="{Binding BenchmarkButtonTooltip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding ApplyProfileText}" Command="{Binding ApplyLinkedProfileCommand}" ToolTip="{Binding ApplyProfileButtonTooltip}" Margin="0,0,8,0" />
+                    </UniformGrid>
 
-                            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding ProfileEditorTitle}" Style="{StaticResource SectionTitleText}" />
-                                    <TextBlock Text="{Binding ProfileEditorHintText}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,12" />
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0" Visibility="{Binding SelectedItem.IsBackgroundApp, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <CheckBox Content="{Binding RemoteControlOptInText}" IsChecked="{Binding SelectedItem.AllowRemoteControl, Mode=TwoWay}" />
+                        <TextBlock Text="{Binding RemoteControlOptInHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="22,3,0,0" />
+                    </StackPanel>
 
-                                    <Border Background="{StaticResource BrushAccentSoft}" CornerRadius="8" Padding="12" Margin="0,0,0,16">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding CurrentOptimizationProfileTitle}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding CurrentOptimizationProfileText}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TabControl Grid.Row="3" Margin="0,8,0,0" Style="{StaticResource FrameHubTabControl}" ItemContainerStyle="{StaticResource FrameHubTabItem}">
+                        <TabItem Header="{Binding CpuTabTitle}">
+                            <DockPanel Margin="0,8,0,0">
+                                <!-- Saving stays in view however many cores the map has. -->
+                                <DockPanel x:Name="CpuProfileFooter" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding CreateUpdateProfileCommand}" AutomationProperties.Name="{Binding CreateUpdateProfileText}" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE74E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding CreateUpdateProfileText}" Margin="8,0,0,0" />
                                         </StackPanel>
-                                    </Border>
+                                    </Button>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CoreMap.SelectionText}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProfileEditorHintText}" />
+                                        <TextBlock Text="{Binding CurrentOptimizationProfileTitle}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentOptimizationProfileText}" />
+                                    </StackPanel>
+                                </DockPanel>
 
-                                    <Grid Margin="0,0,0,16">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="1*" />
-                                            <ColumnDefinition Width="16" />
-                                            <ColumnDefinition Width="1*" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                                            <ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" />
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <Grid x:Name="CpuEditor">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="0" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <StackPanel x:Name="CpuControls">
+                                            <UniformGrid x:Name="CpuModeRow" Columns="2" Margin="0,0,-8,0">
+                                                <StackPanel Margin="0,0,8,8">
+                                                    <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                                    <ComboBox ItemsSource="{Binding AvailableOptimizationModes}" SelectedItem="{Binding SelectedOptimizationModeOption}" DisplayMemberPath="DisplayName" AutomationProperties.Name="{Binding ModeLabel}" />
+                                                </StackPanel>
+                                                <StackPanel Margin="0,0,8,8">
+                                                    <TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                                    <ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" AutomationProperties.Name="{Binding PriorityLabel}" />
+                                                </StackPanel>
+                                            </UniformGrid>
+                                            <UniformGrid x:Name="CpuPresets" Columns="4" Margin="0,0,-6,6">
+                                                <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.AllText}" ToolTip="{Binding SelectAllText}" Command="{Binding SelectAllCoresCommand}" />
+                                                <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.ClearText}" ToolTip="{Binding ClearAllText}" Command="{Binding ClearAllCoresCommand}" />
+                                                <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoSmtText}" ToolTip="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" />
+                                                <Button Style="{StaticResource CpuPresetButton}" Content="{Binding CoreMap.NoECoresText}" ToolTip="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" />
+                                            </UniformGrid>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <TextBlock Text="{Binding PriorityLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
-                                            <ComboBox ItemsSource="{Binding AvailablePriorities}" SelectedItem="{Binding SelectedPriority}" />
-                                        </StackPanel>
+                                        <views:CpuCoreMap x:Name="CpuMap" Grid.Row="1" DataContext="{Binding CoreMap}" />
                                     </Grid>
-
-                                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding CreateUpdateProfileText}" Command="{Binding CreateUpdateProfileCommand}" HorizontalAlignment="Stretch" Margin="0,16,0,0" />
-                                    <WrapPanel Margin="0,0,0,12">
-                                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding SelectAllText}" Command="{Binding SelectAllCoresCommand}" Margin="0,0,8,8" />
-                                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding ClearAllText}" Command="{Binding ClearAllCoresCommand}" Margin="0,0,8,8" />
-                                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding DisableSmtText}" Command="{Binding DisableSmtCommand}" Margin="0,0,8,8" />
-                                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding DisableECoresText}" Command="{Binding DisableECoresCommand}" Margin="0,0,8,8" />
-                                    </WrapPanel>
-
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="1*" />
-                                            <ColumnDefinition Width="16" />
-                                            <ColumnDefinition Width="1*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding CpuCoresTitle}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,8" />
-                                                <!-- FH-100-005: bounded core list (own scroll) keeps the
-                                                     Create/Update CTA reachable without scrolling past every
-                                                     core row; all CPU options and bindings unchanged. -->
-                                                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                <ItemsControl ItemsSource="{Binding PhysicalCores}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Border Style="{StaticResource InlineRow}" Padding="4,8">
-                                                                <Grid>
-                                                                    <Grid.RowDefinitions>
-                                                                        <RowDefinition Height="Auto" />
-                                                                        <RowDefinition Height="Auto" />
-                                                                    </Grid.RowDefinitions>
-                                                                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" />
-                                                                    <ProgressBar Grid.Row="1" Maximum="100" Value="{Binding LoadUsage}" Height="4" Margin="0,6,0,0" />
-                                                                </Grid>
-                                                            </Border>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                </ScrollViewer>
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Grid.Column="2" Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding CpuThreadsTitle}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,8" />
-                                                <!-- FH-100-005: bounded thread list (own scroll); same rationale as physical cores. -->
-                                                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                <ItemsControl ItemsSource="{Binding ThreadCores}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Border Style="{StaticResource InlineRow}" Padding="4,8">
-                                                                <Grid>
-                                                                    <Grid.RowDefinitions>
-                                                                        <RowDefinition Height="Auto" />
-                                                                        <RowDefinition Height="Auto" />
-                                                                    </Grid.RowDefinitions>
-                                                                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" />
-                                                                    <ProgressBar Grid.Row="1" Maximum="100" Value="{Binding LoadUsage}" Height="4" Margin="0,6,0,0" />
-                                                                </Grid>
-                                                            </Border>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                </ScrollViewer>
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-
-                                </StackPanel>
-                            </Border>
-
-                            <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource SectionSurface}" Margin="0,16,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding CpuInfoTitle}" Style="{StaticResource SectionTitleText}" />
-                                    <TextBlock Text="{Binding DetectedProcessorLabel}" Style="{StaticResource TinyCapsText}" Margin="0,16,0,4" />
-                                    <TextBlock Text="{Binding DetectedProcessorText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-
-                                    <Border Background="{StaticResource BrushAccentSoft}" CornerRadius="8" Padding="12" Margin="0,16,0,0">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding RecommendedPresetTitle}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding RecommendedPresetText}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        </StackPanel>
-                                    </Border>
-
-                                    <TextBlock Text="{Binding TestWarningText}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Foreground="{StaticResource BrushWarning}" Margin="0,12,0,0" />
-                                    <Expander Header="{Binding CpuModeExplanationTitle}" Margin="0,16,0,0">
-                                        <StackPanel Margin="0,10,0,0"><TextBlock Text="{Binding CpuSetsExplanation}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" /><TextBlock Text="{Binding AffinityExplanation}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,7,0,0" /><TextBlock Text="{Binding CpuTipsTitle}" Style="{StaticResource TinyCapsText}" Margin="0,13,0,7" /><TextBlock Text="{Binding CoreZeroTitle}" FontWeight="SemiBold" /><TextBlock Text="{Binding CoreZeroExplanation}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,8" /><TextBlock Text="{Binding SmtTitle}" FontWeight="SemiBold" /><TextBlock Text="{Binding SmtExplanation}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,8" /><TextBlock Text="{Binding IntelECoreTitle}" FontWeight="SemiBold" /><TextBlock Text="{Binding IntelECoreExplanation}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" /></StackPanel>
-                                    </Expander>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </TabItem>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </TabItem>
 
                     <TabItem Header="{Binding GraphicsTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Border Style="{StaticResource SectionSurface}" Margin="0,16,0,0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Cs2OptimizerTitle}" Style="{StaticResource SectionTitleText}" />
@@ -754,9 +701,11 @@
                                 </Border>
                             </StackPanel>
                         </Border>
-                    </TabItem>
+                            </ScrollViewer>
+                        </TabItem>
 
                     <TabItem Header="{Binding ConfigTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Border Background="Transparent" Padding="0" Margin="0,16,0,0">
                             <StackPanel>
                                 <Grid Margin="0,0,0,12">
@@ -820,10 +769,11 @@
                                 </Border>
                             </StackPanel>
                         </Border>
-                    </TabItem>
-                </TabControl>
-                </StackPanel>
-            </ScrollViewer>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </UserControl>
