@@ -7,13 +7,9 @@
              UseLayoutRounding="True">
     <UserControl.Resources>
         <Style x:Key="MetricStripCell" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource BrushSurfaceInteractive}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="{StaticResource CornerMedium}"/>
-            <Setter Property="Padding" Value="16,13"/>
+            <Setter Property="Padding" Value="0,6,8,4"/>
             <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Width" Value="190"/>
+            <Setter Property="Width" Value="148"/>
         </Style>
         <Style x:Key="KeyCap" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BrushSurfaceInteractive}"/>
@@ -42,7 +38,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Grid>
-                            <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="12,10"><ContentPresenter/></Border>
+                            <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="12,6" MinHeight="56"><ContentPresenter/></Border>
                             <Border x:Name="Rail" Width="3" HorizontalAlignment="Left" Background="Transparent" CornerRadius="0,2,2,0"/>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -233,16 +229,19 @@
                                     </StackPanel>
                                 </Grid>
                                 <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding ChangeGameText}" Style="{StaticResource TinyCapsText}" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid></DataTemplate></ComboBox.ItemTemplate></ComboBox></Grid>
-                                <!-- Primary action directly under the target: visible without scrolling at 1540x900. -->
-                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0"><Button Style="{StaticResource PrimaryButton}" Content="{Binding StartText}" Command="{Binding StartCommand}" AutomationProperties.Name="{Binding StartText}" MinWidth="190" Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}"/><Button Style="{StaticResource DangerButton}" Content="{Binding StopText}" Command="{Binding StopCommand}" AutomationProperties.Name="{Binding StopText}" MinWidth="190" Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}"/></StackPanel>
-                                <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16"/>
-                                <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,7"/>
-                                <WrapPanel><RadioButton Content="30 s" IsChecked="{Binding Duration30Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="60 s" IsChecked="{Binding Duration60Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="120 s" IsChecked="{Binding Duration120Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="{Binding CustomDurationLabel}" IsChecked="{Binding DurationCustomSelected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/></WrapPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,10" Visibility="{Binding UseCustomDuration, Converter={StaticResource BoolToVisibilityConverter}}"><TextBox Text="{Binding CustomDuration, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="90"/><TextBlock Text="{Binding CustomDurationUnit}" Style="{StaticResource DataTitleText}" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel>
-                                <TextBlock Text="{Binding CountdownLabel}" Style="{StaticResource TinyCapsText}" Margin="0,7,0,7"/>
-                                <WrapPanel><RadioButton Content="0 s" IsChecked="{Binding Countdown0Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="3 s" IsChecked="{Binding Countdown3Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="5 s" IsChecked="{Binding Countdown5Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}"/></WrapPanel>
-                                <TextBlock Text="{Binding ComparableHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                <StackPanel Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16"/>
+                                    <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,7"/>
+                                    <WrapPanel><RadioButton Content="30 s" IsChecked="{Binding Duration30Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="60 s" IsChecked="{Binding Duration60Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="120 s" IsChecked="{Binding Duration120Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="{Binding CustomDurationLabel}" IsChecked="{Binding DurationCustomSelected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/></WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,10" Visibility="{Binding UseCustomDuration, Converter={StaticResource BoolToVisibilityConverter}}"><TextBox Text="{Binding CustomDuration, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="90"/><TextBlock Text="{Binding CustomDurationUnit}" Style="{StaticResource DataTitleText}" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel>
+                                    <TextBlock Text="{Binding CountdownLabel}" Style="{StaticResource TinyCapsText}" Margin="0,7,0,7"/>
+                                    <WrapPanel><RadioButton Content="0 s" IsChecked="{Binding Countdown0Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="3 s" IsChecked="{Binding Countdown3Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="5 s" IsChecked="{Binding Countdown5Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}"/></WrapPanel>
+                                    <TextBlock Text="{Binding ComparableHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                </StackPanel>
 
+                                <Button Style="{StaticResource PrimaryButton}" Content="{Binding StartText}" Command="{Binding StartCommand}"
+                                        AutomationProperties.Name="{Binding StartText}" MinHeight="44" Margin="0,12,0,14"
+                                        Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14">
                                     <StackPanel><TextBlock Text="{Binding HotkeyStatusText}" Style="{StaticResource TinyCapsText}"/><ItemsControl ItemsSource="{Binding HotkeyTokens}" Margin="0,9,0,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource KeyCap}"><TextBlock Text="{Binding}" Style="{StaticResource StatusText}"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
                                 </Border>
@@ -253,18 +252,18 @@
                                               so "Unavailable" is not repeated three times. -->
                                          <TextBlock Text="{Binding CurrentStateTitle}" Style="{StaticResource TinyCapsText}"/><Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding StateText}" Style="{StaticResource SectionTitleText}"/><TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid><ProgressBar x:Name="CaptureProgressBar" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,10,0,0" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/><TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"/><Expander Header="{Binding DiagnosticsText}" Margin="0,6,0,0"><TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/></Expander></StackPanel>
                                 </Border>
+                                <Button Style="{StaticResource DangerButton}" Content="{Binding StopText}" Command="{Binding StopCommand}"
+                                        AutomationProperties.Name="{Binding StopText}" MinHeight="44" Margin="0,12,0,0"
+                                        Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}" />
                             </StackPanel>
                         </Border>
 
                         <StackPanel x:Name="CaptureStatusPanel" Grid.Column="2">
-                            <Border Style="{StaticResource SectionSurface}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,10" />
-                                    <TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                               Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                    <ContentControl Content="{Binding CurrentResult}" />
-                                </StackPanel>
+                            <TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,10" />
+                            <Border Style="{StaticResource SectionSurface}" Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                <TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             </Border>
+                            <ContentControl Content="{Binding CurrentResult}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
@@ -280,7 +279,24 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="0"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Border x:Name="HistoryListPanel" Style="{StaticResource SectionSurface}">
-                        <DockPanel><Grid DockPanel.Dock="Top" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding HistoryTabText}" Style="{StaticResource SectionTitleText}"/><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshText}" Command="{Binding RefreshHistoryCommand}"/></Grid><ListBox ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory, Mode=TwoWay}" ItemContainerStyle="{StaticResource BenchmarkHistoryListItem}" Background="Transparent" BorderThickness="0" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"><ListBox.ItemTemplate><DataTemplate><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding GameName}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding QualityText}" Style="{StaticResource BenchmarkQualityText}"/></Grid><TextBlock Text="{Binding DateText}" Style="{StaticResource CaptionText}" Margin="0,2,0,8"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding AverageLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding AverageFpsText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding OneLowLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding OnePercentLowText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel></Grid><TextBlock Text="{Binding CpuProfileText}" Style="{StaticResource CaptionText}" Margin="0,7,0,0"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel>
+                        <DockPanel><Grid DockPanel.Dock="Top" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding HistoryTabText}" Style="{StaticResource SectionTitleText}"/><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshText}" Command="{Binding RefreshHistoryCommand}"/></Grid><ListBox ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory, Mode=TwoWay}" ItemContainerStyle="{StaticResource BenchmarkHistoryListItem}" Background="Transparent" BorderThickness="0" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"><ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ToolTip="{Binding CpuProfileText}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding GameName}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding GameName}" />
+                                        <TextBlock Text="{Binding DateText}" Style="{StaticResource CaptionText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding AverageFpsText, StringFormat={}{0} FPS}" Style="{StaticResource DataTitleText}" TextAlignment="Right" />
+                                        <TextBlock Text="{Binding QualityText}" Style="{StaticResource BenchmarkQualityText}" TextAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate></ListBox></DockPanel>
                     </Border>
                     <ScrollViewer x:Name="HistoryDetailPanel" Grid.Column="2" VerticalScrollBarVisibility="Auto"><StackPanel><WrapPanel Margin="0,0,0,10"><Button Style="{StaticResource SubtleButton}" Content="{Binding OpenFolderText}" Command="{Binding OpenSessionFolderCommand}" CommandParameter="{Binding SelectedHistory}"/><Button Style="{StaticResource DangerSubtleButton}" Content="{Binding DeleteText}" Command="{Binding DeleteSessionCommand}" CommandParameter="{Binding SelectedHistory}" Margin="8,0,0,0"/><Button Style="{StaticResource SecondaryButton}" Content="{Binding SendToCompareText}" Command="{Binding SendToCompareCommand}" Margin="8,0,0,0"/></WrapPanel><TextBlock Text="{Binding ExportNoteText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,10"/><ContentControl Content="{Binding CurrentResult}"/></StackPanel></ScrollViewer>
                 </Grid>
