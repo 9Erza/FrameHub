@@ -23,7 +23,9 @@ public sealed class BenchmarkGameOptionViewModel : ViewModelBase
     public string DisplayName => Item.DisplayName;
     public string Initials => GameArt.Initials(DisplayName);
     public required string SourceText { get; init; }
-    public string ProcessDetail => RunningGame is null ? string.Empty : $"PID {RunningGame.Process.ProcessId}";
+    public string ProcessDetail => RunningGame is null
+        ? string.Empty
+        : $"· {Path.GetFileNameWithoutExtension(RunningGame.Process.ProcessName)}.exe · PID {RunningGame.Process.ProcessId}";
     public ImageSource? IconSource
     {
         get
