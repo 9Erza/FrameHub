@@ -6,7 +6,7 @@
         Title="FrameHub"
         Icon="/FrameHub.App;component/Assets/FrameHub.ico"
         Height="900"
-        Width="1540"
+        Width="1440"
         MinHeight="460"
         MinWidth="880"
         Background="Transparent"
@@ -41,18 +41,28 @@
                 </RadioButton.Style>
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Center">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                    <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.5" StrokeLineJoin="Round"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center">
+                        <Path.Style>
+                            <Style TargetType="Path">
+                                <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                 <Setter Property="Margin" Value="0,0,12,0" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Foreground" Value="{StaticResource BrushAccentPrimary}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Dashboard"><Setter Property="Data" Value="{StaticResource IconHouse}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Library"><Setter Property="Data" Value="{StaticResource IconLibrary}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Session"><Setter Property="Data" Value="{StaticResource IconSession}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Benchmarks"><Setter Property="Data" Value="{StaticResource IconBenchmark}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Processes"><Setter Property="Data" Value="{StaticResource IconProcesses}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Profiles"><Setter Property="Data" Value="{StaticResource IconProfiles}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Hardware"><Setter Property="Data" Value="{StaticResource IconHardware}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Logs"><Setter Property="Data" Value="{StaticResource IconLogs}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Key}" Value="Settings"><Setter Property="Data" Value="{StaticResource IconSettings}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Stroke" Value="{StaticResource BrushAccentPrimary}" /></DataTrigger>
                                     <DataTrigger Binding="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="0" /></DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                        </Path.Style>
+                    </Path>
                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
                     <TextBlock Grid.Column="2" Text="{Binding EffectiveBadge}" FontSize="13" Foreground="{StaticResource BrushTextMuted}" Margin="8,0,0,0" VerticalAlignment="Center">
@@ -92,7 +102,10 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <Image Source="/FrameHub.App;component/Assets/FrameHubLogo.png" Width="24" Height="24" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Border Width="24" Height="24" CornerRadius="6" Background="{StaticResource BrushAccentPrimary}" Margin="0,0,10,0">
+                        <Path Width="15" Height="15" Data="{StaticResource IconFrameMark}" Stretch="Uniform" Stroke="{StaticResource BrushAccentInk}"
+                              StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                     <TextBlock Text="FrameHub" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
 
@@ -147,7 +160,7 @@
 
                         <!-- Version and every project link live in the About dialog. -->
                         <Button Grid.Row="2" x:Name="AboutButton" Style="{StaticResource QuietButton}" Command="{Binding OpenAboutCommand}"
-                                ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" Padding="10,4" MinHeight="32">
+                                ToolTip="{Binding AboutTooltip}" AutomationProperties.Name="{Binding AboutTooltip}" Padding="10,4" MinHeight="24" HorizontalContentAlignment="Left">
                             <Grid>
                                 <TextBlock Text="{Binding AboutEntryText}" Style="{StaticResource CaptionText}"
                                            Visibility="{Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
