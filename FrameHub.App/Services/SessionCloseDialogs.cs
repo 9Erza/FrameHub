@@ -12,12 +12,13 @@ internal sealed class SessionCloseDialogs(Window owner, ShellViewModel shell, Ac
     {
         LoggerService.Instance.Warn($"Exit: the session could not be restored ({failure.ErrorCode}).");
         bringToFront();
-        bool exit = ModernDialogService.ShowConfirm(
+        bool exit = ModernDialogService.ShowWarningConfirm(
             owner,
-            Text("Shell.Close.RestoreFailed.Title"),
-            string.Format(Text("Shell.Close.RestoreFailed.Exit"), failure.ErrorCode),
-            Text("Shell.Close.RestoreFailed.ExitAnyway"),
-            Text("Dialog.Cancel"));
+            new ConfirmationDialogText(
+                Text("Shell.Close.RestoreFailed.Title"),
+                string.Format(Text("Shell.Close.RestoreFailed.Exit"), failure.ErrorCode),
+                Text("Shell.Close.RestoreFailed.ExitAnyway"),
+                Text("Dialog.Cancel")));
         if (!exit) shell.NavigateTo("Session");
         return exit;
     }

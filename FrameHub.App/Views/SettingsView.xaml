@@ -21,15 +21,13 @@
             <!-- Preference catalog: local index + single rows panel. ComboBox replaces the index below 1100 DIP. -->
             <Grid x:Name="SettingsIndexLayout" Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="232" />
                     <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border x:Name="SettingsIndexBorder" Grid.Column="0" Background="Transparent" Padding="0" VerticalAlignment="Top">
                     <ListBox x:Name="IndexList" ItemsSource="{Binding SettingsCategories}" SelectedIndex="{Binding SelectedSettingsCategoryIndex, Mode=TwoWay}" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{Binding Title}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Vertical" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                        <!-- QA E F6: selection speaks the LedgerNavItem language (gold rail +
-                             tint, semibold primary text) instead of the neutral container fill. -->
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Margin" Value="0,0,0,2" />
@@ -42,19 +40,14 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Grid>
-                                                <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="12,9">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="3" /><ColumnDefinition Width="9" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                        <Border x:Name="Rail" Width="3" CornerRadius="0,2,2,0" Background="Transparent" Margin="0,3,0,3" />
-                                                        <ContentPresenter Grid.Column="2" VerticalAlignment="Center" />
-                                                    </Grid>
+                                                <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="10,4" MinHeight="36">
+                                                    <ContentPresenter VerticalAlignment="Center" />
                                                 </Border>
                                             </Grid>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource BrushSurfaceHover}" /></Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource BrushAccentSoft}" />
-                                                    <Setter TargetName="Rail" Property="Background" Value="{StaticResource BrushAccentPrimary}" />
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -74,9 +67,9 @@
                     <StackPanel>
                         <TextBlock Text="{Binding LanguageTitle}" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Text="{Binding LanguageDescription}" Style="{StaticResource SettingDescriptionText}" Margin="0,4,0,12" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton Content="{Binding EnglishLabel}" IsChecked="{Binding IsEnglish, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,8,0" />
-                            <RadioButton Content="{Binding PolishLabel}" IsChecked="{Binding IsPolish, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" />
+                        <StackPanel>
+                            <RadioButton Content="{Binding EnglishLabel}" IsChecked="{Binding IsEnglish, Mode=TwoWay}" Margin="0,0,0,8" />
+                            <RadioButton Content="{Binding PolishLabel}" IsChecked="{Binding IsPolish, Mode=TwoWay}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

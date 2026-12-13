@@ -4,14 +4,15 @@
     <!-- QA E F4: title row (Auto) + activity panel (*) fills the available height;
          the list scrolls internally with a sticky header and footer. -->
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <StackPanel Margin="0,4,0,16">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel Grid.ColumnSpan="2" Margin="0,4,0,14">
             <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" />
             <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
         </StackPanel>
     <Border Grid.Row="1" Style="{StaticResource DataPanel}" VerticalAlignment="Stretch" MinHeight="140">
         <Grid>
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <Grid Margin="16,14,14,8">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding ActivityTitle}" Style="{StaticResource SectionTitleText}" /><TextBlock Text="{Binding CountText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" /></StackPanel>
@@ -51,16 +52,32 @@
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"><TextBlock Text="{Binding ActivityTitle}" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center" /><TextBlock Text="{Binding Subtitle}" Style="{StaticResource SecondaryBodyText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" /><Button Style="{StaticResource SecondaryButton}" Content="{Binding OpenFolderText}" Command="{Binding OpenLogFolderCommand}" HorizontalAlignment="Center" Margin="0,16,0,0" /></StackPanel>
             </Border>
 
-            <Border Grid.Row="3" Margin="16,0,14,10" Padding="12" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0">
-                <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding SelectedItem, ElementName=ActivityList}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+            <TextBlock Grid.Row="3" Text="{Binding BoundedNoteText}" Style="{StaticResource CaptionText}" Margin="16,0,14,12" TextWrapping="Wrap" />
+        </Grid>
+    </Border>
+            <Border>
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource SectionSurface}">
+                        <Setter Property="Grid.Row" Value="2" />
+                        <Setter Property="Margin" Value="0,14,0,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Wide">
+                                <Setter Property="Grid.Row" Value="1" />
+                                <Setter Property="Grid.Column" Value="1" />
+                                <Setter Property="Width" Value="340" />
+                                <Setter Property="Margin" Value="14,0,0,0" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding SelectedItem, ElementName=ActivityList}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <StackPanel DataContext="{Binding SelectedItem, ElementName=ActivityList}">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><TextBlock Text="{Binding Time}" FontFamily="{StaticResource FrameHubMonoFontFamily}" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource StatusText}" Margin="12,0,0,0"/></StackPanel>
                     <TextBox Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{Binding Message}" />
                 </StackPanel>
             </Border>
 
-            <TextBlock Grid.Row="4" Text="{Binding BoundedNoteText}" Style="{StaticResource CaptionText}" Margin="16,0,14,12" TextWrapping="Wrap" />
-        </Grid>
-    </Border>
     </Grid>
 </UserControl>

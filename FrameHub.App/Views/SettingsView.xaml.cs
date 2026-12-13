@@ -51,12 +51,13 @@ public partial class SettingsView : WpfUserControl
     {
         if (DataContext is not SettingsViewModel viewModel) return;
         Window? owner = Window.GetWindow(this);
-        if (ModernDialogService.ShowConfirm(
+        if (ModernDialogService.ShowWarningConfirm(
             owner,
-            viewModel.ResetConfirmTitle,
-            viewModel.ResetConfirmMessage,
-            viewModel.ResetConfirmText,
-            viewModel.ResetCancelText))
+            new ConfirmationDialogText(
+                viewModel.ResetConfirmTitle,
+                viewModel.ResetConfirmMessage,
+                viewModel.ResetConfirmText,
+                viewModel.ResetCancelText)))
         {
             _ = viewModel.ConfirmResetSettingsAsync();
         }
@@ -108,15 +109,9 @@ public partial class SettingsView : WpfUserControl
         bool compact = ActualWidth > 0 && ActualWidth < 1100;
         if (SettingsIndexBorder != null) SettingsIndexBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         if (CategoryCombo != null) CategoryCombo.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        bool wide = ActualWidth >= 1500 && DataContext is SettingsViewModel vm
-            && (vm.IsGeneralVisible || vm.IsStartupWindowVisible || vm.IsCompanionNetworkVisible);
-        SettingsColumns.ColumnDefinitions[1].Width = new GridLength(wide ? 16 : 0);
-        SettingsColumns.ColumnDefinitions[2].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        Grid.SetColumn(RightSettingsColumn, wide ? 2 : 0);
-        Grid.SetRow(RightSettingsColumn, wide ? 0 : 1);
         if (SettingsIndexLayout != null)
         {
-            SettingsIndexLayout.ColumnDefinitions[0].Width = new GridLength(compact ? 1 : 240, compact ? GridUnitType.Star : GridUnitType.Pixel);
+            SettingsIndexLayout.ColumnDefinitions[0].Width = new GridLength(compact ? 1 : 232, compact ? GridUnitType.Star : GridUnitType.Pixel);
             SettingsIndexLayout.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 24);
             SettingsIndexLayout.ColumnDefinitions[2].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             Grid.SetColumn(SettingsRowsPanel, compact ? 0 : 2);
