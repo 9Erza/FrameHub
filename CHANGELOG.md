@@ -41,6 +41,9 @@
 - Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.
+- The Library's game panel is redesigned: launch, benchmark and optimize on top, the CPU, CS2
+  graphics and CS2 config tabs below, and a core map that shows performance cores with their threads
+  and efficiency cores separately. Clicking a core's name selects the whole core.
 
 ## [1.1.1] - 2026-11-22
 

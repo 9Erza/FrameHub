@@ -303,8 +303,7 @@
                                 BorderBrush="{StaticResource BrushBorderSubtle}"
                                 BorderThickness="0,0,0,1"
                                 Padding="0"
-                                HorizontalAlignment="Left"
-                                Margin="0,0,0,18">
+                                Margin="0,0,0,4">
                             <TabPanel IsItemsHost="True"
                                       KeyboardNavigation.TabIndex="1"
                                       Panel.ZIndex="1"
@@ -322,13 +321,7 @@
     <Style x:Key="FrameHubTabItem" TargetType="{x:Type TabItem}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource NavigationKeyboardFocus}" />
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="16,8" />
-        <Setter Property="MinHeight" Value="36" />
-        <Setter Property="MinWidth" Value="112" />
-        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="MinHeight" Value="34" />
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="14" />
@@ -336,24 +329,20 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type TabItem}">
-                    <Grid MinHeight="{TemplateBinding MinHeight}" MinWidth="{TemplateBinding MinWidth}">
-                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="6,6,0,0" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <Border x:Name="SelectionRail" Height="3" Background="Transparent" VerticalAlignment="Bottom" CornerRadius="2,2,0,0" />
+                    <Grid Background="Transparent" MinHeight="{TemplateBinding MinHeight}" Margin="0,0,24,0">
+                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border x:Name="SelectionRail" Height="2" Background="Transparent" VerticalAlignment="Bottom" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BrushSurfaceHover}" />
                             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BrushAccentSoft}" />
                             <Setter TargetName="SelectionRail" Property="Background" Value="{StaticResource BrushAccentPrimary}" />
                             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                            <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

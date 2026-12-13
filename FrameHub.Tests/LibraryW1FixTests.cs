@@ -183,8 +183,7 @@ public sealed class LibraryW1FixTests
         // All CPU editor bindings must survive the FH-100-005 reachability fix.
         foreach (string binding in new[]
         {
-            "{Binding PhysicalCores}",
-            "{Binding ThreadCores}",
+            "{Binding CoreMap}",
             "{Binding AvailableOptimizationModes}",
             "{Binding AvailablePriorities}",
             "{Binding SelectAllCoresCommand}",
@@ -200,10 +199,11 @@ public sealed class LibraryW1FixTests
         int saveCount = CountOccurrences(xaml, "{Binding CreateUpdateProfileCommand}");
         Assert.AreEqual(1, saveCount, "FH-100-005: the single existing save CTA must stay wired to CreateUpdateProfileCommand (no duplication, no removal).");
 
-        // Core lists must be bounded so the CTA stays reachable without
-        // scrolling past every core row; horizontal scroll stays off.
-        StringAssert.Contains(xaml, "MaxHeight=\"240\"", "FH-100-005: core lists must be height-bounded.");
-        Assert.IsTrue(CountOccurrences(xaml, "MaxHeight=\"240\"") >= 2, "FH-100-005: both physical and thread core lists must be bounded.");
+        // The CTA is docked below the scrolling editor, so it stays reachable however many cores there are.
+        int footer = xaml.IndexOf("x:Name=\"CpuProfileFooter\" DockPanel.Dock=\"Bottom\"", StringComparison.Ordinal);
+        int map = xaml.IndexOf("<views:CpuCoreMap", StringComparison.Ordinal);
+        int save = xaml.IndexOf("{Binding CreateUpdateProfileCommand}", StringComparison.Ordinal);
+        Assert.IsTrue(footer >= 0 && footer < save && save < map, "FH-100-005: the save CTA must sit in the docked footer, not after the core map.");
     }
 
     [TestMethod]

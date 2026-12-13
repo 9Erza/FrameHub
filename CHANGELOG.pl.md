@@ -39,6 +39,9 @@
 - Biblioteka ma też widok tabeli z profilem CPU, stanem, średnim FPS i datą ostatniego benchmarku każdej
   gry. Wybrany widok jest zapamiętywany.
 - Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
+- Panel gry w Bibliotece ma nowy układ: uruchomienie, benchmark i optymalizacja u góry, niżej zakładki
+  procesora, grafiki CS2 i konfiguracji CS2 oraz mapa rdzeni, która osobno pokazuje rdzenie wydajne z
+  ich wątkami i rdzenie energooszczędne. Kliknięcie nazwy rdzenia zaznacza cały rdzeń.
 
 ## [1.1.1] — 2026-11-22
 
