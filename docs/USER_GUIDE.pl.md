@@ -2,9 +2,9 @@
 
 [English](USER_GUIDE.md)
 
-## Instalacja lub aktualizacja (v1.1.1)
+## Instalacja lub aktualizacja (v1.2.0)
 
-Po opublikowaniu wydania pobierz `FrameHub-Setup-1.1.1.exe` z sekcji **Assets** wydania **v1.1.1** na [oficjalnej stronie GitHub Releases](https://github.com/9Erza/FrameHub/releases). Automatyczne archiwum ZIP ze źródłami nie jest instalatorem. Wymagany jest Windows 10/11 x64 oraz akceptacja uprawnień administratora.
+Po opublikowaniu wydania pobierz `FrameHub-Setup-1.2.0.exe` z sekcji **Assets** wydania **v1.2.0** na [oficjalnej stronie GitHub Releases](https://github.com/9Erza/FrameHub/releases). Automatyczne archiwum ZIP ze źródłami nie jest instalatorem. Wymagany jest Windows 10/11 x64 oraz akceptacja uprawnień administratora.
 
 Instalator oferuje **Intel PresentMon 2.5.1** jako domyślnie zaznaczony komponent opcjonalny. Po zaznaczeniu instalator wykorzystuje zweryfikowaną współdzieloną usługę/API v2.5.1 albo instaluje osadzony MSI po cichu (`/qn /norestart`); nowsza lub niezweryfikowana współdzielona instalacja nigdy nie jest automatycznie obniżana. Po odznaczeniu instalator nic nie instaluje, niczego nie naprawia i nie uruchamia `msiexec` dla PresentMon — istniejący PresentMon zostaje nietknięty i nadal może być używany. PresentMon jest współdzielonym składnikiem i może pozostać w systemie po usunięciu FrameHub. Bez PresentMon aplikacja działa normalnie, a podgląd FPS i benchmarki zgłaszają brak zależności z podaniem przyczyny.
 
@@ -14,7 +14,7 @@ Program jedynie sprawdza dostępność nowej wersji i kieruje na GitHub — nie 
 
 ---
 
-## Pierwsze uruchomienie (v1.1.1)
+## Pierwsze uruchomienie (v1.2.0)
 
 Przy świeżej instalacji (lub po pełnym wyczyszczeniu danych) FrameHub pokazuje trzykrokowy kreator: powitanie i język, funkcje opcjonalne (monitor sprzętu, Companion, Live FPS, start z Windows) i podsumowanie. Moduły opcjonalne są domyślnie WYŁĄCZONE (lekki ślad); bazowe sterowanie procesami/CPU, profile i monitor profili są zawsze włączone i nie ma ich tu do przełączenia. Kreator pracuje na szkicu zapisywanym dopiero przy Zakończ/Pomiń, więc jego zamknięcie nie uszkodzi ustawień; przerwane pierwsze uruchomienie wznawia kreatora przy kolejnym starcie.
 

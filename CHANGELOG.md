@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.0] - 2026-12-13
+
+Redesign, Performance & Reliability Update. Release notes (English and Polish): [FrameHub v1.2.0](docs/RELEASE_NOTES_1.2.0.md). Installer: `FrameHub-Setup-1.2.0.exe` in **Assets** on [GitHub Releases](https://github.com/9Erza/FrameHub/releases); upgrades keep the installer identity and all user data.
 
 ### Fixed
 
@@ -23,6 +25,13 @@
 - A capture without display timing no longer reports every frame as not displayed.
 - Esc closes FrameHub's dialogs, and About has a close button.
 - Headlines and large figures use the condensed Barlow faces that were already bundled but never drawn.
+- The Hardware monitor shows the graphics card, not the integrated GPU.
+- Uninstalling removes the startup entries FrameHub created.
+- A stopped capture stays cancelled, and leaving the Processes page stops its auto-refresh.
+- Restoring the priority of an ended game no longer races another change.
+- The latest CS2 backup preset offers the backed-up values.
+- Revoked and busy Companion telemetry connections close cleanly.
+
 ### Changed
 
 - New look, part of the desktop redesign: graphite surfaces with one ember accent, the bundled
@@ -62,6 +71,10 @@
   unsaved changes and offers a radar scale.
 - High contrast has its own design: cyan accent, a filled selected menu item and bordered panels.
 - The corners of the FrameHub logo and application icon are orange to match the new look.
+
+### Removed
+
+- Unreferenced code, resources and localization strings, the developer benchmark harness, the unused GameData concept and the Supporter edition proof of concept.
 
 ## [1.1.1] - 2026-11-22
 

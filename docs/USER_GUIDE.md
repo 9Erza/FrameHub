@@ -2,9 +2,9 @@
 
 [Polski](USER_GUIDE.pl.md)
 
-## Installing or upgrading (v1.1.1)
+## Installing or upgrading (v1.2.0)
 
-Download `FrameHub-Setup-1.1.1.exe` from the **Assets** section of the **v1.1.1** [GitHub Releases](https://github.com/9Erza/FrameHub/releases) page. Do not use the automatically generated source ZIP as an installer. The installer requires Windows 10/11 x64 and administrator permission.
+Download `FrameHub-Setup-1.2.0.exe` from the **Assets** section of the **v1.2.0** [GitHub Releases](https://github.com/9Erza/FrameHub/releases) page. Do not use the automatically generated source ZIP as an installer. The installer requires Windows 10/11 x64 and administrator permission.
 
 The installer offers **Intel PresentMon 2.5.1** as a checked-by-default optional component. When selected, Setup reuses a verified v2.5.1 shared service/API installation or installs the embedded MSI silently (`/qn /norestart`); a newer or unverified shared installation is never downgraded automatically. When deselected, Setup installs nothing, repairs nothing and never starts `msiexec` for PresentMon — an already installed PresentMon is left untouched and may still be used. PresentMon is a shared prerequisite and may remain installed after FrameHub is removed. Without PresentMon the application runs normally, while live FPS preview and benchmark capture report the missing dependency with its cause instead of failing.
 
@@ -14,7 +14,7 @@ The application only checks for updates and directs you to GitHub; it does not d
 
 ---
 
-## First-run setup (v1.1.1)
+## First-run setup (v1.2.0)
 
 On a fresh installation (or after full data erase) FrameHub shows a three-step wizard: welcome and language, the optional features (Hardware monitoring, Companion, Live FPS, Start with Windows) and a summary. Optional modules default OFF for a light footprint; core process/CPU control, profiles and the profile watcher stay always on and are not toggleable here. The wizard works on a draft saved only on Finish/Skip, so closing it cannot corrupt settings; an interrupted first run resumes the wizard on next launch.
 
