@@ -86,7 +86,7 @@ Numbers are mockup exports. One branch and pull request per stage.
 |---|---|---|
 | 8 Benchmarks | 15–18 | Overlaid comparison charts; `FrametimeChart` already draws the millisecond scale |
 | 9 Session, Processes, Profiles | 04, 06, 07, 19, 20, 39b | Keep the shared map and recovery actions reachable |
-| 10 Hardware | 21, 22 | Show collected clocks, power, hot spot, core temperatures; missing reads "—" |
+| 10 Hardware | 21, 22 | ON/OFF layouts and collected sensor details implemented; verify native readings on supported hardware |
 | 11 Settings, Logs, wizard, dialogs | 12, 23–36 | One dialog style replacing system message boxes: Cancel focused for irreversible actions, red only for delete, amber for overwrite |
 | 12 Accessibility, DPI, performance | 40–42 | Also compare 09, 10, 13, 14 (Library without covers, empty, CS2 tabs; never compared); remove unused styles, color aliases and `CurrentSubtitle`; user guide, release notes, final summary to the owner |
 
