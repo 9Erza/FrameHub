@@ -67,6 +67,14 @@ Name: "{autodesktop}\FrameHub"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Uruchom FrameHub"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
+[Registry]
+; FrameHub writes this value itself when "start with Windows" is on; remove it with the application.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "FrameHub"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
+
+[UninstallRun]
+; The elevated logon task must not outlive the executable it starts.
+Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn ""FrameHub"" /f"; Flags: runhidden; RunOnceId: "DeleteFrameHubStartupTask"
+
 [Code]
 const
   PresentMonServiceRegistryPath = 'SYSTEM\CurrentControlSet\Services\PresentMonSharedService';
