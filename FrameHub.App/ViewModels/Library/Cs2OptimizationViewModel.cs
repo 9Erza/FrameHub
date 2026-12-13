@@ -1042,11 +1042,14 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     }
 
     private bool ConfirmRestoreLatestBackup() =>
-        System.Windows.MessageBox.Show(
-            IsPolish ? "Przywrócić ostatnią kopię konfiguracji dla wybranego konta? Zastąpi to bieżące pliki. Pliki nieobecne w kopii zostaną usunięte."
-                : "Restore the latest configuration snapshot for the selected account? This replaces current files. Files recorded as absent will be removed.",
-            RestoreCs2Text, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
+        ModernDialogService.ShowWarningConfirm(
+            System.Windows.Application.Current?.MainWindow,
+            new ConfirmationDialogText(
+                RestoreCs2Text,
+                IsPolish ? "Przywrócić ostatnią kopię konfiguracji dla wybranego konta? Zastąpi to bieżące pliki. Pliki nieobecne w kopii zostaną usunięte."
+                    : "Restore the latest configuration snapshot for the selected account? This replaces current files. Files recorded as absent will be removed.",
+                RestoreCs2Text,
+                _localization.T("Dialog.Cancel")));
 
     private void OnCs2ProcessTimerTick(object? sender, EventArgs e) => RefreshCs2ProcessState();
 

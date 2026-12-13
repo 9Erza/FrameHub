@@ -13,7 +13,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using WpfMessageBox = System.Windows.MessageBox;
 using System.Windows.Input;
 
 namespace FrameHub.App.ViewModels;
@@ -940,11 +939,13 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             return prompt(deviceName);
         }
 
-        return WpfMessageBox.Show(
-            string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
-            _localization.T("Settings.CompanionRevokeConfirmTitle"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return ModernDialogService.ShowWarningConfirm(
+            System.Windows.Application.Current?.MainWindow,
+            new ConfirmationDialogText(
+                _localization.T("Settings.CompanionRevokeConfirmTitle"),
+                string.Format(_localization.T("Settings.CompanionRevokeConfirmMessage"), deviceName),
+                _localization.T("Settings.CompanionRevoke"),
+                _localization.T("Dialog.Cancel")));
     }
 
     /// <summary>

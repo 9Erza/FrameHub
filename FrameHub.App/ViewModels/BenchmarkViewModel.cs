@@ -14,10 +14,6 @@ using FrameHub.Core.Services;
 using FrameHub.Core.Services.Benchmarking;
 using FrameHub.Core.Services.Library;
 using FrameHub.Core.Services.SessionOptimization;
-using WpfMessageBox = System.Windows.MessageBox;
-using WpfMessageBoxButton = System.Windows.MessageBoxButton;
-using WpfMessageBoxImage = System.Windows.MessageBoxImage;
-using WpfMessageBoxResult = System.Windows.MessageBoxResult;
 using WpfSaveFileDialog = Microsoft.Win32.SaveFileDialog;
 
 namespace FrameHub.App.ViewModels;
@@ -847,8 +843,13 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     {
         BenchmarkHistoryEntry? entry = ResolveEntry(parameter);
         if (entry is null) return;
-        WpfMessageBoxResult answer = WpfMessageBox.Show(_localization.T("Benchmark.Delete.Confirm"), _localization.T("Benchmark.Delete.Title"), WpfMessageBoxButton.YesNo, WpfMessageBoxImage.Warning);
-        if (answer != WpfMessageBoxResult.Yes) return;
+        bool confirmed = ModernDialogService.ShowConfirm(
+            System.Windows.Application.Current?.MainWindow,
+            _localization.T("Benchmark.Delete.Title"),
+            _localization.T("Benchmark.Delete.Confirm"),
+            DeleteText,
+            _localization.T("Dialog.Cancel"));
+        if (!confirmed) return;
         try
         {
             _storage.DeleteSession(entry.SessionDirectory);

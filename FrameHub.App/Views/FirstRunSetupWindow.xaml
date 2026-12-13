@@ -14,6 +14,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -34,7 +35,46 @@
                 <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Content="{Binding SkipText}" AutomationProperties.Name="{Binding SkipText}" VerticalAlignment="Top" IsCancel="True" Click="SkipButton_Click" />
             </Grid>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="24,16,24,0">
+            <UniformGrid Grid.Row="1" Columns="3" Margin="24,12,18,0" Focusable="False">
+                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsWelcomeVisible}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOptionsVisible}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSummaryVisible}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </UniformGrid>
+
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="24,16,24,0">
                 <StackPanel>
                     <StackPanel Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                         <TextBlock Text="{Binding WelcomeTitle}" Style="{StaticResource SectionTitleText}" />
@@ -54,38 +94,55 @@
 
                         <Border Style="{StaticResource SectionSurface}" Margin="0,14,0,0">
                             <StackPanel>
-                                <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding HardwareText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <CheckBox Content="{Binding HardwareEnableLabel}" IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding HardwareEnableLabel}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding CompanionText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <CheckBox Content="{Binding CompanionEnableLabel}" IsChecked="{Binding CompanionEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding CompanionEnableLabel}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding LiveFpsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <CheckBox Content="{Binding LiveFpsEnableLabel}" IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding LiveFpsEnableLabel}" IsEnabled="{Binding CompanionEnabled}" />
-                                <TextBlock Text="{Binding LiveFpsRequiresCompanionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding CompanionEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                                <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource DataTitleText}" />
-                                <TextBlock Text="{Binding StartupText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <CheckBox Content="{Binding StartupEnableLabel}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" Margin="0,10,0,0" AutomationProperties.Name="{Binding StartupEnableLabel}" />
+                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                                  IsChecked="{Binding HardwareMonitorEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding HardwareEnableLabel}"
+                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding HardwareTitle}" Style="{StaticResource DataTitleText}" />
+                                            <TextBlock Text="{Binding HardwareText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding HardwareCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                                  IsChecked="{Binding CompanionEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding CompanionEnableLabel}"
+                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding CompanionTitle}" Style="{StaticResource DataTitleText}" />
+                                            <TextBlock Text="{Binding CompanionText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding CompanionCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                                  IsChecked="{Binding LiveTelemetryEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding LiveFpsEnableLabel}" IsEnabled="{Binding CompanionEnabled}"
+                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding LiveFpsTitle}" Style="{StaticResource DataTitleText}" />
+                                            <TextBlock Text="{Binding LiveFpsText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding LiveFpsCostText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding LiveFpsRequiresCompanionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Visibility="{Binding CompanionEnabled, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                            <TextBlock Text="{Binding LiveFpsBenchmarkNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource InlineRow}" Padding="0,10">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}" AutomationProperties.Name="{Binding StartupEnableLabel}"
+                                                  VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding StartupTitle}" Style="{StaticResource DataTitleText}" />
+                                            <TextBlock Text="{Binding StartupText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -94,14 +151,14 @@
                         <TextBlock Text="{Binding SummaryTitle}" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Text="{Binding SummaryHint}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0">
-                            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" FontFamily="{StaticResource FrameHubMonoFontFamily}" />
+                            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" LineHeight="24" />
                         </Border>
                         <TextBlock Text="{Binding StartupStatus}" Style="{StaticResource StatusText}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding StartupStatus, Converter={StaticResource NonEmptyToVisibilityConverter}}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid Grid.Row="2" Margin="24,16,24,22">
+            <Grid Grid.Row="3" Margin="24,16,24,22">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -109,7 +166,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText}" MinWidth="110" />
-                <Button Grid.Column="2" x:Name="NextButton" Style="{StaticResource SecondaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextText}" MinWidth="110" Margin="0,0,8,0" Visibility="{Binding IsLastStep, Converter={StaticResource InverseBoolToVisibilityConverter}}" IsDefault="True" />
+                <Button Grid.Column="2" x:Name="NextButton" Style="{StaticResource PrimaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource InverseBoolToVisibilityConverter}}" IsDefault="True" />
                 <Button x:Name="FinishButton" Grid.Column="3" Style="{StaticResource PrimaryButton}" Content="{Binding FinishText}" Command="{Binding FinishCommand}" AutomationProperties.Name="{Binding FinishText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource BoolToVisibilityConverter}}" IsDefault="True" />
             </Grid>
         </Grid>

@@ -45,6 +45,8 @@ public sealed record AboutDialogContent(
     AboutDialogAction Notices,
     IReadOnlyList<AboutDialogAction> Links);
 
+public sealed record ConfirmationDialogText(string Title, string Message, string Confirm, string Cancel);
+
 public static class ModernDialogService
 {
     public static void ShowInfo(WpfWindow? owner, string title, string message, string buttonText = "OK")
@@ -84,20 +86,29 @@ public static class ModernDialogService
     /// Modal destructive-action confirmation. Returns true only when the user
     /// explicitly clicks the confirm button; closing, Esc or Cancel returns false.
     /// </summary>
-    public static bool ShowConfirm(WpfWindow? owner, string title, string message, string confirmText, string cancelText)
+    public static bool ShowConfirm(WpfWindow? owner, string title, string message, string confirmText, string cancelText) =>
+        PresentConfirmation(owner, new ConfirmationDialogText(title, message, confirmText, cancelText), new ConfirmationAppearance("DangerButton", DangerBrush));
+
+    public static bool ShowWarningConfirm(WpfWindow? owner, ConfirmationDialogText text) =>
+        PresentConfirmation(owner, text, new ConfirmationAppearance("WarningButton", WarningBrush));
+
+    private sealed record ConfirmationAppearance(string ButtonStyle, MediaBrush Icon);
+
+    private static bool PresentConfirmation(WpfWindow? owner, ConfirmationDialogText text, ConfirmationAppearance appearance)
     {
-        var dialog = CreateDialog(owner, title);
+        var dialog = CreateDialog(owner, text.Title);
         bool confirmed = false;
 
-        var confirmButton = CreateButton(confirmText, "DangerButton");
+        var confirmButton = CreateButton(text.Confirm, appearance.ButtonStyle);
         confirmButton.Click += (_, _) => { confirmed = true; dialog.Close(); };
-        var cancelButton = CreateButton(cancelText, "SecondaryButton");
+        var cancelButton = CreateButton(text.Cancel, "SecondaryButton");
         cancelButton.IsCancel = true;
         cancelButton.Click += (_, _) => dialog.Close();
         cancelButton.IsDefault = true;
+        dialog.Loaded += (_, _) => cancelButton.Focus();
 
         var rootStack = new WpfStackPanel();
-        rootStack.Children.Add(CreateHeader(title, message, new HeaderStyle("!", DangerBrush, SecondaryTextBrush)));
+        rootStack.Children.Add(CreateHeader(text.Title, text.Message, new HeaderStyle("!", appearance.Icon, SecondaryTextBrush)));
         rootStack.Children.Add(CreateButtonRow(cancelButton, confirmButton));
 
         Present(dialog, CreateFrame(rootStack));
@@ -136,6 +147,7 @@ public static class ModernDialogService
     private static MediaBrush PrimaryTextBrush => Brush("BrushTextPrimary", MediaBrushes.White);
     private static MediaBrush SecondaryTextBrush => Brush("BrushTextSecondary", MediaBrushes.LightSteelBlue);
     private static MediaBrush AccentBrush => Brush("BrushPrimary", MediaBrushes.DeepSkyBlue);
+    private static MediaBrush WarningBrush => Brush("BrushWarning", MediaBrushes.DarkOrange);
     private static MediaBrush DangerBrush => Brush("BrushDanger", Solid(255, 85, 85));
 
     private static MediaSolidColorBrush Solid(byte red, byte green, byte blue) => new(MediaColor.FromRgb(red, green, blue));

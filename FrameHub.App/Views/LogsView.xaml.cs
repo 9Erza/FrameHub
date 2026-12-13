@@ -12,6 +12,7 @@ public partial class LogsView : WpfUserControl
     public LogsView()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => Tag = e.NewSize.Width >= 1000 ? "Wide" : null;
         DataContextChanged += (_, _) => Subscribe();
         Subscribe();
     }
