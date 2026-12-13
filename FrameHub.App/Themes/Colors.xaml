@@ -65,6 +65,7 @@
     <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
+    <SolidColorBrush x:Key="BrushBenchmarkOverlay" Color="#65AAF9" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorFocus}" />
     <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />

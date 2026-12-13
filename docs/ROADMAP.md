@@ -73,7 +73,8 @@ run FrameHub on the owner's system, touch processes or real user data, or instal
 | 5 Library: grid, table, game panel | Merged (PRs 113–115) |
 | 6 CPU core map | Shared map in Library, Processes and Profiles |
 | 7 Dashboard | Merged in PR 116; real DPI, high contrast and Steam artwork remain unverified |
-| 8–12 | Not started |
+| 8 Benchmarks | Compare captures on a shared frametime chart; capture and history workspaces updated |
+| 9, 11–12 | Remaining design work |
 
 Dashboard validation compared the idle and active layouts with synthetic data. Comparing a real Steam
 banner and chart together, checking native DPI and measuring overhead remain open.
@@ -84,7 +85,7 @@ Numbers are mockup exports. One branch and pull request per stage.
 
 | Stage | Mockups | Notes |
 |---|---|---|
-| 8 Benchmarks | 15–18 | Overlaid comparison charts; `FrametimeChart` already draws the millisecond scale |
+| 8 Benchmarks | 15–18 | Synthetic comparison verified; live capture and populated layouts at native DPI remain unverified |
 | 9 Session, Processes, Profiles | 04, 06, 07, 19, 20, 39b | Keep the shared map and recovery actions reachable |
 | 10 Hardware | 21, 22 | ON/OFF layouts and collected sensor details implemented; verify native readings on supported hardware |
 | 11 Settings, Logs, wizard, dialogs | 12, 23–36 | One dialog style replacing system message boxes: Cancel focused for irreversible actions, red only for delete, amber for overwrite |

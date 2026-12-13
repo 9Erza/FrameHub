@@ -63,6 +63,8 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     private double _elapsedSeconds;
     private int _selectedTabIndex;
 
+    public BenchmarkComparisonChartViewModel ComparisonChart { get; }
+
     public ObservableCollection<BenchmarkGameOptionViewModel> Games { get; } = new();
     public ObservableCollection<BenchmarkHistoryItemViewModel> History { get; } = new();
     public ObservableCollection<BenchmarkComparisonRowViewModel> ComparisonRows { get; } = new();
@@ -240,7 +242,14 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public int CountdownSeconds { get => _countdownSeconds; set { if (SetProperty(ref _countdownSeconds, value)) NotifyCountdownSelections(); } }
     public int RemainingCountdown { get => _remainingCountdown; private set { if (SetProperty(ref _remainingCountdown, value)) OnPropertyChanged(nameof(StateText)); } }
     public double ElapsedSeconds { get => _elapsedSeconds; private set { if (SetProperty(ref _elapsedSeconds, value)) { OnPropertyChanged(nameof(ProgressValue)); OnPropertyChanged(nameof(ProgressText)); } } }
-    public int SelectedTabIndex { get => _selectedTabIndex; set => SetProperty(ref _selectedTabIndex, value); }
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set
+        {
+            if (SetProperty(ref _selectedTabIndex, value)) UpdateComparisonChart();
+        }
+    }
 
     public BenchmarkViewModel(
         LocalizationService localization,
@@ -263,6 +272,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         _backendFactory = backendFactory ?? (() => new PresentMonApiCaptureBackend(storage: _storage));
         _sessionOptimizationProvider = sessionOptimizationProvider ?? (() => new SessionStateService().Load()?.IsActive);
         _logger = logger ?? LoggerService.Instance;
+        ComparisonChart = new BenchmarkComparisonChartViewModel(_storage, localization, _logger);
         _engineProbe = engineProbe;
         _coordinator = coordinator ?? (backendFactory != null || storage != null ? new BenchmarkCaptureCoordinator(_storage, _backendFactory) : (runtime.BenchmarkCoordinator ?? new BenchmarkCaptureCoordinator(_storage, _backendFactory)));
         _coordinator.StateChanged += OnCoordinatorStateChanged;
@@ -392,10 +402,15 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         _detectionTimer.Start();
+        UpdateComparisonChart();
         _ = RefreshGamesAsync();
     }
 
-    public void Deactivate() => _detectionTimer.Stop();
+    public void Deactivate()
+    {
+        _detectionTimer.Stop();
+        UpdateComparisonChart();
+    }
 
     public void Preselect(LibraryItem item)
     {
@@ -671,6 +686,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
 
     public void RefreshTexts()
     {
+        ComparisonChart.RefreshTexts();
         Guid? selectedId = SelectedHistory?.Entry.Metadata.SessionId;
         Guid? comparisonAId = ComparisonA?.Entry.Metadata.SessionId;
         Guid? comparisonBId = ComparisonB?.Entry.Metadata.SessionId;
@@ -706,8 +722,22 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private void UpdateComparisonChart() => DispatchIfRequired(() =>
+    {
+        if (_disposed) return;
+        bool isComparisonVisible = SelectedTabIndex == 2 && _detectionTimer.IsEnabled;
+        if (isComparisonVisible && CanExportComparison)
+        {
+            _ = TrackBackgroundWork(ComparisonChart.LoadAsync(ComparisonA!.Entry, ComparisonB!.Entry));
+            return;
+        }
+
+        ComparisonChart.Clear();
+    });
+
     private void RebuildComparison()
     {
+        UpdateComparisonChart();
         // ComparisonRows/EnvironmentDifferenceRows are rebuilt from the UI/test thread
         // (ComparisonA/B setters) and from ThreadPool history refreshes
         // (RefreshHistoryAsync fire-and-forget). ObservableCollection is not thread-safe:
@@ -910,6 +940,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        ComparisonChart.Clear();
         _visualResetCts?.Cancel();
         _visualResetCts?.Dispose();
         _coordinator.StateChanged -= OnCoordinatorStateChanged;

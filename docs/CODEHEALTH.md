@@ -77,3 +77,6 @@ Take a file from the table only when a task touches it, and cover its behavior b
 
 The Hardware monitor stage exposes existing readings through the current sensor lease. Local
 reviews preserve the Hardware view model score of 9.09.
+
+Benchmark Comparison shares `FrametimeChart` and uses a presentation model for the two reduced
+series. The existing `BenchmarkViewModel.cs` remains at 8.01 in local review.

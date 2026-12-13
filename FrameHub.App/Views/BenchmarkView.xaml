@@ -92,7 +92,7 @@
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="1.65*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Border Style="{StaticResource SectionSurface}">
-                        <StackPanel><TextBlock Text="{Binding ChartLabel}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,10"/><controls:FrametimeChart Points="{Binding ChartPoints, Mode=OneWay}" Height="280"/></StackPanel>
+                        <StackPanel><TextBlock Text="{Binding ChartLabel}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,10"/><controls:FrametimeChart Points="{Binding ChartPoints, Mode=OneWay}" Height="200" MinHeight="0"/></StackPanel>
                     </Border>
                     <StackPanel Grid.Column="2">
                         <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14">
@@ -211,7 +211,7 @@
                         </Grid>
                     </Border>
                     <Grid x:Name="CaptureWorkspace" Margin="0,0,0,18">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="0"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <Border x:Name="CaptureConfigurationPanel" Style="{StaticResource SectionSurface}">
                             <StackPanel>
@@ -232,7 +232,7 @@
                                         <TextBlock Text="{Binding SelectedGame.ProcessDetail}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right"/>
                                     </StackPanel>
                                 </Grid>
-                                <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding ChangeGameText}" Style="{StaticResource TinyCapsText}" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><Grid MinWidth="300"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid></DataTemplate></ComboBox.ItemTemplate></ComboBox></Grid>
+                                <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding ChangeGameText}" Style="{StaticResource TinyCapsText}" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid></DataTemplate></ComboBox.ItemTemplate></ComboBox></Grid>
                                 <!-- Primary action directly under the target: visible without scrolling at 1540x900. -->
                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0"><Button Style="{StaticResource PrimaryButton}" Content="{Binding StartText}" Command="{Binding StartCommand}" AutomationProperties.Name="{Binding StartText}" MinWidth="190" Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}"/><Button Style="{StaticResource DangerButton}" Content="{Binding StopText}" Command="{Binding StopCommand}" AutomationProperties.Name="{Binding StopText}" MinWidth="190" Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}"/></StackPanel>
                                 <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16"/>
@@ -242,27 +242,31 @@
                                 <TextBlock Text="{Binding CountdownLabel}" Style="{StaticResource TinyCapsText}" Margin="0,7,0,7"/>
                                 <WrapPanel><RadioButton Content="0 s" IsChecked="{Binding Countdown0Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="3 s" IsChecked="{Binding Countdown3Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="5 s" IsChecked="{Binding Countdown5Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}"/></WrapPanel>
                                 <TextBlock Text="{Binding ComparableHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+
+                                <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14">
+                                    <StackPanel><TextBlock Text="{Binding HotkeyStatusText}" Style="{StaticResource TinyCapsText}"/><ItemsControl ItemsSource="{Binding HotkeyTokens}" Margin="0,9,0,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource KeyCap}"><TextBlock Text="{Binding}" Style="{StaticResource StatusText}"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource StateBanner}">
+                                    <StackPanel>
+                                         <!-- QA E F7: the readiness strip above carries the full engine
+                                              message; this console keeps the short state + target context,
+                                              so "Unavailable" is not repeated three times. -->
+                                         <TextBlock Text="{Binding CurrentStateTitle}" Style="{StaticResource TinyCapsText}"/><Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding StateText}" Style="{StaticResource SectionTitleText}"/><TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid><ProgressBar x:Name="CaptureProgressBar" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,10,0,0" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/><TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"/><Expander Header="{Binding DiagnosticsText}" Margin="0,6,0,0"><TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/></Expander></StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 
                         <StackPanel x:Name="CaptureStatusPanel" Grid.Column="2">
-                            <!-- Single progress console: hotkey context + live capture state. Engine lives in the strip above. -->
-                            <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14">
-                                <StackPanel><TextBlock Text="{Binding HotkeyStatusText}" Style="{StaticResource TinyCapsText}"/><ItemsControl ItemsSource="{Binding HotkeyTokens}" Margin="0,9,0,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource KeyCap}"><TextBlock Text="{Binding}" Style="{StaticResource StatusText}"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource StateBanner}">
+                            <Border Style="{StaticResource SectionSurface}">
                                 <StackPanel>
-                                     <!-- QA E F7: the readiness strip above carries the full engine
-                                          message; this console keeps the short state + target context,
-                                          so "Unavailable" is not repeated three times. -->
-                                     <TextBlock Text="{Binding CurrentStateTitle}" Style="{StaticResource TinyCapsText}"/><Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding StateText}" Style="{StaticResource SectionTitleText}"/><TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid><ProgressBar x:Name="CaptureProgressBar" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,10,0,0" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/><TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"/><Expander Header="{Binding DiagnosticsText}" Margin="0,6,0,0"><TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/></Expander></StackPanel>
+                                    <TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,10" />
+                                    <TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                               Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                    <ContentControl Content="{Binding CurrentResult}" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </Grid>
-                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,6,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <Border Style="{StaticResource ChapterBand}" Margin="0,20,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <StackPanel><TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,10" /><ContentControl Content="{Binding CurrentResult}" /></StackPanel>
-                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -273,7 +277,7 @@
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480"><TextBlock Text="&#xE81E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="32" Foreground="{StaticResource BrushAccentPrimary}" HorizontalAlignment="Center"/><TextBlock Text="{Binding HistoryEmptyText}" Style="{StaticResource SectionTitleText}" TextAlignment="Center" Margin="0,10,0,0"/><TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,5,0,0"/><Button Style="{StaticResource SecondaryButton}" Content="{Binding RefreshText}" Command="{Binding RefreshHistoryCommand}" AutomationProperties.Name="{Binding RefreshText}" HorizontalAlignment="Center" Margin="0,16,0,0" MinHeight="36"/></StackPanel>
                 </Border>
                 <Grid x:Name="HistoryWorkspace" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="350"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="0"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Border x:Name="HistoryListPanel" Style="{StaticResource SectionSurface}">
                         <DockPanel><Grid DockPanel.Dock="Top" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding HistoryTabText}" Style="{StaticResource SectionTitleText}"/><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshText}" Command="{Binding RefreshHistoryCommand}"/></Grid><ListBox ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory, Mode=TwoWay}" ItemContainerStyle="{StaticResource BenchmarkHistoryListItem}" Background="Transparent" BorderThickness="0" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"><ListBox.ItemTemplate><DataTemplate><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding GameName}" Style="{StaticResource DataTitleText}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding QualityText}" Style="{StaticResource BenchmarkQualityText}"/></Grid><TextBlock Text="{Binding DateText}" Style="{StaticResource CaptionText}" Margin="0,2,0,8"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding AverageLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding AverageFpsText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding OneLowLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding OnePercentLowText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel></Grid><TextBlock Text="{Binding CpuProfileText}" Style="{StaticResource CaptionText}" Margin="0,7,0,0"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel>
@@ -295,27 +299,59 @@
                             <Border Grid.Column="2" Style="{StaticResource SectionSurface}"><StackPanel><TextBlock Text="{Binding CompareSessionBHeader}" Style="{StaticResource TinyCapsText}"/><ComboBox ItemsSource="{Binding History}" SelectedItem="{Binding ComparisonB, Mode=TwoWay}" Margin="0,8,0,10"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding ComparisonDisplayText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ComparisonDisplayText}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><ContentControl Content="{Binding ComparisonB}"><ContentControl.ContentTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding GameName}" Style="{StaticResource SectionTitleText}"/><TextBlock Text="{Binding DateText}" Style="{StaticResource CaptionText}"/><Grid Margin="0,9,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding AverageLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding AverageFpsText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding OneLowLabel}" Style="{StaticResource TinyCapsText}"/><TextBlock Text="{Binding OnePercentLowText, StringFormat={}{0} FPS}" Style="{StaticResource SecondaryMetricText}"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding QualityText}" Style="{StaticResource BenchmarkQualityText}" VerticalAlignment="Bottom"/></Grid></StackPanel></DataTemplate></ContentControl.ContentTemplate></ContentControl></StackPanel></Border>
                         </Grid>
                         <TextBlock Text="{Binding CompareValidationText}" Style="{StaticResource StatusText}" Margin="0,0,0,10"/>
-                        <Border Style="{StaticResource SectionSurface}">
-                            <StackPanel><Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding CompareMetricHeader}" Style="{StaticResource TinyCapsText}"/><TextBlock Grid.Column="1" Text="{Binding CompareSessionAHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="2" Text="{Binding CompareSessionBHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="3" Text="{Binding CompareDeltaHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="4" Text="{Binding CompareChangeHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/></Grid><ItemsControl ItemsSource="{Binding ComparisonRows}"><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource InlineRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}"/><TextBlock Grid.Column="1" Text="{Binding SessionA}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="2" Text="{Binding SessionB}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="3" Text="{Binding Delta}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="4" Text="{Binding Percentage}" Style="{StaticResource DataTitleText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
-                        </Border>
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right"><Button Style="{StaticResource SecondaryButton}" Content="{Binding ExportComparisonCsvText}" Command="{Binding ExportComparisonCommand}" CommandParameter="csv"/><Button Style="{StaticResource SecondaryButton}" Content="{Binding ExportComparisonMarkdownText}" Command="{Binding ExportComparisonCommand}" CommandParameter="md" Margin="8,0,0,0"/></StackPanel>
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0" Visibility="{Binding HasEnvironmentDifferences, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid x:Name="ComparisonWorkspace">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{Binding EnvironmentDifferencesTitle}" Style="{StaticResource DataTitleText}"/>
-                                <TextBlock Text="{Binding EnvironmentDifferencesHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,8"/>
-                                <ItemsControl ItemsSource="{Binding EnvironmentDifferenceRows}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,0,0,6">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding ChangeText}" Style="{StaticResource BodyText}"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Border Style="{StaticResource SectionSurface}">
+                                    <StackPanel><Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding CompareMetricHeader}" Style="{StaticResource TinyCapsText}"/><TextBlock Grid.Column="1" Text="{Binding CompareSessionAHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="2" Text="{Binding CompareSessionBHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="3" Text="{Binding CompareDeltaHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="4" Text="{Binding CompareChangeHeader}" Style="{StaticResource TinyCapsText}" TextAlignment="Right" Margin="8,0,0,0"/></Grid><ItemsControl ItemsSource="{Binding ComparisonRows}"><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource InlineRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" Style="{StaticResource DataTitleText}"/><TextBlock Grid.Column="1" Text="{Binding SessionA}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="2" Text="{Binding SessionB}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="3" Text="{Binding Delta}" Style="{StaticResource BodyText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/><TextBlock Grid.Column="4" Text="{Binding Percentage}" Style="{StaticResource DataTitleText}" FontFamily="{StaticResource FrameHubMonoFontFamily}" TextAlignment="Right" Margin="8,0,0,0"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right"><Button Style="{StaticResource SecondaryButton}" Content="{Binding ExportComparisonCsvText}" Command="{Binding ExportComparisonCommand}" CommandParameter="csv"/><Button Style="{StaticResource SecondaryButton}" Content="{Binding ExportComparisonMarkdownText}" Command="{Binding ExportComparisonCommand}" CommandParameter="md" Margin="8,0,0,0"/></StackPanel>
                             </StackPanel>
-                        </Border>
+                            <StackPanel x:Name="ComparisonDetailPanel" Grid.Column="2">
+                                <Border Style="{StaticResource SectionSurface}"
+                                        Visibility="{Binding CanExportComparison, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ComparisonChart.Title}" Style="{StaticResource SectionTitleText}" />
+                                        <TextBlock Text="{Binding ComparisonChart.Message}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        <StackPanel Visibility="{Binding ComparisonChart.HasChart, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <WrapPanel Margin="0,8,0,4">
+                                                <Line X2="20" Stroke="{StaticResource BrushAccentPrimary}" StrokeThickness="2" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding CompareSessionAHeader}" Style="{StaticResource CaptionText}" Margin="0,0,16,0" />
+                                                <Line X2="20" Stroke="{StaticResource BrushBenchmarkOverlay}" StrokeThickness="2" StrokeDashArray="2,2" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding CompareSessionBHeader}" Style="{StaticResource CaptionText}" />
+                                            </WrapPanel>
+                                            <controls:FrametimeChart Points="{Binding ComparisonChart.FirstPoints}" OverlayPoints="{Binding ComparisonChart.SecondPoints}"
+                                                                     Height="220" AutomationProperties.Name="{Binding ComparisonChart.Title}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0" Visibility="{Binding HasEnvironmentDifferences, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding EnvironmentDifferencesTitle}" Style="{StaticResource DataTitleText}"/>
+                                        <TextBlock Text="{Binding EnvironmentDifferencesHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding EnvironmentDifferenceRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,6">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding ChangeText}" Style="{StaticResource BodyText}"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
