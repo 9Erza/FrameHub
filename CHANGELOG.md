@@ -9,6 +9,9 @@
 - A Stop arriving just as a benchmark finished no longer leaves FrameHub refusing every optimization.
 - A temporary CPU selection and stopping a background app can no longer reach a different process that
   took over the same process ID.
+- Session Optimization lists games added to the Library after startup.
+- The Dashboard no longer reports "No active session" while a session is running.
+- A process that cannot be suspended is now named in the log together with the reason.
 - CS2 config files are written without a byte order mark, which could break the first `autoexec.cfg`
   command.
 - Restoring a CS2 backup first keeps the files it replaces, under `Backups\CS2\before-restore`.

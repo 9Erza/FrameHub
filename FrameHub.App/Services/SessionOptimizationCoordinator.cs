@@ -592,6 +592,7 @@ public sealed partial class SessionOptimizationCoordinator : IDisposable, IAsync
 
             SessionActionResult processResult = _suspendService.SuspendProcesses([candidate]);
             context.FailedCount += processResult.FailedCount;
+            processResult.Messages.ForEach(message => _logger.Warn($"Could not suspend {message}"));
             journal.PlannedProcesses.RemoveAll(record => SameProcessIdentity(record, planned));
             if (processResult.Records.Count > 0)
                 journal.SuspendedProcesses.Add(processResult.Records[0]);
