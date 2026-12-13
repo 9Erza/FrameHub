@@ -405,9 +405,6 @@
                             <!-- Permissions of the selected device -->
                             <Border DataContext="{Binding SelectedItem, ElementName=PairedDevicesList}">
                                 <Border.Resources>
-                                    <Style TargetType="Grid" x:Key="MatrixRow">
-                                        <Setter Property="Height" Value="34" />
-                                    </Style>
                                 </Border.Resources>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">

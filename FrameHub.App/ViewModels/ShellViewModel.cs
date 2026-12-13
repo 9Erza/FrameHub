@@ -84,7 +84,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     public string MaximizeRestoreTooltip => _localization.T("Window.MaximizeRestore");
     public string CloseTooltip => _localization.T("Window.Close");
     public string RepositoryTooltip => _localization.T("Footer.Repository");
-    public string AuthorTooltip => _localization.T("Footer.Author");
     public string AuthorLabel => _localization.T("Footer.AuthorLabel");
     public string WebsiteTooltip => _localization.T("Footer.Website");
     public string SupportTooltip => _localization.T("Footer.Support");
@@ -340,7 +339,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SidebarToolsTitle));
         OnPropertyChanged(nameof(AboutEntryText));
         OnPropertyChanged(nameof(RepositoryTooltip));
-        OnPropertyChanged(nameof(AuthorTooltip));
         OnPropertyChanged(nameof(AuthorLabel));
         OnPropertyChanged(nameof(WebsiteTooltip));
         OnPropertyChanged(nameof(SupportTooltip));

@@ -86,14 +86,12 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string CaptureActiveHint => _localization.T("Benchmark.Capture.ActiveHint");
     public string CaptureHotkeyLabel => _localization.T("Benchmark.Capture.HotkeyLabel");
     public string CaptureHotkeyAlternative => _localization.T("Benchmark.Capture.HotkeyAlternative");
-    public string EngineLabel => _localization.T("Benchmark.Engine.Label");
     public string EngineStatus => _engineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Engine.Unavailable");
     public string EngineHint => _engineReady ? _localization.T("Benchmark.Engine.ReadyHint") : _localization.T("Benchmark.Engine.NoService");
     public string SendToCompareText => _localization.T("Benchmark.History.SendToCompare");
     public string ExportNoteText => _localization.T("Benchmark.History.ExportNote");
     public bool CanSendToCompare => SelectedHistory is not null;
     public ICommand SendToCompareCommand { get; }
-    public string EngineVersionText => _engineVersion ?? _localization.T("Benchmark.Unavailable");
     public string EmptyGamesText => _localization.T("Benchmark.Games.Empty");
     /// <summary>Hint under the "No running game detected" title (the title already says it).</summary>
     public string NoRunningGameHint => _localization.T("Benchmark.Game.NoneHint");
@@ -180,8 +178,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             return gesture is null ? [_localization.T("Benchmark.Hotkey.NotConfigured")] : gesture.Value.ToString().Split(" + ", StringSplitOptions.RemoveEmptyEntries);
         }
     }
-    public string TestConfigurationTitle => _localization.T("Benchmark.Capture.Configuration");
-    public string CurrentStateTitle => _localization.T("Benchmark.Capture.CurrentState");
     public string LatestResultTitle => _localization.T(IsCaptureActive ? "Benchmark.Capture.PreviousResult" : "Benchmark.Capture.LatestResult");
     public string ChangeGameText => _localization.T("Benchmark.Game.Change");
     public string NoRunningGameTitle => _localization.T("Benchmark.Game.NoneTitle");
@@ -837,7 +833,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             EngineReady = ready;
             _engineVersion = version;
             TechnicalError = error ?? string.Empty;
-            OnPropertyChanged(nameof(EngineVersionText));
             return;
         }
         try
@@ -845,7 +840,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
             string path = new PresentMonApiDllLocator().Locate();
             EngineReady = true;
             _engineVersion = FileVersionInfo.GetVersionInfo(path).FileVersion;
-            OnPropertyChanged(nameof(EngineVersionText));
         }
         catch (Exception ex)
         {

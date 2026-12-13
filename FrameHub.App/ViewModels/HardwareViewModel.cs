@@ -37,7 +37,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     public string Title => _localization.T("Hardware.Title");
     public string Subtitle => _localization.T("Hardware.Subtitle");
     public string TelemetryTitle => _localization.T("Hardware.Telemetry.Title");
-    public string TelemetryDescription => _localization.T("Hardware.Telemetry.Description");
     public string CpuLabel => _localization.T("Hardware.Cpu");
     public string GpuLabel => _localization.T("Hardware.Gpu");
     public string CpuLoadLabel => _localization.T("Hardware.CpuLoad");
@@ -174,8 +173,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         : IsProfileWatcherWorking ? _localization.T("Hardware.ProfileWatcher.StatusActive") : _localization.T("Hardware.ProfileWatcher.StatusIdle");
     public string StorageSensorsTitle => _localization.T("Hardware.StorageSensors.Title");
     public string StorageSensorsDescription => _localization.T("Hardware.StorageSensors.Description");
-    public string RefreshModesTitle => _localization.T("Hardware.RefreshModes.Title");
-    public string RefreshModesDescription => _localization.T("Hardware.RefreshModes.Description");
     public string TimerResolutionTitle => _localization.T("Hardware.TimerResolution.Title");
     public string TimerResolutionDescription => _localization.T("Hardware.TimerResolution.Description");
     public string TimerResolutionRefreshText => _localization.T("Hardware.TimerResolution.Refresh");
@@ -219,7 +216,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public string MonitorStatus => IsMonitorEnabled ? _localization.T("Hardware.Monitor.On") : _localization.T("Hardware.Monitor.Off");
     public string MonitorDescription => IsMonitorEnabled
         ? _localization.T("Hardware.Monitor.DescriptionOn")
         : _localization.T("Hardware.Monitor.DescriptionOff");
@@ -245,7 +241,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     public string CpuLoadText => FormatLoadPercent(IsMonitorEnabled, CpuLoad);
     public string GpuTempText => IsMonitorEnabled && GpuTemp > 0 ? $"{GpuTemp:N1} °C" : "-- °C";
     public string GpuLoadText => FormatLoadPercent(IsMonitorEnabled, GpuLoad);
-    public string RamUsageText => FormatLoadPercent(IsMonitorEnabled, RamUsage);
     public static string FormatStorageInfo(bool isMonitorEnabled, string? storageInfo, string unavailableText)
     {
         if (!isMonitorEnabled) return "--";
@@ -268,7 +263,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         }
     }
     public string RamUsedTotalText => FormatUsedTotalGb(IsMonitorEnabled, RamUsedGb, RamTotalGb);
-    public string VramUsageText => FormatLoadPercent(IsMonitorEnabled, VramUsage);
     public string VramUsedTotalText => FormatVramUsedTotalGb(IsMonitorEnabled, VramUsedBytes, VramTotalBytes);
 
     public bool IsCpuElevationHintVisible => ShouldShowCpuElevationHint(IsMonitorEnabled, CpuTemp, IsProcessElevated);
@@ -277,10 +271,10 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     public double CpuLoad { get => _cpuLoad; set { if (SetProperty(ref _cpuLoad, value)) OnPropertyChanged(nameof(CpuLoadText)); } }
     public double GpuTemp { get => _gpuTemp; set { if (SetProperty(ref _gpuTemp, value)) OnPropertyChanged(nameof(GpuTempText)); } }
     public double GpuLoad { get => _gpuLoad; set { if (SetProperty(ref _gpuLoad, value)) OnPropertyChanged(nameof(GpuLoadText)); } }
-    public double RamUsage { get => _ramUsage; set { if (SetProperty(ref _ramUsage, value)) OnPropertyChanged(nameof(RamUsageText)); } }
+    public double RamUsage { get => _ramUsage; set => SetProperty(ref _ramUsage, value); }
     public double RamUsedGb { get => _ramUsedGb; set { if (SetProperty(ref _ramUsedGb, value)) OnPropertyChanged(nameof(RamUsedTotalText)); } }
     public double RamTotalGb { get => _ramTotalGb; set { if (SetProperty(ref _ramTotalGb, value)) OnPropertyChanged(nameof(RamUsedTotalText)); } }
-    public double VramUsage { get => _vramUsage; set { if (SetProperty(ref _vramUsage, value)) OnPropertyChanged(nameof(VramUsageText)); } }
+    public double VramUsage { get => _vramUsage; set => SetProperty(ref _vramUsage, value); }
     public long? VramUsedBytes { get; private set; }
     public long? VramTotalBytes { get; private set; }
 
@@ -322,7 +316,6 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     private void OnSettingsChanged()
     {
         OnPropertyChanged(nameof(IsMonitorEnabled));
-        OnPropertyChanged(nameof(MonitorStatus));
         OnPropertyChanged(nameof(MonitorDescription));
         OnPropertyChanged(nameof(BackendStatusText));
         OnPropertyChanged(nameof(IsCpuElevationHintVisible));
@@ -330,9 +323,7 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CpuLoadText));
         OnPropertyChanged(nameof(GpuTempText));
         OnPropertyChanged(nameof(GpuLoadText));
-        OnPropertyChanged(nameof(RamUsageText));
         OnPropertyChanged(nameof(RamUsedTotalText));
-        OnPropertyChanged(nameof(VramUsageText));
         OnPropertyChanged(nameof(VramUsedTotalText));
         OnPropertyChanged(nameof(StorageInfoText));
         if (!IsMonitorEnabled)

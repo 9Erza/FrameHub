@@ -7,11 +7,6 @@
              xmlns:benchmarkModels="clr-namespace:FrameHub.Core.Models.Benchmarking;assembly=FrameHub.Core"
              UseLayoutRounding="True">
     <UserControl.Resources>
-        <Style x:Key="MetricStripCell" TargetType="Border">
-            <Setter Property="Padding" Value="0,6,8,4"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Width" Value="148"/>
-        </Style>
         <Style x:Key="KeyCap" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BrushSurfaceInteractive}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorderDefault}"/>
@@ -496,7 +491,6 @@
                 </Grid>
             </ScrollViewer>
         </TabItem>
-
 
         <TabItem Style="{StaticResource FrameHubTabItem}" Header="{Binding HistoryTabText}">
             <Grid>

@@ -122,16 +122,9 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     public string DisableECoresText => _localization.T("Processes.DisableECores");
     public string PriorityLabel => _localization.T("Processes.Priority");
     public string ModeLabel => _localization.T("Processes.Mode");
-    public string CpuInfoTitle => _localization.T("Library.CpuInfo.Title");
-    public string DetectedProcessorLabel => _localization.T("Library.CpuInfo.DetectedProcessor");
-    public string DetectedProcessorText => BuildDetectedProcessorText();
     public string RecommendedPresetTitle => _localization.T("Library.CpuInfo.RecommendedPresetTitle");
-    public string RecommendedPresetText => BuildRecommendedPresetText();
-    public string CpuModeExplanationTitle => _localization.T("Library.CpuInfo.ModeExplanationTitle");
     public string CpuSetsExplanation => _localization.T("Library.CpuInfo.CpuSetsExplanation");
     public string AffinityExplanation => _localization.T("Library.CpuInfo.AffinityExplanation");
-    public string TestWarningText => _localization.T("Library.CpuInfo.TestWarning");
-    public string CpuTipsTitle => _localization.T("Library.CpuInfo.TipsTitle");
     public string CoreZeroTitle => _localization.T("Library.CpuInfo.CoreZeroTitle");
     public string CoreZeroExplanation => _localization.T("Library.CpuInfo.CoreZeroExplanation");
     public string SmtTitle => _localization.T("Library.CpuInfo.SmtTitle");
@@ -386,7 +379,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(CurrentOptimizationProfileText));
             OnPropertyChanged(nameof(IsCs2Selected));
             OnPropertyChanged(nameof(InspectorTitle));
-            OnPropertyChanged(nameof(ShowLibraryHome));
             OnPropertyChanged(nameof(ShowSelectedDetail));
             OnPropertyChanged(nameof(LaunchText));
             OnPropertyChanged(nameof(BenchmarkButtonTooltip));
@@ -408,7 +400,6 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public bool ShowLibraryHome => SelectedItem == null;
     public bool ShowSelectedDetail => SelectedItem != null;
     public Cs2OptimizationViewModel Cs2Optimization { get; }
     public bool IsCs2Selected => Cs2Optimization.IsCs2Selected;

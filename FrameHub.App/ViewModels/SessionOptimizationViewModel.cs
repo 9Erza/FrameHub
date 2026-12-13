@@ -404,7 +404,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         if (match != null) SelectedGame = match;
     }
     public bool HasCandidates => Candidates.Count > 0;
-    public bool HasSuspendedProcesses => SuspendedProcesses.Count > 0;
     public bool HasRunningProcesses => RunningProcesses.Count > 0;
     public bool ManualProcessesPlaceholderVisible => !ShowManualProcessList;
     public bool HasGames => Games.Count > 0;
@@ -1301,7 +1300,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
             }
         }
 
-        OnPropertyChanged(nameof(HasSuspendedProcesses));
         OnPropertyChanged(nameof(SuspendedCount));
         OnPropertyChanged(nameof(SuspendedTitle));
     }
@@ -1354,7 +1352,6 @@ public sealed class SessionOptimizationViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CandidateSummary));
         OnPropertyChanged(nameof(HasCandidates));
         OnPropertyChanged(nameof(NoCandidatesVisible));
-        OnPropertyChanged(nameof(HasSuspendedProcesses));
         OnPropertyChanged(nameof(StopButtonText));
         OnPropertyChanged(nameof(RestoreFooterHint));
         OnPropertyChanged(nameof(StartNeedsGameVisible));

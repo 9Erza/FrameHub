@@ -7,8 +7,6 @@
     <sys:Double x:Key="TypeSizeEyebrow">12</sys:Double>
     <sys:Double x:Key="TypeSizePageTitle">30</sys:Double>
     <sys:Double x:Key="TypeLinePageTitle">36</sys:Double>
-    <sys:Double x:Key="TypeSizeSubtitle">14</sys:Double>
-    <sys:Double x:Key="TypeLineSubtitle">20</sys:Double>
     <sys:Double x:Key="TypeSizeSection">16</sys:Double>
     <sys:Double x:Key="TypeLineSection">22</sys:Double>
     <sys:Double x:Key="TypeSizeData">14</sys:Double>
@@ -23,7 +21,6 @@
     <sys:Double x:Key="TypeLineMetric">46</sys:Double>
     <sys:Double x:Key="TypeSizeMetricSecondary">22</sys:Double>
     <sys:Double x:Key="TypeSizeStatus">12</sys:Double>
-    <sys:Double x:Key="TypeSizeCard">15</sys:Double>
     <sys:Double x:Key="TypeSizeDefault">14</sys:Double>
     <!-- Barlow and Barlow Condensed are bundled (Assets/Fonts, OFL); Segoe UI covers missing glyphs.
          WPF files the condensed faces under "Barlow" with a condensed stretch, so styles that use
@@ -61,12 +58,6 @@
         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
-    <Style x:Key="PageSubtitleText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeSizeSubtitle}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeLineSubtitle}" />
-        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
-    </Style>
     <Style x:Key="SectionTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -75,7 +66,6 @@
         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
     </Style>
     <!-- Session Chapters band heading: section scale with eyebrow rhythm. -->
-    <Style x:Key="SectionHeadingText" TargetType="TextBlock" BasedOn="{StaticResource SectionTitleText}" />
     <Style x:Key="DataTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -119,28 +109,13 @@
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
-    <Style x:Key="MetricUnitText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="{StaticResource TypeSizeCaption}" />
-        <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}" />
-    </Style>
 
-    <Style x:Key="SettingTitleText" TargetType="TextBlock" BasedOn="{StaticResource DataTitleText}" />
-    <Style x:Key="SettingDescriptionText" TargetType="TextBlock" BasedOn="{StaticResource SecondaryBodyText}"><Setter Property="TextWrapping" Value="Wrap" /></Style>
     <Style x:Key="StatusText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="{StaticResource TypeSizeStatus}" />
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
     </Style>
-    <Style x:Key="CardTitleText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="{StaticResource TypeSizeCard}" />
-        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
-    </Style>
-    <Style x:Key="CardValueText" TargetType="TextBlock" BasedOn="{StaticResource MetricText}" />
     <Style x:Key="SmallMutedText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}" />
     <Style x:Key="TinyCapsText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FrameHubFontFamily}" />

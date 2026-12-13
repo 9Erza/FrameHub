@@ -47,11 +47,9 @@ public sealed class LibraryItemViewModel : ViewModelBase
         }
     }
 
-    public string TypeText => _localization.T($"Library.Type.{Item.Type}");
     public string ProcessName => string.IsNullOrWhiteSpace(Item.ProcessName) ? _localization.T("Library.NotConfigured") : Item.ProcessName!;
     public string ExecutablePath => string.IsNullOrWhiteSpace(Item.ExecutablePath) ? _localization.T("Library.ExeMissing") : Item.ExecutablePath!;
     public string InstallPath => string.IsNullOrWhiteSpace(Item.InstallPath) ? "—" : Item.InstallPath!;
-    public string ProfileText => HasLinkedProfile ? _localization.T("Library.ProfileLinked") : _localization.T("Library.ProfileMissing");
     public string StatusText => IsExecutableMissing
         ? _localization.T("Library.ExeMissingStatus")
         : IsOptimized
@@ -173,7 +171,6 @@ public sealed class LibraryItemViewModel : ViewModelBase
         if (running) Item.LastSeenRunningAt = DateTime.UtcNow;
 
         OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(ProfileText));
         RaiseTileState();
     }
 
@@ -192,10 +189,8 @@ public sealed class LibraryItemViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(SourceText));
         OnPropertyChanged(nameof(SourceShortText));
-        OnPropertyChanged(nameof(TypeText));
         OnPropertyChanged(nameof(ProcessName));
         OnPropertyChanged(nameof(ExecutablePath));
-        OnPropertyChanged(nameof(ProfileText));
         OnPropertyChanged(nameof(StatusText));
         RaiseTileState();
     }

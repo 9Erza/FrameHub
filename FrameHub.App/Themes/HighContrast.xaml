@@ -26,7 +26,6 @@
     <Color x:Key="ColorTextDisabled">#A6A6A6</Color>
 
     <Color x:Key="ColorAccentPrimary">#1AEBFF</Color>
-    <Color x:Key="ColorAccentSecondary">#1AEBFF</Color>
     <Color x:Key="ColorAccentSoft">#00363B</Color>
     <Color x:Key="ColorAccentInk">#000000</Color>
 
@@ -36,8 +35,6 @@
     <Color x:Key="ColorWarningSoft">#3A3000</Color>
     <Color x:Key="ColorError">#FF6B6B</Color>
     <Color x:Key="ColorErrorSoft">#3A0000</Color>
-    <Color x:Key="ColorInformationSoft">#00202F</Color>
-    <Color x:Key="ColorLive">#00FFFF</Color>
 
     <SolidColorBrush x:Key="BrushBackground" Color="{StaticResource ColorBackground}" />
     <SolidColorBrush x:Key="BrushBackgroundAlt" Color="{StaticResource ColorBackgroundAlt}" />
@@ -65,11 +62,9 @@
     <SolidColorBrush x:Key="BrushTextMuted" Color="{StaticResource ColorTextMuted}" />
     <SolidColorBrush x:Key="BrushTextDisabled" Color="{StaticResource ColorTextDisabled}" />
     <SolidColorBrush x:Key="BrushAccentPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushAccentSoft" Color="{StaticResource ColorAccentSoft}" />
     <SolidColorBrush x:Key="BrushAccentInk" Color="{StaticResource ColorAccentInk}" />
     <SolidColorBrush x:Key="BrushFocus" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushLive" Color="{StaticResource ColorLive}" />
     <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />
     <SolidColorBrush x:Key="BrushSuccessSoft" Color="{StaticResource ColorSuccessSoft}" />
     <SolidColorBrush x:Key="BrushWarning" Color="{StaticResource ColorWarning}" />
@@ -77,22 +72,16 @@
     <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushErrorSoft" Color="{StaticResource ColorErrorSoft}" />
     <Color x:Key="ColorSupport">#FFFF00</Color>
-    <Color x:Key="ColorSupportSoft">#3A3000</Color>
     <Color x:Key="ColorSupportInk">#000000</Color>
-    <Color x:Key="ColorBand">#000000</Color>
 
     <SolidColorBrush x:Key="BrushSupport" Color="{StaticResource ColorSupport}" />
-    <SolidColorBrush x:Key="BrushSupportSoft" Color="{StaticResource ColorSupportSoft}" />
     <SolidColorBrush x:Key="BrushSupportInk" Color="{StaticResource ColorSupportInk}" />
-    <SolidColorBrush x:Key="BrushBand" Color="{StaticResource ColorBand}" />
     <SolidColorBrush x:Key="BrushPanelBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushSurfaceAlt" Color="{StaticResource ColorSurfaceInteractive}" />
     <SolidColorBrush x:Key="BrushBorder" Color="{StaticResource ColorBorderDefault}" />
     <SolidColorBrush x:Key="BrushBorderSoft" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorAccentPrimary}" />
-    <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorError}" />
     <SolidColorBrush x:Key="BrushAppBackground" Color="{StaticResource ColorBackground}" />
-    <SolidColorBrush x:Key="BrushHeroGradient" Color="{StaticResource ColorSurfaceRaised}" />
     <SolidColorBrush x:Key="BrushPrimaryGradient" Color="{StaticResource ColorAccentPrimary}" />
     <SolidColorBrush x:Key="BrushSelectedGradient" Color="{StaticResource ColorSurfaceSelected}" />
 </ResourceDictionary>

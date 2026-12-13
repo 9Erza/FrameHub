@@ -157,8 +157,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
 
     private bool CanOpenAutoexecFolder(object? _) => IsCs2Selected;
 
-    public string Cs2OptimizerTitle => _localization.T("CS2.Title");
-    public string Cs2OptimizerSubtitle => _localization.T("CS2.Subtitle");
     public string ScanCs2Text => _localization.T("CS2.Scan");
     public string BackupCs2Text => _localization.T("CS2.Backup");
     public string ApplyCs2Text => _localization.T("CS2.ApplyPreset");
@@ -182,7 +180,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string SaveShortText => _localization.T("CS2.Autoexec.SaveShort");
     public string RestoreCs2Text => _localization.T("CS2.RestoreLatest");
     public string Cs2PresetText => _localization.T("CS2.Preset");
-    public string Cs2OverviewTitle => _localization.T("CS2.OverviewTitle");
     public string Cs2ResolutionTitle => _localization.T("CS2.Card.Resolution");
     public string Cs2DisplayModeTitle => _localization.T("CS2.Card.DisplayMode");
     public string Cs2VsyncTitle => _localization.T("CS2.Card.VSync");
@@ -203,11 +200,7 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string Cs2TableCurrentHeader => _localization.T("CS2.Table.Current");
     public string Cs2TableRecommendedHeader => _localization.T("CS2.Table.Recommended");
     public string Cs2TableSetHeader => _localization.T("CS2.Table.SetTo");
-    public string Cs2SettingsListTitle => _localization.T("CS2.SettingsListTitle");
-    public string Cs2SettingsListHint => _localization.T("CS2.SettingsListHint");
-    public string Cs2AutoexecTitle => _localization.T("CS2.Autoexec.Title");
     public string Cs2AutoexecSubtitle => _localization.T("CS2.Autoexec.Subtitle");
-    public string Cs2AutoexecPathLabel => _localization.T("CS2.Autoexec.Path");
     public string Cs2AutoexecOpenCreateText => _localization.T("CS2.Autoexec.OpenCreate");
     public string Cs2AutoexecSaveText => _localization.T("CS2.Autoexec.Save");
     public string Cs2AutoexecOpenFolderText => _localization.T("CS2.Autoexec.OpenFolder");
@@ -223,20 +216,12 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
         ? "CS2 jest zamknięty — edycja configu jest odblokowana."
         : "CS2 is closed — config editing is unlocked.";
     public string AutoexecClearText => IsPolish ? "Wyczyść zawartość autoexec.cfg" : "Clear autoexec.cfg content";
-    public string AutoexecGeneralSectionTitle => IsPolish ? "Ogólne ustawienia" : "General settings";
-    public string AutoexecQolSectionTitle => IsPolish ? "Ułatwienia" : "Quality-of-life";
-    public string AutoexecBindsSectionTitle => IsPolish ? "Bindy" : "Binds";
     public string AutoexecCustomBindTitle => IsPolish ? "Własny bind" : "Custom bind";
     public string AddText => IsPolish ? "Wstaw" : "Insert";
     public string FpsMaxPlaceholder => FpsMaxFallback;
     public string MouseSensitivityPlaceholder => MouseSensitivityFallback;
     public string VolumePlaceholder => VolumeFallback;
     public string RadarScalePlaceholder => RadarScaleFallback;
-    public string SmokeKeyPlaceholder => SmokeKeyFallback;
-    public string FlashKeyPlaceholder => FlashKeyFallback;
-    public string MolotovKeyPlaceholder => MolotovKeyFallback;
-    public string HeKeyPlaceholder => HeKeyFallback;
-    public string VoiceKeyPlaceholder => VoiceKeyFallback;
     public string KeyText => IsPolish ? "Klawisz" : "Key";
     public string CommandText => IsPolish ? "Polecenie" : "Command";
     public string MouseSensitivityText => IsPolish ? "Czułość myszy" : "Mouse sensitivity";
@@ -247,7 +232,6 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public string MolotovBindText => IsPolish ? "Molotov" : "Molotov";
     public string HeBindText => IsPolish ? "HE" : "HE";
     public string VoiceBindText => IsPolish ? "Mikrofon" : "Voice";
-    public string JumpBindText => IsPolish ? "Skok" : "Jump";
     public string SmokeKeyTooltip => IsPolish ? "Klawisz granatu dymnego" : "Smoke key";
     public string FlashKeyTooltip => IsPolish ? "Klawisz granatu błyskowego" : "Flash key";
     public string MolotovKeyTooltip => IsPolish ? "Klawisz mołotowa" : "Molotov key";
@@ -334,6 +318,8 @@ public sealed class Cs2OptimizationViewModel : ViewModelBase, IDisposable
     public bool CanEditCs2Config => (!IsCs2Selected || !IsCs2Running) && !NeedsCs2AccountSelection && (_cs2Analysis?.UserdataResolution.IsResolved ?? true);
     public string Cs2EditLockMessage => IsCs2Running
         ? Cs2RunningLockText
+        : NeedsCs2AccountSelection
+            ? Cs2AccountSelectionMessage
         : IsCs2Selected && _cs2Analysis != null && !_cs2Analysis.UserdataResolution.IsResolved
             ? _localization.T("CS2.Account.Unresolved")
             : Cs2StoppedEditText;

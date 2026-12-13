@@ -53,10 +53,8 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
     public string RuleHeader => _localization.T("Processes.Rule");
     public string DetailsTitle => _localization.T("Processes.DetailsTitle");
     public string ExecutableLabel => _localization.T("Processes.Executable");
-    public string TopologyLabel => _localization.T("Processes.Topology");
     public string FilteredCountText => string.Format(_localization.T("Processes.FilteredCount"), _processesView?.Cast<object>().Count() ?? Processes.Count, Processes.Count);
     public string PhysicalCoresTitle => _localization.T("Processes.PhysicalCores");
-    public string ThreadCoresTitle => _localization.T("Processes.ThreadCores");
     public string StatusText => _selectedProcess == null ? _localization.T("Processes.NoSelection") : string.Format(_localization.T("Processes.Selected"), _selectedProcess.Name);
 
     /// <summary>Live search filter (name or PID). Bound to the grid via <see cref="ProcessesView"/>.</summary>
@@ -311,10 +309,8 @@ public sealed class ProcessesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(RuleHeader));
         OnPropertyChanged(nameof(DetailsTitle));
         OnPropertyChanged(nameof(ExecutableLabel));
-        OnPropertyChanged(nameof(TopologyLabel));
         OnPropertyChanged(nameof(FilteredCountText));
         OnPropertyChanged(nameof(PhysicalCoresTitle));
-        OnPropertyChanged(nameof(ThreadCoresTitle));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(IsSelectedProcessProtected));
         OnPropertyChanged(nameof(CanApplyToSelection));

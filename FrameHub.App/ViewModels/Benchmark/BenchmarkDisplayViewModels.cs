@@ -108,7 +108,6 @@ public sealed class BenchmarkResultViewModel
     public string PointOnePercentLow => Format(Metrics?.PointOnePercentLowFps, "0.0");
     public string P95 => Format(Metrics?.P95FrameTimeMs, "0.00") + Unit(Metrics?.P95FrameTimeMs, " ms");
     public string P99 => Format(Metrics?.P99FrameTimeMs, "0.00") + Unit(Metrics?.P99FrameTimeMs, " ms");
-    public string P99Value => Format(Metrics?.P99FrameTimeMs, "0.00");
     public string CaptureAverageFps => Format(Metrics?.AverageFps, "0");
     public string CaptureOnePercentLow => Format(Metrics?.OnePercentLowFps, "0");
     public string CapturePointOnePercentLow => Format(Metrics?.PointOnePercentLowFps, "0");
@@ -165,14 +164,11 @@ public sealed class BenchmarkResultViewModel
     public string CaptureDurationLabel => _localization.T("Benchmark.Result.CaptureDuration");
     public string AnalyzedDurationLabel => _localization.T("Benchmark.Metric.analyzed_duration");
     public string DroppedLabel => _localization.T("Benchmark.Metric.dropped_count");
-    public string QualityLabel => _localization.T("Benchmark.Result.Quality");
     public string ChartLabel => _localization.T("Benchmark.Result.Chart");
-    public string ContextLabel => _localization.T("Benchmark.Result.Context");
     public string CpuProfileLabel => _localization.T("Benchmark.Context.CpuProfile");
     public string SessionOptimizationLabel => _localization.T("Benchmark.Context.SessionOptimization");
     public string RequestedDurationLabel => _localization.T("Benchmark.Duration");
     public string AdvancedLabel => _localization.T("Benchmark.AdvancedDetails");
-    public string EnvironmentLabel => _localization.T("Benchmark.Result.Environment");
     public IReadOnlyList<BenchmarkEnvironmentRowViewModel> EnvironmentRows => BuildEnvironmentRows();
     private string MetricSummary(BenchmarkMetricSet? metrics) => metrics is null ? _localization.T("Benchmark.Unavailable") : $"{metrics.ValidFrameCount:N0} · P95 {metrics.P95FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms · P99 {metrics.P99FrameTimeMs?.ToString("0.00", Culture) ?? "—"} ms";
 
