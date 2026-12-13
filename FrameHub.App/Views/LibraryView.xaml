@@ -8,6 +8,10 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:opt="clr-namespace:FrameHub.App.ViewModels.GameOptimization" xmlns:models="clr-namespace:FrameHub.Core.Models.Library;assembly=FrameHub.Core">
     <UserControl.Resources>
+        <Style x:Key="InspectorCommitButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushBackground}"/>
+        </Style>
         <!-- Cover tile and its grid slot; the code-behind shrinks them for a short window. -->
         <sys:Double x:Key="LibraryCoverWidth">166</sys:Double>
         <sys:Double x:Key="LibraryCoverHeight">201</sys:Double>
@@ -519,10 +523,22 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
                     <DockPanel x:Name="InspectorHeader">
-                        <Button x:Name="InspectorBackButton" DockPanel.Dock="Left" Style="{StaticResource InspectorIconButton}" Margin="0,0,8,0" VerticalAlignment="Center"
+                        <Button x:Name="InspectorBackButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" MinHeight="36" Padding="8,0" Margin="0,0,8,0" VerticalAlignment="Center"
                                 Command="{Binding Cs2Optimization.BackToLibraryCommand}" ToolTip="{Binding Cs2Optimization.BackToLibraryText}" AutomationProperties.Name="{Binding Cs2Optimization.BackToLibraryText}">
-                            <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource CaptionText}" FontSize="14" VerticalAlignment="Center" Margin="8,0,0,0"
+                                           Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            </StackPanel>
                         </Button>
+                        <Border DockPanel.Dock="Left" Width="32" Height="40" Background="{StaticResource BrushSurfaceRaised}" CornerRadius="4" Margin="0,0,12,0"
+                                Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid>
+                                <TextBlock Text="{Binding SelectedItem.Initials}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image helpers:GameArt.Item="{Binding SelectedItem.Item}" helpers:GameArt.CornerRadius="4" helpers:GameArt.IconInset="3"
+                                       Visibility="{DynamicResource GameArtworkVisibility}"/>
+                            </Grid>
+                        </Border>
                         <StackPanel x:Name="InspectorIconActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                             <Button Style="{StaticResource InspectorIconButton}" Command="{Binding OpenSelectedFolderCommand}" ToolTip="{Binding OpenFolderText}" AutomationProperties.Name="{Binding OpenFolderText}">
                                 <TextBlock Text="&#xE838;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
@@ -604,40 +620,31 @@
                         </TabItem>
 
                     <TabItem Header="{Binding GraphicsTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
+                        <DockPanel LastChildFill="True" Margin="0,12,0,0">
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource InspectorCommitButton}" Content="{Binding ApplyCs2Text}"
+                                        Command="{Binding ApplyCs2PresetCommand}" IsEnabled="{Binding CanEditCs2Config}"/>
+                                <TextBlock Text="{Binding Cs2SettingsListHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            </DockPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Border Style="{StaticResource SectionSurface}" Margin="0,16,0,0">
+                        <Border Background="Transparent">
                             <StackPanel>
-                                <TextBlock Text="{Binding Cs2OptimizerTitle}" Style="{StaticResource SectionTitleText}" />
-                                <TextBlock Text="{Binding Cs2OptimizerSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,16" />
-
-                                <StackPanel Margin="0,0,0,16">
-                                        <TextBlock Text="{Binding Cs2OverviewTitle}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,12" />
-                                        <UniformGrid Columns="2" Rows="2">
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="0,0,8,8">
-                                                <StackPanel><TextBlock Text="{Binding Cs2ResolutionTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2ResolutionDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="8,0,0,8">
-                                                <StackPanel><TextBlock Text="{Binding Cs2DisplayModeTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2DisplayModeDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="12" Margin="0,8,8,0">
-                                                <StackPanel><TextBlock Text="{Binding Cs2VsyncTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2VsyncDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" /></StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSuccessSoft}" CornerRadius="8" Padding="12" Margin="8,8,0,0">
-                                                <StackPanel><TextBlock Text="{Binding Cs2BaselineTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource BrushSuccess}" /></StackPanel>
-                                            </Border>
-                                        </UniformGrid>
-                                        <TextBlock Text="{Binding Cs2ConfigPathLabel}" Style="{StaticResource TinyCapsText}" Margin="0,12,0,4" />
-                                        <TextBlock Text="{Binding Cs2ConfigPath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" />
-                                </StackPanel>
 
                                 <WrapPanel Margin="0,0,0,12">
+                                        <UniformGrid Columns="4" Width="560" Margin="0,0,20,8">
+                                                <StackPanel Margin="0,0,8,0"><TextBlock Text="{Binding Cs2ResolutionTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2ResolutionDisplay}" Style="{StaticResource DataTitleText}" FontSize="18" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel>
+                                                <StackPanel Margin="0,0,8,0"><TextBlock Text="{Binding Cs2DisplayModeTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2DisplayModeDisplay}" Style="{StaticResource DataTitleText}" FontSize="18" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel>
+                                                <StackPanel Margin="0,0,8,0"><TextBlock Text="{Binding Cs2VsyncTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2VsyncDisplay}" Style="{StaticResource DataTitleText}" FontSize="18" TextWrapping="Wrap" Margin="0,2,0,0" /></StackPanel>
+                                                <StackPanel Margin="0,0,8,0"><TextBlock Text="{Binding Cs2BaselineTitle}" Style="{StaticResource TinyCapsText}" /><TextBlock Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource DataTitleText}" FontSize="18" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{StaticResource BrushSuccess}" /></StackPanel>
+                                        </UniformGrid>
+                                    <WrapPanel VerticalAlignment="Center">
                                     <Button Style="{StaticResource SecondaryButton}" Content="{Binding ScanCs2Text}" Command="{Binding ScanCs2Command}" Margin="0,0,8,8" />
                                     <Button Style="{StaticResource SecondaryButton}" Content="{Binding BackupCs2Text}" Command="{Binding BackupCs2Command}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding ApplyCs2Text}" Command="{Binding ApplyCs2PresetCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
                                     <Button Style="{StaticResource SecondaryButton}" Content="{Binding RestoreCs2Text}" Command="{Binding RestoreCs2BackupCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,8" />
                                 </WrapPanel>
+                                </WrapPanel>
                                 <TextBlock Text="{Binding Cs2StatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                                <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{StaticResource BrushWarning}" />
+                                <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="{Binding CanEditCs2Config, Converter={StaticResource InverseBoolToVisibilityConverter}}" Foreground="{StaticResource BrushWarning}" />
 
                                 <StackPanel Visibility="{Binding NeedsCs2AccountSelection, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,0,0,12">
                                     <TextBlock Text="{Binding Cs2AccountLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,4" />
@@ -650,21 +657,18 @@
                                         <TextBlock Text="{Binding Cs2PresetText}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6" />
                                         <ComboBox ItemsSource="{Binding Cs2Presets}" SelectedItem="{Binding SelectedCs2Preset}" DisplayMemberPath="DisplayName" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Cs2PresetDescription}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" VerticalAlignment="Bottom" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Cs2ConfigPathLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,6"/>
+                                        <Border BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="6" MinHeight="36" Padding="12,7">
+                                            <TextBlock Text="{Binding Cs2ConfigPath}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Cs2ConfigPath}" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
                                 </Grid>
 
-                                <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="16" IsEnabled="{Binding CanEditCs2Config}">
+                                <TextBlock Text="{Binding Cs2PresetDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Border Background="{StaticResource BrushSurface}" CornerRadius="10" Padding="0,4" IsEnabled="{Binding CanEditCs2Config}">
                                     <StackPanel>
-                                        <Grid Margin="0,0,0,10">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Cs2SettingsListTitle}" Style="{StaticResource SectionTitleText}" />
-                                                <TextBlock Text="{Binding Cs2SettingsListHint}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Cs2BaselineMatchDisplay}" Style="{StaticResource StatusText}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Top" Margin="12,3,0,0" />
-                                        </Grid>
-
-                                        <Border Background="{StaticResource BrushSurfaceInteractive}" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
+                                        <Border Background="Transparent" Padding="12,8" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="1.15*" /></Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="1" Text="{Binding Cs2TableSettingHeader}" Style="{StaticResource TinyCapsText}" />
@@ -677,7 +681,7 @@
                                         <ItemsControl ItemsSource="{Binding Cs2SettingChanges}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type opt:Cs2SettingChangeViewModel}">
-                                                    <Border Background="{StaticResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                                    <Border MinHeight="48" Padding="12,7" BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
                                                         <Grid VerticalAlignment="Center">
                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="0.95*" /><ColumnDefinition Width="1.15*" /></Grid.ColumnDefinitions>
                                                             <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}" ToolTip="{Binding ApplyHint}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0" />
@@ -685,9 +689,9 @@
                                                                 <TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
                                                                 <TextBlock Text="{Binding Description}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                                             </StackPanel>
-                                                            <Border Grid.Column="2" Background="{StaticResource BrushBackgroundAlt}" CornerRadius="6" Padding="9,7" Margin="0,0,8,0" MinHeight="48"><TextBlock Text="{Binding CurrentDisplayValue}" TextWrapping="Wrap" VerticalAlignment="Top" /></Border>
-                                                            <Border Grid.Column="3" Background="{StaticResource BrushSuccessSoft}" CornerRadius="6" Padding="9,7" Margin="0,0,8,0" MinHeight="48"><TextBlock Text="{Binding RecommendedDisplayValue}" TextWrapping="Wrap" VerticalAlignment="Top" Foreground="{StaticResource BrushSuccess}" /></Border>
-                                                            <ComboBox Grid.Column="4" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsEnabled="{Binding CanApply}" DisplayMemberPath="DisplayName" MinHeight="36" Padding="10,7" VerticalAlignment="Top" Margin="0,6,0,0" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding CurrentDisplayValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                            <TextBlock Grid.Column="3" Text="{Binding RecommendedDisplayValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                            <ComboBox Grid.Column="4" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}" IsEnabled="{Binding CanApply}" DisplayMemberPath="DisplayName" MinHeight="36" Padding="10,7" VerticalAlignment="Center" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -698,75 +702,69 @@
                             </StackPanel>
                         </Border>
                             </ScrollViewer>
-                        </TabItem>
+                        </DockPanel>
+                    </TabItem>
 
                     <TabItem Header="{Binding ConfigTabTitle}" Visibility="{Binding IsCs2Selected, Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding Cs2Optimization}">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Border Background="Transparent" Padding="0" Margin="0,16,0,0">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding ConfigTabTitle}" Style="{StaticResource SectionTitleText}" />
-                                        <TextBlock Text="{Binding Cs2AutoexecSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                        <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource BrushWarning}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="{Binding Cs2AutoexecOpenFolderText}" Command="{Binding OpenCs2AutoexecFolderCommand}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Grid Margin="0,12,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
+                                    <TextBlock Text="autoexec.cfg" Style="{StaticResource DataTitleText}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,6"/>
+                                    <TextBlock Text="{Binding Cs2AutoexecPath}" Style="{StaticResource CaptionText}" MaxWidth="280" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Cs2AutoexecPath}" VerticalAlignment="Center" Margin="0,0,12,6"/>
+                                    <Button Style="{StaticResource GhostButton}" Content="{Binding Cs2AutoexecOpenFolderText}" Command="{Binding OpenCs2AutoexecFolderCommand}" Margin="0,0,8,6" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecOpenCreateText}" Command="{Binding LoadCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,6" />
+                                    <Button Style="{StaticResource DangerSubtleButton}" Content="{Binding AutoexecClearText}" Command="{Binding ClearCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,8,6" />
+                                    <Button Style="{StaticResource InspectorCommitButton}" Content="{Binding Cs2AutoexecSaveText}" Command="{Binding SaveCs2AutoexecCommand}" IsEnabled="{Binding CanEditCs2Config}" Margin="0,0,0,6" />
+                                </WrapPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="360" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="{Binding Cs2EditLockMessage}" Style="{StaticResource CaptionText}" Foreground="{StaticResource BrushWarning}"
+                                                   TextWrapping="Wrap" Visibility="{Binding CanEditCs2Config, Converter={StaticResource InverseBoolToVisibilityConverter}}" Margin="0,0,0,8"/>
+                                        <TextBox Grid.Row="1" Style="{StaticResource CodeEditorTextBox}" Text="{Binding Cs2AutoexecText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                 AutomationProperties.Name="{Binding AutoexecPreviewTitle}" ToolTip="{Binding Cs2AutoexecSubtitle}"
+                                                 IsEnabled="{Binding CanEditCs2Config}"
+                                                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" MinHeight="460"/>
+                                        <TextBlock Grid.Row="2" Text="{Binding Cs2AutoexecStatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    </Grid>
+                                    <Border Grid.Column="2" Style="{StaticResource SoftCardBorder}" IsEnabled="{Binding CanEditCs2Config}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding AutoexecGeneralSectionTitle}" FontWeight="SemiBold" Margin="0,8,0,10" />
+                                            <TextBlock Text="{Binding Cs2AutoexecFpsLabel}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FpsMaxPlaceholder}" Text="{Binding SelectedCs2FpsMax, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2FpsMaxCommand}" Margin="8,0,0,0" /></Grid>
+                                            <TextBlock Text="{Binding MouseSensitivityText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MouseSensitivityPlaceholder}" Text="{Binding Cs2MouseSensitivity, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2SensitivityCommand}" Margin="8,0,0,0" /></Grid>
+                                            <TextBlock Text="{Binding VolumeText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VolumePlaceholder}" Text="{Binding Cs2Volume, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2VolumeCommand}" Margin="8,0,0,0" /></Grid>
+                                            <TextBlock Text="{Binding AutoexecQolSectionTitle}" FontWeight="SemiBold" Margin="0,8,0,10" />
+                                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecRadarText}" Command="{Binding InsertCs2RadarCommand}" Margin="0,0,0,8" />
+                                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding AutoexecConsoleText}" Command="{Binding InsertCs2ConsoleCommand}" />
+                                            <TextBlock Text="{Binding AutoexecBindsSectionTitle}" FontWeight="SemiBold" Margin="0,8,0,10" />
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding SmokeKeyPlaceholder}" Text="{Binding Cs2SmokeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SmokeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding SmokeBindText}" Command="{Binding InsertCs2SmokeBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FlashKeyPlaceholder}" Text="{Binding Cs2FlashKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding FlashKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding FlashBindText}" Command="{Binding InsertCs2FlashBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MolotovKeyPlaceholder}" Text="{Binding Cs2MolotovKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MolotovKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding MolotovBindText}" Command="{Binding InsertCs2MolotovBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding HeKeyPlaceholder}" Text="{Binding Cs2HeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding HeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding HeBindText}" Command="{Binding InsertCs2HeBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VoiceKeyPlaceholder}" Text="{Binding Cs2VoiceKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding VoiceKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding VoiceBindText}" Command="{Binding InsertCs2VoiceBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><ComboBox ItemsSource="{Binding Cs2JumpBindModes}" SelectedItem="{Binding SelectedCs2JumpBindMode}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding JumpBindText}" Command="{Binding InsertCs2JumpBindCommand}" Margin="8,0,0,0" /></Grid>
+                                            <TextBlock Text="{Binding AutoexecCustomBindTitle}" Style="{StaticResource TinyCapsText}" Margin="0,6,0,6" />
+                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Text="{Binding Cs2CustomBindKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding KeyText}" /><TextBox Grid.Column="1" Text="{Binding Cs2CustomBindCommandText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding CommandText}" Margin="8,0,0,0" /><Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2CustomBindCommand}" Margin="8,0,0,0" /></Grid>
+                                        </StackPanel>
+                                    </Border>
                                 </Grid>
-
-                                <Border Style="{StaticResource SoftCardBorder}" IsEnabled="{Binding CanEditCs2Config}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Cs2AutoexecTitle}" Style="{StaticResource SectionTitleText}" />
-                                        <TextBlock Text="{Binding Cs2AutoexecSubtitle}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,8" />
-                                        <TextBlock Text="{Binding Cs2AutoexecPathLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,4" />
-                                        <TextBlock Text="{Binding Cs2AutoexecPath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                                        <WrapPanel Margin="0,0,0,16">
-                                            <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecOpenCreateText}" Command="{Binding LoadCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                            <Button Style="{StaticResource DangerSubtleButton}" Content="{Binding AutoexecClearText}" Command="{Binding ClearCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding Cs2AutoexecSaveText}" Command="{Binding SaveCs2AutoexecCommand}" Margin="0,0,8,8" />
-                                        </WrapPanel>
-
-                                        <TextBlock Text="{Binding AutoexecPreviewTitle}" Style="{StaticResource DataTitleText}" Margin="0,0,0,8" />
-                                        <TextBox Style="{StaticResource CodeEditorTextBox}" Text="{Binding Cs2AutoexecText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Height="340" />
-                                        <TextBlock Text="{Binding Cs2AutoexecStatusMessage}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,14" />
-
-                                        <UniformGrid Columns="3" Margin="0,0,0,16">
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="0,0,8,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecGeneralSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <TextBlock Text="{Binding Cs2AutoexecFpsLabel}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FpsMaxPlaceholder}" Text="{Binding SelectedCs2FpsMax, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2FpsMaxCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding MouseSensitivityText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MouseSensitivityPlaceholder}" Text="{Binding Cs2MouseSensitivity, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2SensitivityCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding VolumeText}" Style="{StaticResource TinyCapsText}" /><Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VolumePlaceholder}" Text="{Binding Cs2Volume, UpdateSourceTrigger=PropertyChanged}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2VolumeCommand}" Margin="8,0,0,0" /></Grid>
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="4,0,4,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecQolSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding Cs2AutoexecRadarText}" Command="{Binding InsertCs2RadarCommand}" Margin="0,0,0,8" />
-                                                    <Button Style="{StaticResource SecondaryButton}" Content="{Binding AutoexecConsoleText}" Command="{Binding InsertCs2ConsoleCommand}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Background="{StaticResource BrushSurface}" CornerRadius="8" Padding="12" Margin="8,0,0,8">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding AutoexecBindsSectionTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding SmokeKeyPlaceholder}" Text="{Binding Cs2SmokeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SmokeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding SmokeBindText}" Command="{Binding InsertCs2SmokeBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding FlashKeyPlaceholder}" Text="{Binding Cs2FlashKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding FlashKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding FlashBindText}" Command="{Binding InsertCs2FlashBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding MolotovKeyPlaceholder}" Text="{Binding Cs2MolotovKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MolotovKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding MolotovBindText}" Command="{Binding InsertCs2MolotovBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding HeKeyPlaceholder}" Text="{Binding Cs2HeKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding HeKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding HeBindText}" Command="{Binding InsertCs2HeBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource HintTextBox}" Tag="{Binding VoiceKeyPlaceholder}" Text="{Binding Cs2VoiceKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding VoiceKeyTooltip}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding VoiceBindText}" Command="{Binding InsertCs2VoiceBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><ComboBox ItemsSource="{Binding Cs2JumpBindModes}" SelectedItem="{Binding SelectedCs2JumpBindMode}" /><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{Binding JumpBindText}" Command="{Binding InsertCs2JumpBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                    <TextBlock Text="{Binding AutoexecCustomBindTitle}" Style="{StaticResource TinyCapsText}" Margin="0,6,0,6" />
-                                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="80" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Text="{Binding Cs2CustomBindKey, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding KeyText}" /><TextBox Grid.Column="1" Text="{Binding Cs2CustomBindCommandText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding CommandText}" Margin="8,0,0,0" /><Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{Binding AddText}" Command="{Binding InsertCs2CustomBindCommand}" Margin="8,0,0,0" /></Grid>
-                                                </StackPanel>
-                                            </Border>
-                                        </UniformGrid>
-
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-                            </ScrollViewer>
-                        </TabItem>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
                     </TabControl>
                 </Grid>
             </Border>
