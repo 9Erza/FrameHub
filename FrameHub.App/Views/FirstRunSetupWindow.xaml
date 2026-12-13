@@ -36,24 +36,13 @@
             </Grid>
 
             <UniformGrid Grid.Row="1" Columns="3" Margin="24,12,18,0" Focusable="False">
+                <Border Height="4" Margin="0,0,6,0" CornerRadius="2" Background="{DynamicResource BrushAccentPrimary}" />
                 <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
                     <Border.Style>
                         <Style TargetType="Border">
                             <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsWelcomeVisible}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                </Border>
-                <Border Height="4" Margin="0,0,6,0" CornerRadius="2">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsOptionsVisible}" Value="True">
+                                <DataTrigger Binding="{Binding IsWelcomeVisible}" Value="False">
                                     <Setter Property="Background" Value="{DynamicResource BrushAccentPrimary}" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -79,8 +68,12 @@
                     <StackPanel Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                         <TextBlock Text="{Binding WelcomeTitle}" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Text="{Binding WelcomeText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Text="{Binding CoreTitle}" Style="{StaticResource DataTitleText}" Margin="0,16,0,0" />
-                        <TextBlock Text="{Binding CoreText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <Border Style="{StaticResource SectionSurface}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding CoreTitle}" Style="{StaticResource DataTitleText}" />
+                                <TextBlock Text="{Binding CoreText}" Style="{StaticResource SecondaryBodyText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="{Binding LanguageTitle}" Style="{StaticResource DataTitleText}" Margin="0,16,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <RadioButton Content="{Binding EnglishLabel}" IsChecked="{Binding IsEnglish}" Margin="0,0,16,0" AutomationProperties.Name="{Binding EnglishLabel}" />
@@ -165,7 +158,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText}" MinWidth="110" />
+                <Button Grid.Column="0" x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" AutomationProperties.Name="{Binding BackText}" MinWidth="110"
+                        Visibility="{Binding IsWelcomeVisible, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
                 <Button Grid.Column="2" x:Name="NextButton" Style="{StaticResource PrimaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource InverseBoolToVisibilityConverter}}" IsDefault="True" />
                 <Button x:Name="FinishButton" Grid.Column="3" Style="{StaticResource PrimaryButton}" Content="{Binding FinishText}" Command="{Binding FinishCommand}" AutomationProperties.Name="{Binding FinishText}" MinWidth="140" Visibility="{Binding IsLastStep, Converter={StaticResource BoolToVisibilityConverter}}" IsDefault="True" />
             </Grid>

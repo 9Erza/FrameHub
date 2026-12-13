@@ -26,6 +26,7 @@ using WpfSizeToContent = System.Windows.SizeToContent;
 using WpfStackPanel = System.Windows.Controls.StackPanel;
 using WpfTextAlignment = System.Windows.TextAlignment;
 using WpfTextBlock = System.Windows.Controls.TextBlock;
+using WpfTextBox = System.Windows.Controls.TextBox;
 using WpfTextWrapping = System.Windows.TextWrapping;
 using WpfThickness = System.Windows.Thickness;
 using WpfVerticalAlignment = System.Windows.VerticalAlignment;
@@ -46,6 +47,8 @@ public sealed record AboutDialogContent(
     IReadOnlyList<AboutDialogAction> Links);
 
 public sealed record ConfirmationDialogText(string Title, string Message, string Confirm, string Cancel);
+
+public sealed record ConfirmationEntry(string Hint, Func<string, bool> UpdateAndValidate);
 
 public static class ModernDialogService
 {
@@ -92,9 +95,13 @@ public static class ModernDialogService
     public static bool ShowWarningConfirm(WpfWindow? owner, ConfirmationDialogText text) =>
         PresentConfirmation(owner, text, new ConfirmationAppearance("WarningButton", WarningBrush));
 
+    public static bool ShowTypedDelete(WpfWindow? owner, ConfirmationDialogText text, ConfirmationEntry entry) =>
+        PresentConfirmation(owner, text, new ConfirmationAppearance("DangerButton", DangerBrush), entry);
+
     private sealed record ConfirmationAppearance(string ButtonStyle, MediaBrush Icon);
 
-    private static bool PresentConfirmation(WpfWindow? owner, ConfirmationDialogText text, ConfirmationAppearance appearance)
+    private static bool PresentConfirmation(
+        WpfWindow? owner, ConfirmationDialogText text, ConfirmationAppearance appearance, ConfirmationEntry? entry = null)
     {
         var dialog = CreateDialog(owner, text.Title);
         bool confirmed = false;
@@ -109,10 +116,29 @@ public static class ModernDialogService
 
         var rootStack = new WpfStackPanel();
         rootStack.Children.Add(CreateHeader(text.Title, text.Message, new HeaderStyle("!", appearance.Icon, SecondaryTextBrush)));
+        if (entry is not null) rootStack.Children.Add(CreateConfirmationEntry(entry, confirmButton));
         rootStack.Children.Add(CreateButtonRow(cancelButton, confirmButton));
 
         Present(dialog, CreateFrame(rootStack));
         return confirmed;
+    }
+
+    private static WpfStackPanel CreateConfirmationEntry(ConfirmationEntry entry, WpfButton confirmButton)
+    {
+        confirmButton.IsEnabled = false;
+        var field = new WpfTextBox { Margin = new WpfThickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(field, entry.Hint);
+        field.TextChanged += (_, _) => confirmButton.IsEnabled = entry.UpdateAndValidate(field.Text);
+
+        var panel = new WpfStackPanel { Margin = new WpfThickness(0, 0, 0, 16) };
+        panel.Children.Add(new WpfTextBlock
+        {
+            Text = entry.Hint,
+            TextWrapping = WpfTextWrapping.Wrap,
+            Foreground = SecondaryTextBrush
+        });
+        panel.Children.Add(field);
+        return panel;
     }
 
     /// <summary>

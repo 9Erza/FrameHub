@@ -43,12 +43,57 @@ public sealed class ModernDialogConfirmDefaultTests
         CollectionAssert.AreEquivalent(new[] { ("Cancel", true, true), ("Exit anyway", false, false) }, buttons);
     }
 
-    private static IEnumerable<Button> Buttons(DependencyObject parent)
+    [TestMethod]
+    public void TypedDelete_OnlyEnablesConfirmationForTheRequiredText()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            Action<Window> original = ModernDialogService.ShowModal;
+            try
+            {
+                ModernDialogService.ShowModal = dialog =>
+                {
+                    Button delete = Buttons(dialog).Single(button => Equals(button.Content, "Delete"));
+                    TextBox field = FindEntry(dialog);
+                    Assert.IsFalse(delete.IsEnabled);
+                    field.Text = "reset";
+                    Assert.IsFalse(delete.IsEnabled);
+                    field.Text = "RESET";
+                    Assert.IsTrue(delete.IsEnabled);
+                    field.Text = string.Empty;
+                    Assert.IsFalse(delete.IsEnabled);
+                };
+                Assert.IsFalse(ModernDialogService.ShowTypedDelete(
+                    null, new ConfirmationDialogText("Title", "Message", "Delete", "Cancel"),
+                    new ConfirmationEntry("Type RESET", value => value == "RESET")));
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+            finally
+            {
+                ModernDialogService.ShowModal = original;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.IsNull(failure, failure?.ToString());
+    }
+
+    private static TextBox FindEntry(Window dialog) => Descendants(dialog).OfType<TextBox>().Single();
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
     {
         foreach (DependencyObject child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
         {
-            if (child is Button button) yield return button;
-            foreach (Button nested in Buttons(child)) yield return nested;
+            yield return child;
+            foreach (DependencyObject nested in Descendants(child)) yield return nested;
         }
     }
+
+    private static IEnumerable<Button> Buttons(DependencyObject parent) =>
+        Descendants(parent).OfType<Button>();
 }
