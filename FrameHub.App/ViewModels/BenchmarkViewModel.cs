@@ -80,6 +80,12 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     public string CaptureTabText => _localization.T("Benchmark.Tab.Capture");
     public string HistoryTabText => _localization.T("Benchmark.Tab.History");
     public string CompareTabText => _localization.T("Benchmark.Tab.Compare");
+    public string CaptureEngineStatus => EngineReady ? _localization.T("Benchmark.Capture.EngineReady") : EngineStatus;
+    public string CaptureRefreshText => _localization.T("Benchmark.Capture.RefreshGames");
+    public string CaptureCustomText => _localization.T("Benchmark.Capture.Custom");
+    public string CaptureActiveHint => _localization.T("Benchmark.Capture.ActiveHint");
+    public string CaptureHotkeyLabel => _localization.T("Benchmark.Capture.HotkeyLabel");
+    public string CaptureHotkeyAlternative => _localization.T("Benchmark.Capture.HotkeyAlternative");
     public string EngineLabel => _localization.T("Benchmark.Engine.Label");
     public string EngineStatus => _engineReady ? _localization.T("Benchmark.Engine.Ready") : _localization.T("Benchmark.Engine.Unavailable");
     public string EngineHint => _engineReady ? _localization.T("Benchmark.Engine.ReadyHint") : _localization.T("Benchmark.Engine.NoService");
@@ -161,7 +167,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     }
     public string TestConfigurationTitle => _localization.T("Benchmark.Capture.Configuration");
     public string CurrentStateTitle => _localization.T("Benchmark.Capture.CurrentState");
-    public string LatestResultTitle => _localization.T("Benchmark.Capture.LatestResult");
+    public string LatestResultTitle => _localization.T(IsCaptureActive ? "Benchmark.Capture.PreviousResult" : "Benchmark.Capture.LatestResult");
     public string ChangeGameText => _localization.T("Benchmark.Game.Change");
     public string NoRunningGameTitle => _localization.T("Benchmark.Game.NoneTitle");
     public string CustomDurationUnit => _localization.T("Benchmark.Seconds.Short");
@@ -187,7 +193,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
     }
     public bool HasInsufficientComparisonSessions => !HasEnoughComparisonSessions;
     public bool CanStart => !IsCaptureActive && EngineReady && SelectedGame?.IsRunning == true;
-    public bool EngineReady { get => _engineReady; private set { if (SetProperty(ref _engineReady, value)) { OnPropertyChanged(nameof(EngineStatus)); OnPropertyChanged(nameof(EngineHint)); OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates(); } } }
+    public bool EngineReady { get => _engineReady; private set { if (SetProperty(ref _engineReady, value)) { OnPropertyChanged(nameof(EngineStatus)); OnPropertyChanged(nameof(CaptureEngineStatus)); OnPropertyChanged(nameof(EngineHint)); OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates(); } } }
     public int RequestedDurationSeconds => UseCustomDuration ? Math.Clamp(CustomDuration, 10, 600) : SelectedDuration;
     public double ProgressValue => RequestedDurationSeconds <= 0 ? 0 : Math.Clamp(ElapsedSeconds / RequestedDurationSeconds * 100, 0, 100);
 
@@ -197,7 +203,7 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         private set
         {
             if (!SetProperty(ref _state, value)) return;
-            OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(IsCaptureActive)); OnPropertyChanged(nameof(ShowCaptureProgress)); OnPropertyChanged(nameof(ShowStartAction)); OnPropertyChanged(nameof(ShowStopAction)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates();
+            OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(IsCaptureActive)); OnPropertyChanged(nameof(ShowCaptureProgress)); OnPropertyChanged(nameof(ShowStartAction)); OnPropertyChanged(nameof(ShowStopAction)); OnPropertyChanged(nameof(LatestResultTitle)); OnPropertyChanged(nameof(CanStart)); RaiseCommandStates();
         }
     }
 
@@ -490,7 +496,6 @@ public sealed class BenchmarkViewModel : ViewModelBase, IDisposable
         if (!CanStart || SelectedGame?.RunningGame is not BenchmarkRunningGame running) return;
 
         _visualResetCts?.Cancel();
-        CurrentResult = null;
         TechnicalError = string.Empty;
         ElapsedSeconds = 0;
 

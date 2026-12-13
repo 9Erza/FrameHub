@@ -18,12 +18,7 @@ public partial class BenchmarkView : WpfUserControl
         var columnGap = new System.Windows.GridLength(compact ? 0 : 14);
         var detailWidth = new System.Windows.GridLength(compact ? 0 : 1, System.Windows.GridUnitType.Star);
 
-        CaptureWorkspace.ColumnDefinitions[0].Width = listWidth;
-        CaptureWorkspace.ColumnDefinitions[1].Width = columnGap;
-        CaptureWorkspace.ColumnDefinitions[2].Width = detailWidth;
-        CaptureWorkspace.RowDefinitions[1].Height = new System.Windows.GridLength(compact ? 14 : 0);
-        System.Windows.Controls.Grid.SetColumn(CaptureStatusPanel, compact ? 0 : 2);
-        System.Windows.Controls.Grid.SetRow(CaptureStatusPanel, compact ? 2 : 0);
+        UpdateCaptureLayout(compact, listWidth, columnGap, detailWidth);
 
         HistoryWorkspace.ColumnDefinitions[0].Width = listWidth;
         HistoryWorkspace.ColumnDefinitions[1].Width = columnGap;
@@ -35,6 +30,18 @@ public partial class BenchmarkView : WpfUserControl
         System.Windows.Controls.Grid.SetRow(HistoryDetailPanel, compact ? 2 : 0);
 
         UpdateComparisonLayout(compact);
+    }
+
+    private void UpdateCaptureLayout(bool compact, System.Windows.GridLength listWidth, System.Windows.GridLength columnGap, System.Windows.GridLength detailWidth)
+    {
+        CaptureWorkspace.ColumnDefinitions[0].Width = listWidth;
+        CaptureWorkspace.ColumnDefinitions[1].Width = columnGap;
+        CaptureWorkspace.ColumnDefinitions[2].Width = detailWidth;
+        CaptureWorkspace.RowDefinitions[0].Height = compact ? System.Windows.GridLength.Auto : detailWidth;
+        CaptureWorkspace.RowDefinitions[1].Height = columnGap;
+        CaptureWorkspace.RowDefinitions[2].Height = compact ? System.Windows.GridLength.Auto : new System.Windows.GridLength(0);
+        System.Windows.Controls.Grid.SetColumn(CaptureStatusPanel, compact ? 0 : 2);
+        System.Windows.Controls.Grid.SetRow(CaptureStatusPanel, compact ? 2 : 0);
     }
 
     private void UpdateComparisonLayout(bool compact)

@@ -1,6 +1,7 @@
 <UserControl x:Class="FrameHub.App.Views.BenchmarkView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:FrameHub.App.Helpers"
              xmlns:controls="clr-namespace:FrameHub.App.Controls"
              xmlns:benchmark="clr-namespace:FrameHub.App.ViewModels.Benchmark"
              xmlns:benchmarkModels="clr-namespace:FrameHub.Core.Models.Benchmarking;assembly=FrameHub.Core"
@@ -50,6 +51,14 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <DataTemplate x:Key="ResultDetails">
+                <Expander Header="{Binding AdvancedLabel}">
+                    <Border Style="{StaticResource DataPanel}" Padding="16">
+                        <StackPanel><TextBlock Text="{Binding ProcessDetails}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/><TextBlock Text="{Binding ExecutablePath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,10"/><TextBlock Text="{Binding SwapChain}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SelectionReason}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,10"/><TextBlock Text="{Binding Methodology}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"/><TextBlock Text="{Binding DisplayedTiming}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding BetweenDisplayChange}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/><TextBlock Text="{Binding FrameTypes}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding Diagnostics}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding StoragePath}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,0"/><TextBlock Text="{Binding PresentMonVersion, StringFormat=PresentMon/API: {0}}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/></StackPanel>
+                    </Border>
+                </Expander>
+        </DataTemplate>
 
         <DataTemplate DataType="{x:Type benchmark:BenchmarkResultViewModel}">
             <StackPanel>
@@ -134,141 +143,374 @@
                     </UniformGrid>
                 </Border>
 
-                <Expander Header="{Binding AdvancedLabel}">
-                    <Border Style="{StaticResource DataPanel}" Padding="16">
-                        <StackPanel><TextBlock Text="{Binding ProcessDetails}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/><TextBlock Text="{Binding ExecutablePath}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,10"/><TextBlock Text="{Binding SwapChain}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SelectionReason}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,10"/><TextBlock Text="{Binding Methodology}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"/><TextBlock Text="{Binding DisplayedTiming}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding BetweenDisplayChange}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/><TextBlock Text="{Binding FrameTypes}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding Diagnostics}" Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="{Binding StoragePath}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,0"/><TextBlock Text="{Binding PresentMonVersion, StringFormat=PresentMon/API: {0}}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/></StackPanel>
-                    </Border>
-                </Expander>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ResultDetails}"/>
             </StackPanel>
         </DataTemplate>
+
+
+        <Style x:Key="CaptureStatusDot" TargetType="Ellipse">
+            <Setter Property="Fill" Value="{StaticResource BrushTextMuted}"/>
+            <Style.Triggers><DataTrigger Binding="{Binding EngineReady}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+        </Style>
+        <Style x:Key="RunningStatusDot" TargetType="Ellipse">
+            <Setter Property="Fill" Value="{StaticResource BrushTextMuted}"/>
+            <Style.Triggers><DataTrigger Binding="{Binding SelectedGame.IsRunning}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+        </Style>
+        <Style x:Key="CaptureLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="CaptureSegment" TargetType="RadioButton" BasedOn="{StaticResource SegmentRadioButton}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="SegmentSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SegmentSurface" Property="Background" Value="{StaticResource BrushSurfaceRaised}"/>
+                                <Setter TargetName="SegmentSurface" Property="BorderBrush" Value="{StaticResource BrushBorderDefault}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SegmentSurface" Property="BorderBrush" Value="{StaticResource BrushBorderDefault}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SegmentSurface" Property="BorderBrush" Value="{StaticResource BrushAccentPrimary}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CaptureGamePickerStyle" TargetType="ComboBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource NavigationKeyboardFocus}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Focusable="False" ClickMode="Press" Content="{Binding ChangeGameText}" MinHeight="36"
+                                          Foreground="{StaticResource BrushTextSecondary}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Outline" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="6" Padding="14,0">
+                                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outline" Property="Background" Value="{StaticResource BrushSurfaceHover}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                                <Border Background="{StaticResource BrushSurfaceRaised}" BorderBrush="{StaticResource BrushBorderDefault}"
+                                        BorderThickness="1" CornerRadius="6" MinWidth="180" MaxHeight="240">
+                                    <ScrollViewer><ItemsPresenter/></ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CaptureStartButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushBackground}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushTextPrimary}"/>
+        </Style>
+        <DataTemplate x:Key="CaptureHotkeys">
+            <ItemsControl ItemsSource="{Binding HotkeyTokens}" ToolTip="{Binding HotkeyStatusText}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate><Border Style="{StaticResource KeyCap}" MinHeight="26"><TextBlock Text="{Binding}" Style="{StaticResource StatusText}"/></Border></DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
+        <DataTemplate x:Key="CaptureResult">
+            <StackPanel>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DataContext.LatestResultTitle, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource DataTitleText}" FontSize="16"/>
+                        <TextBlock Text="{Binding DateText}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </WrapPanel>
+                    <Border Grid.Column="1" MinHeight="24" CornerRadius="12" Padding="10,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource BrushSurfaceRaised}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding QualityLevel}" Value="{x:Static benchmarkModels:BenchmarkQualityLevel.Valid}"><Setter Property="Background" Value="{StaticResource BrushSuccessSoft}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding QualityLevel}" Value="{x:Static benchmarkModels:BenchmarkQualityLevel.Warning}"><Setter Property="Background" Value="{StaticResource BrushWarningSoft}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding QualityLevel}" Value="{x:Static benchmarkModels:BenchmarkQualityLevel.Invalid}"><Setter Property="Background" Value="{StaticResource BrushErrorSoft}"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Quality}" Style="{StaticResource BenchmarkQualityText}" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+                <WrapPanel Margin="0,0,0,10">
+                    <StackPanel Margin="0,0,28,0">
+                        <TextBlock Text="{Binding AverageLabel}" Style="{StaticResource CaptureLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding CaptureAverageFps}" Style="{StaticResource ChapterTitleText}" FontSize="34"/>
+                            <TextBlock Text="{Binding FpsUnit}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,28,0">
+                        <TextBlock Text="{Binding OneLowLabel}" Style="{StaticResource CaptureLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding CaptureOnePercentLow}" Style="{StaticResource ChapterTitleText}" FontSize="34"/>
+                            <TextBlock Text="{Binding FpsUnit}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,28,0">
+                        <TextBlock Text="{Binding PointOneLowLabel}" Style="{StaticResource CaptureLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding CapturePointOnePercentLow}" Style="{StaticResource ChapterTitleText}" FontSize="34"/>
+                            <TextBlock Text="{Binding FpsUnit}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,28,0">
+                        <TextBlock Text="{Binding P99Label}" Style="{StaticResource CaptureLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding CaptureP99}" Style="{StaticResource ChapterTitleText}" FontSize="34"/>
+                            <TextBlock Text="{Binding MillisecondsUnit}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                        </StackPanel>
+                    </StackPanel>
+                </WrapPanel>
+                <controls:FrametimeChart Points="{Binding ChartPoints, Mode=OneWay}" Height="190" MinHeight="0"
+                                         AutomationProperties.Name="{Binding ChartLabel}">
+                    <controls:FrametimeChart.Style>
+                        <Style TargetType="controls:FrametimeChart">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsCaptureActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter Property="Opacity" Value="0.72"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:FrametimeChart.Style>
+                </controls:FrametimeChart>
+                <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,10"/>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding CpuProfileLabel}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding CpuProfile}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding SessionOptimizationLabel}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding SessionOptimization}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding AnalyzedDurationLabel}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding AnalyzedDuration}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="0.75*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding ValidFramesLabel}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding ValidFrameCount}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+                        </Grid>
+                    </StackPanel>
+                    <ItemsControl Grid.Column="2" ItemsSource="{Binding CaptureEnvironmentRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.85*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ResultDetails}"/>
+            </StackPanel>
+        </DataTemplate>
+
     </UserControl.Resources>
 
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <!-- Chapter heading: the single H1 of this page; Capture/History/Compare stay local tabs. -->
-        <StackPanel Margin="0,4,0,12">
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" AutomationProperties.Name="{Binding Title}" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,6,0,0" TextWrapping="Wrap" />
-        </StackPanel>
-    <TabControl Grid.Row="1" Style="{StaticResource FrameHubTabControl}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource ChapterTitleText}" FontSize="30" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding EngineHint}">
+                <Ellipse Width="7" Height="7" Margin="0,0,7,0" Style="{StaticResource CaptureStatusDot}"/>
+                <TextBlock Text="{Binding CaptureEngineStatus}" Style="{StaticResource CaptionText}" FontSize="13"/>
+            </StackPanel>
+        </Grid>
+        <TabControl Grid.Row="1" Style="{StaticResource FrameHubTabControl}" Margin="0,6,0,0"
+                    SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
         <TabItem Style="{StaticResource FrameHubTabItem}" Header="{Binding CaptureTabText}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="0,0,0,24">
-                    <!-- Readiness strip: engine + exact target on one honest band. Unavailable is a state, never fake readiness. -->
-                    <Border Style="{StaticResource ChapterBandAlt}" CornerRadius="8" Padding="16,12" Margin="0,0,0,18">
+            <ScrollViewer x:Name="CaptureScroll" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid x:Name="CaptureWorkspace" MinHeight="{Binding ActualHeight, ElementName=CaptureScroll}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="0"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Background="{StaticResource BrushSurface}" CornerRadius="10" Padding="16">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{Binding EngineLabel}" Style="{StaticResource TinyCapsText}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{StaticResource BrushError}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding EngineReady}" Value="True">
-                                                        <Setter Property="Fill" Value="{StaticResource BrushSuccess}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
-                                    <TextBlock Text="{Binding EngineStatus}" Style="{StaticResource DataTitleText}" VerticalAlignment="Center" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="44" Height="56" HorizontalAlignment="Left" Background="{StaticResource BrushSurfaceRaised}" CornerRadius="6" Margin="0,0,12,0"
+                                            Visibility="{Binding HasSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <Grid>
+                                            <TextBlock Text="{Binding SelectedGame.Initials}" Style="{StaticResource DataTitleText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image helpers:GameArt.Item="{Binding SelectedGame.Item}" helpers:GameArt.CornerRadius="6"
+                                                   helpers:GameArt.IconInset="4" Visibility="{DynamicResource GameArtworkVisibility}"/>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding HasSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding SelectedGame.DisplayName}" Style="{StaticResource DataTitleText}" FontSize="18" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <Ellipse Width="7" Height="7" Margin="0,0,6,0" Style="{StaticResource RunningStatusDot}"/>
+                                            <TextBlock Text="{Binding SelectedGame.StatusText}" Style="{StaticResource CaptionText}" FontSize="13"/>
+                                            <TextBlock Text="{Binding SelectedGame.ProcessDetail}" Style="{StaticResource CaptionText}" FontSize="13" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Visibility="{Binding HasNoSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding NoRunningGameTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding NoRunningGameHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="2" x:Name="CaptureGamePicker" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                                              Style="{StaticResource CaptureGamePickerStyle}" AutomationProperties.Name="{Binding ChangeGameText}" Margin="8,0,0,0"
+                                              Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}"/></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,12"/>
+                                <StackPanel Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource CaptureLabel}"/>
+                                    <UniformGrid Columns="4" Margin="0,8,0,12">
+                                        <RadioButton Content="30 s" IsChecked="{Binding Duration30Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                        <RadioButton Content="60 s" IsChecked="{Binding Duration60Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                        <RadioButton Content="120 s" IsChecked="{Binding Duration120Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                        <RadioButton Content="{Binding CaptureCustomText}" ToolTip="{Binding CustomDurationLabel}" IsChecked="{Binding DurationCustomSelected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                    </UniformGrid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12" Visibility="{Binding UseCustomDuration, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBox Text="{Binding CustomDuration, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="90" AutomationProperties.Name="{Binding DurationLabel}"/>
+                                        <TextBlock Text="{Binding CustomDurationUnit}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding CountdownLabel}" Style="{StaticResource CaptureLabel}"/>
+                                    <UniformGrid Columns="3" Margin="0,8,0,12">
+                                        <RadioButton Content="0 s" IsChecked="{Binding Countdown0Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                        <RadioButton Content="3 s" IsChecked="{Binding Countdown3Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                        <RadioButton Content="5 s" IsChecked="{Binding Countdown5Selected, Mode=TwoWay}" Style="{StaticResource CaptureSegment}"/>
+                                    </UniformGrid>
+                                    <DockPanel LastChildFill="True">
+                                        <ContentControl DockPanel.Dock="Right" ContentTemplate="{StaticResource CaptureHotkeys}" Content="{Binding}"/>
+                                        <TextBlock Text="{Binding CaptureHotkeyLabel}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding ComparableHint}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap" Margin="0,12,0,0"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding EngineVersionText, StringFormat=PresentMon {0}}" Style="{StaticResource CaptionText}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding EngineHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Visibility="{Binding EngineReady, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Visibility="{Binding HasSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding ChangeGameText}" Style="{StaticResource TinyCapsText}" />
-                                <TextBlock Text="{Binding SelectedGame.DisplayName}" Style="{StaticResource SectionHeadingText}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding SelectedGame.SourceText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{StaticResource BrushTextMuted}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedGame.IsRunning}" Value="True">
-                                                        <Setter Property="Fill" Value="{StaticResource BrushSuccess}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
-                                    <TextBlock Text="{Binding SelectedGame.StatusText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding SelectedGame.ProcessDetail}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <StackPanel Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding StateText}" Style="{StaticResource ChapterTitleText}" FontSize="22" LineHeight="26" AutomationProperties.LiveSetting="Polite"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,10">
+                                        <TextBlock Text="{Binding ElapsedSeconds, StringFormat={}{0:0}}" Style="{StaticResource ChapterTitleText}" FontSize="64" FontWeight="Bold" LineHeight="72"/>
+                                        <TextBlock Style="{StaticResource CaptureLabel}" FontSize="18" VerticalAlignment="Bottom" Margin="6,0,0,3">
+                                            <Run Text="/ "/><Run Text="{Binding RequestedDurationSeconds, Mode=OneWay}"/><Run Text=" "/><Run Text="{Binding CustomDurationUnit, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
                                 </StackPanel>
+                                <ProgressBar x:Name="CaptureProgressBar" Value="{Binding ProgressValue, Mode=OneWay}"
+                                             Maximum="100" Height="8" Foreground="{StaticResource BrushAccentPrimary}"
+                                             AutomationProperties.Name="{Binding ProgressText}"
+                                             Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                <TextBlock Text="{Binding CaptureActiveHint}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <Expander Header="{Binding DiagnosticsText}" Margin="0,6,0,0">
+                                    <Expander.Style>
+                                        <Style TargetType="Expander">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding TechnicalError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Expander.Style>
+                                    <TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
+                                </Expander>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Visibility="{Binding HasNoSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding NoRunningGameTitle}" Style="{StaticResource DataTitleText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding NoRunningGameHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <StackPanel Grid.Row="2" Margin="0,16,0,0">
+                                <Button Style="{StaticResource CaptureStartButton}" Command="{Binding StartCommand}" AutomationProperties.Name="{Binding StartText}"
+                                        Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="13" Height="13" Stretch="Uniform" StrokeThickness="1.5" Data="M 1,1 L 11,6 L 1,11 Z"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding StartText}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" Content="{Binding CaptureRefreshText}" Command="{Binding RefreshGamesCommand}"
+                                        MinHeight="36" Margin="0,8,0,0" Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                <Button Style="{StaticResource SecondaryButton}" Background="Transparent" BorderBrush="{StaticResource BrushBorderDefault}"
+                                        Command="{Binding StopCommand}" MinHeight="44" AutomationProperties.Name="{Binding StopText}"
+                                        Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="13" Height="13" BorderThickness="1.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" CornerRadius="2" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding StopText}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                                Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding CaptureHotkeyAlternative}" Style="{StaticResource CaptureLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ContentControl ContentTemplate="{StaticResource CaptureHotkeys}" Content="{Binding}"/>
+                                </StackPanel>
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Grid x:Name="CaptureWorkspace" Margin="0,0,0,18">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="0"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <Border x:Name="CaptureConfigurationPanel" Style="{StaticResource SectionSurface}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding TestConfigurationTitle}" Style="{StaticResource SectionHeadingText}" VerticalAlignment="Center" /><Button Grid.Column="1" Style="{StaticResource ToolbarButton}" Content="{Binding RefreshText}" Command="{Binding RefreshGamesCommand}" VerticalAlignment="Center" Margin="12,0,0,0" /></Grid>
-                                <Grid Visibility="{Binding HasSelectedGame, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="44" Background="{StaticResource BrushSurfaceInteractive}" BorderBrush="{StaticResource BrushBorderDefault}" BorderThickness="1" CornerRadius="7"><Image Source="{Binding SelectedGame.IconSource}" Width="36" Height="36"/></Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding SelectedGame.DisplayName}" Style="{StaticResource SectionTitleText}" FontSize="17"/><TextBlock Text="{Binding SelectedGame.SourceText}" Style="{StaticResource CaptionText}"/></StackPanel>
-                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Ellipse Width="7" Height="7" Margin="0,0,7,0">
-                                                <Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource BrushTextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SelectedGame.IsRunning}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers></Style></Ellipse.Style>
-                                            </Ellipse>
-                                            <TextBlock Text="{Binding SelectedGame.StatusText}">
-                                                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource StatusText}"><Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/><Style.Triggers><DataTrigger Binding="{Binding SelectedGame.IsRunning}" Value="True"><Setter Property="Foreground" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding SelectedGame.ProcessDetail}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding ChangeGameText}" Style="{StaticResource TinyCapsText}" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding DisplayName}" Style="{StaticResource DataTitleText}"/><TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="12,0,0,0"/></Grid></DataTemplate></ComboBox.ItemTemplate></ComboBox></Grid>
-                                <StackPanel Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <Border Height="1" Background="{StaticResource BrushBorderSubtle}" Margin="0,16"/>
-                                    <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource TinyCapsText}" Margin="0,0,0,7"/>
-                                    <WrapPanel><RadioButton Content="30 s" IsChecked="{Binding Duration30Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="60 s" IsChecked="{Binding Duration60Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="120 s" IsChecked="{Binding Duration120Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/><RadioButton Content="{Binding CustomDurationLabel}" IsChecked="{Binding DurationCustomSelected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,6"/></WrapPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,10" Visibility="{Binding UseCustomDuration, Converter={StaticResource BoolToVisibilityConverter}}"><TextBox Text="{Binding CustomDuration, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="90"/><TextBlock Text="{Binding CustomDurationUnit}" Style="{StaticResource DataTitleText}" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel>
-                                    <TextBlock Text="{Binding CountdownLabel}" Style="{StaticResource TinyCapsText}" Margin="0,7,0,7"/>
-                                    <WrapPanel><RadioButton Content="0 s" IsChecked="{Binding Countdown0Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="3 s" IsChecked="{Binding Countdown3Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}" Margin="0,0,6,0"/><RadioButton Content="5 s" IsChecked="{Binding Countdown5Selected, Mode=TwoWay}" Style="{StaticResource SegmentRadioButton}"/></WrapPanel>
-                                    <TextBlock Text="{Binding ComparableHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
-                                </StackPanel>
-
-                                <Button Style="{StaticResource PrimaryButton}" Content="{Binding StartText}" Command="{Binding StartCommand}"
-                                        AutomationProperties.Name="{Binding StartText}" MinHeight="44" Margin="0,12,0,14"
-                                        Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                <Border Style="{StaticResource SectionSurface}" Margin="0,0,0,14">
-                                    <StackPanel><TextBlock Text="{Binding HotkeyStatusText}" Style="{StaticResource TinyCapsText}"/><ItemsControl ItemsSource="{Binding HotkeyTokens}" Margin="0,9,0,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource KeyCap}"><TextBlock Text="{Binding}" Style="{StaticResource StatusText}"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource StateBanner}">
-                                    <StackPanel>
-                                         <!-- QA E F7: the readiness strip above carries the full engine
-                                              message; this console keeps the short state + target context,
-                                              so "Unavailable" is not repeated three times. -->
-                                         <TextBlock Text="{Binding CurrentStateTitle}" Style="{StaticResource TinyCapsText}"/><Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding StateText}" Style="{StaticResource SectionTitleText}"/><TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource StatusText}" VerticalAlignment="Center" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid><ProgressBar x:Name="CaptureProgressBar" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,10,0,0" Visibility="{Binding ShowCaptureProgress, Converter={StaticResource BoolToVisibilityConverter}}"/><TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"/><Expander Header="{Binding DiagnosticsText}" Margin="0,6,0,0"><TextBox x:Name="DiagnosticsTextBox" Text="{Binding TechnicalError, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="140" VerticalScrollBarVisibility="Auto"/></Expander></StackPanel>
-                                </Border>
-                                <Button Style="{StaticResource DangerButton}" Content="{Binding StopText}" Command="{Binding StopCommand}"
-                                        AutomationProperties.Name="{Binding StopText}" MinHeight="44" Margin="0,12,0,0"
-                                        Visibility="{Binding ShowStopAction, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <Border x:Name="CaptureStatusPanel" Grid.Column="2" CornerRadius="10" Padding="16">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCaptureActive}" Value="True"><Setter Property="Background" Value="{StaticResource BrushSidebar}"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <StackPanel Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                <TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource DataTitleText}" FontSize="16"/>
+                                <TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptureLabel}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
-                        </Border>
-
-                        <StackPanel x:Name="CaptureStatusPanel" Grid.Column="2">
-                            <TextBlock Text="{Binding LatestResultTitle}" Style="{StaticResource SectionHeadingText}" Margin="0,0,0,10" />
-                            <Border Style="{StaticResource SectionSurface}" Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                <TextBlock Text="{Binding HistoryEmptyDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                            </Border>
-                            <ContentControl Content="{Binding CurrentResult}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
+                            <ContentControl Content="{Binding CurrentResult}" ContentTemplate="{StaticResource CaptureResult}"/>
+                        </Grid>
+                    </Border>
+                </Grid>
             </ScrollViewer>
         </TabItem>
+
 
         <TabItem Style="{StaticResource FrameHubTabItem}" Header="{Binding HistoryTabText}">
             <Grid>
