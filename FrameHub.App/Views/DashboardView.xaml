@@ -13,6 +13,20 @@
         <Visibility x:Key="DashboardRoomyOnly">Visible</Visibility>
         <Thickness x:Key="DashboardEmptyBenchmarkMargin">0,24</Thickness>
 
+        <Style x:Key="DashboardLeadingCardRow" TargetType="RowDefinition">
+            <Setter Property="Height" Value="Auto" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsLiveActive}" Value="True" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="SharedSizeGroup" Value="ActiveDashboardLeadingCards" />
+                    <Setter Property="MinHeight" Value="250" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="DashboardCard" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource BrushSurface}" />
             <Setter Property="CornerRadius" Value="8" />
@@ -239,12 +253,12 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Grid x:Name="MainGrid" Grid.Row="2" Margin="0,12,0,0">
+            <Grid x:Name="MainGrid" Grid.Row="2" Margin="0,12,0,0" Grid.IsSharedSizeScope="True">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.9*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
                 <Grid x:Name="LeftStack">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Style="{StaticResource DashboardLeadingCardRow}" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <Border x:Name="SuspendedCard" Style="{StaticResource DashboardCard}" Visibility="{Binding IsLiveActive, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,8">
@@ -313,7 +327,7 @@
 
                 <!-- Idle: CPU load above activity. In a session, or in a short window, activity comes first. -->
                 <Grid x:Name="RightStack" Grid.Column="2">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Style="{StaticResource DashboardLeadingCardRow}" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
                     <Border x:Name="CpuCard">
                         <Border.Style>
