@@ -14,6 +14,9 @@
 - Stop wysłany w chwili zakończenia benchmarku nie blokuje już wszystkich optymalizacji.
 - Tymczasowy wybór rdzeni i zamykanie aplikacji w tle nie mogą trafić w inny proces, który przejął ten
   sam identyfikator.
+- Optymalizacja sesji pokazuje gry dodane do Biblioteki po uruchomieniu aplikacji.
+- Panel główny nie pokazuje już „Brak aktywnej sesji”, gdy sesja trwa.
+- Proces, którego nie udało się wstrzymać, jest teraz zapisywany w dzienniku razem z przyczyną.
 - Pliki konfiguracji CS2 są zapisywane bez znacznika BOM, który mógł psuć pierwszą komendę
   `autoexec.cfg`.
 - Przywrócenie kopii CS2 najpierw zachowuje zastępowane pliki w `Backups\CS2\before-restore`.

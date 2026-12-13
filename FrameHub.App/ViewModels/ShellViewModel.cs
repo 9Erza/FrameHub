@@ -370,22 +370,24 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Starts the work of the page being entered and stops the work of the page being left.</summary>
     private void ApplyPageLifecycle(string previous, string next)
     {
-        bool Entering(string page) => !IsPage(previous, page) && IsPage(next, page);
-        bool Leaving(string page) => IsPage(previous, page) && !IsPage(next, page);
+        void Track(string page, Action enter, Action? leave = null)
+        {
+            bool isPrevious = IsPage(previous, page), isNext = IsPage(next, page);
+            if (isNext && !isPrevious) enter();
+            else if (isPrevious && !isNext) leave?.Invoke();
+        }
 
-        if (Entering("Library"))
+        Track("Library", () =>
         {
             _libraryViewModel.SelectedItem = null;
             // One bounded runtime-status refresh per Library activation; no rescan, no timer.
             _libraryViewModel.Activate();
-        }
-
-        if (Entering("Processes")) _processesViewModel.Start();
-        if (Leaving("Processes")) _processesViewModel.Stop();
-        if (Entering("Benchmarks")) _benchmarkViewModel.Activate();
-        if (Leaving("Benchmarks")) _benchmarkViewModel.Deactivate();
-        if (Entering("Hardware")) _hardwareViewModel.Activate();
-        if (Leaving("Hardware")) _hardwareViewModel.Deactivate();
+        });
+        // Games added or edited in the Library since startup; also what automation watches.
+        Track("Session", _sessionOptimizationViewModel.ReloadGames);
+        Track("Processes", _processesViewModel.Start, _processesViewModel.Stop);
+        Track("Benchmarks", _benchmarkViewModel.Activate, _benchmarkViewModel.Deactivate);
+        Track("Hardware", _hardwareViewModel.Activate, _hardwareViewModel.Deactivate);
         if (IsPage(next, "Dashboard")) _dashboardViewModel.ActivateGamingSection();
     }
 

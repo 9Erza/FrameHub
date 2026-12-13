@@ -573,6 +573,40 @@ public sealed class SessionOptimizationCoordinatorTests
         AssertSynchronizationGatesDisposed(coordinator);
     }
 
+    [TestMethod]
+    public async Task StartSessionAsync_LogsWhyAProcessCouldNotBeSuspended()
+    {
+        const string reason = "background.exe PID 4242: OpenProcess failed: 5";
+        var logger = new RecordingLogger();
+        using var coordinator = new SessionOptimizationCoordinator(
+            stateService: new SessionStateService(_stateFilePath),
+            settingsService: new SessionOptimizationSettingsService(Path.Combine(_tempDir, "session_optimization.json")),
+            suspendService: new TestProcessSuspendService
+            {
+                SuspendResult = new SessionActionResult { FailedCount = 1, Messages = { reason } }
+            },
+            libraryService: new LibraryService(Path.Combine(_tempDir, "library.json")),
+            logger: logger);
+
+        await coordinator.StartSessionAsync("Manual", CreateGame());
+
+        Assert.IsTrue(logger.Warnings.Any(warning => warning.Contains(reason, StringComparison.Ordinal)),
+            string.Join(Environment.NewLine, logger.Warnings));
+    }
+
+    private sealed class RecordingLogger : FrameHub.Core.Logging.ILogger
+    {
+        public List<string> Warnings { get; } = [];
+        public FrameHub.Core.Logging.LogLevel LogLevel { get; set; } = FrameHub.Core.Logging.LogLevel.Info;
+        public void Debug(string message) { }
+        public void Info(string message) { }
+        public void Warn(string message) => Warnings.Add(message);
+        public void Error(string message, Exception? ex = null) { }
+        public void Fatal(string message, Exception? ex = null) { }
+        public void LogException(Exception ex) { }
+        public void Dispose() { }
+    }
+
     private SessionOptimizationCoordinator CreateCoordinator(
         string? statePath = null,
         ProcessSuspendService? suspendService = null,
@@ -683,6 +717,7 @@ public sealed class SessionOptimizationCoordinatorTests
         public TaskCompletionSource ReleaseCapture { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public SessionActionResult? ResumeResult { get; init; }
         public Action? BeforeSuspend { get; init; }
+        public SessionActionResult? SuspendResult { get; init; }
         public int SuspendCalls { get; private set; }
         public int ResumeCalls { get; private set; }
         public int ResolveWithoutResumeCalls { get; private set; }
@@ -712,7 +747,7 @@ public sealed class SessionOptimizationCoordinatorTests
         {
             BeforeSuspend?.Invoke();
             SuspendCalls++;
-            return new SessionActionResult
+            return SuspendResult ?? new SessionActionResult
             {
                 SuccessCount = 1,
                 Records = [_record]
