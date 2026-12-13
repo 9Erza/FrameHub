@@ -14,6 +14,8 @@ public sealed class LibraryItemViewModel : ViewModelBase
     private readonly LocalizationService _localization;
     private readonly Func<IReadOnlyList<ProcessProfile>> _profilesProvider;
     private readonly Action? _saveItem;
+    private readonly Func<IReadOnlyList<CoreInfo>> _coresProvider;
+    private LibraryLastCapture? _lastCapture;
     private bool _isRunning;
     private bool _isOptimized;
 
@@ -63,23 +65,55 @@ public sealed class LibraryItemViewModel : ViewModelBase
             _saveItem?.Invoke();
         }
     }
-    public bool HasLinkedProfile
+    public bool HasLinkedProfile => LinkedProfile is not null;
+
+    /// <summary>The profile this item runs with: by stored id, by library id, then by process identity.</summary>
+    public ProcessProfile? LinkedProfile
     {
         get
         {
             var profiles = _profilesProvider();
-            if (!string.IsNullOrWhiteSpace(Item.LinkedProfileId) && profiles.Any(p => p.Id.Equals(Item.LinkedProfileId, StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
+            var byId = string.IsNullOrWhiteSpace(Item.LinkedProfileId)
+                ? null
+                : profiles.FirstOrDefault(p => p.Id.Equals(Item.LinkedProfileId, StringComparison.OrdinalIgnoreCase));
 
-            if (profiles.Any(p => p.LibraryItemId?.Equals(Item.Id, StringComparison.OrdinalIgnoreCase) == true))
-            {
-                return true;
-            }
-
-            return profiles.Any(p => ProfileService.MatchesIdentity(p, Item.ProcessName, Item.ExecutablePath));
+            return byId
+                ?? profiles.FirstOrDefault(p => p.LibraryItemId?.Equals(Item.Id, StringComparison.OrdinalIgnoreCase) == true)
+                ?? profiles.FirstOrDefault(p => ProfileService.MatchesIdentity(p, Item.ProcessName, Item.ExecutablePath));
         }
+    }
+
+    public string CpuColumnText
+    {
+        get
+        {
+            if (Item.Source == LibrarySource.Riot) return _localization.T("Library.Cpu.Unavailable");
+            if (LinkedProfile is not { } profile) return "—";
+            (string key, int count) = CpuSelectionLabel.Describe(profile, _coresProvider());
+            return string.Format(_localization.UiCulture, _localization.T(key), count);
+        }
+    }
+
+    public string StatusColumnText => _localization.T(StatusColumn.Key);
+    public string StatusColumnTone => StatusColumn.Tone;
+
+    private (string Key, string Tone) StatusColumn
+    {
+        get
+        {
+            if (IsExecutableMissing || Item.Source == LibrarySource.Riot || IsRunning) return TileState;
+            return IsReady ? ("Library.Column.Ready", "Good") : ("Library.NotConfigured", "Muted");
+        }
+    }
+
+    public string AverageFpsText => _lastCapture is null ? "—" : _lastCapture.AverageFps.ToString("N0", _localization.UiCulture);
+    public string LastCaptureText => _lastCapture is null ? "—" : _lastCapture.StartUtc.ToLocalTime().ToString("d", _localization.UiCulture);
+
+    public void SetLastCapture(LibraryLastCapture? capture)
+    {
+        _lastCapture = capture;
+        OnPropertyChanged(nameof(AverageFpsText));
+        OnPropertyChanged(nameof(LastCaptureText));
     }
 
     public bool IsRunning
@@ -124,8 +158,10 @@ public sealed class LibraryItemViewModel : ViewModelBase
         LibraryItem item,
         LocalizationService localization,
         Func<IReadOnlyList<ProcessProfile>> profilesProvider,
-        Action? saveItem = null)
+        Action? saveItem = null,
+        Func<IReadOnlyList<CoreInfo>>? coresProvider = null)
     {
+        _coresProvider = coresProvider ?? (() => Array.Empty<CoreInfo>());
         Item = item;
         _localization = localization;
         _profilesProvider = profilesProvider;
@@ -147,6 +183,11 @@ public sealed class LibraryItemViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(TileNote));
         OnPropertyChanged(nameof(TileTone));
+        OnPropertyChanged(nameof(CpuColumnText));
+        OnPropertyChanged(nameof(StatusColumnText));
+        OnPropertyChanged(nameof(StatusColumnTone));
+        OnPropertyChanged(nameof(AverageFpsText));
+        OnPropertyChanged(nameof(LastCaptureText));
     }
 
     public void RefreshTexts()

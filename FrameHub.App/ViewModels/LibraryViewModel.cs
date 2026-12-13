@@ -1,5 +1,6 @@
 using FrameHub.App.Helpers;
 using FrameHub.App.Services;
+using FrameHub.Core.Services.Benchmarking;
 using FrameHub.Core.Logging;
 using FrameHub.App.ViewModels.GameOptimization;
 using FrameHub.App.ViewModels.Library;
@@ -151,6 +152,10 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     private string _searchText = string.Empty;
     private int _selectedFilterIndex;
     private bool _showManageLibrary;
+    private IReadOnlyDictionary<string, LibraryLastCapture> _newestCaptures = new Dictionary<string, LibraryLastCapture>();
+
+    /// <summary>Where the table reads capture results from; replaced by tests.</summary>
+    internal BenchmarkStorageService CaptureStorage { get; init; } = new();
 
     /// <summary>
     /// List filter: 0 all, 1 ready, 2 running, 3 CS2, 4 missing executable.
@@ -427,6 +432,55 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         set => SetProperty(ref _selectedOptimizationModeOption, value);
     }
 
+    /// <summary>Table instead of cover grid; remembered between runs.</summary>
+    public bool IsTableView
+    {
+        get => _runtime.Settings.LibraryTableView;
+        set
+        {
+            if (_runtime.Settings.LibraryTableView == value) return;
+            _runtime.Settings.LibraryTableView = value;
+            _runtime.SaveSettings(_runtime.Settings);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsGridView));
+            LoadCaptureHistoryForTable();
+        }
+    }
+
+    public bool IsGridView => !IsTableView;
+    public ICommand ShowGridCommand { get; }
+    public ICommand ShowTableCommand { get; }
+    public string GridViewText => _localization.T("Library.View.Grid");
+    public string TableViewText => _localization.T("Library.View.Table");
+    public string NameColumnTitle => _localization.T("Library.Column.Name");
+    public string SourceColumnTitle => _localization.T("Library.Column.Source");
+    public string ProfileColumnTitle => _localization.T("Library.Column.Profile");
+    public string StatusColumnTitle => _localization.T("Library.Column.Status");
+    public string FpsColumnTitle => _localization.T("Library.Column.Fps");
+    public string LastCaptureColumnTitle => _localization.T("Library.Column.LastCapture");
+
+    /// <summary>Completion of the latest history read, for callers that need the columns filled.</summary>
+    internal Task CaptureHistoryTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Only the table shows capture results, so the grid never reads them.</summary>
+    private void LoadCaptureHistoryForTable()
+    {
+        if (IsTableView) CaptureHistoryTask = LoadCaptureHistoryAsync();
+    }
+
+    private async Task LoadCaptureHistoryAsync()
+    {
+        try
+        {
+            _newestCaptures = await Task.Run(() => LibraryLastCapture.NewestPerGame(CaptureStorage.EnumerateSessions().Sessions));
+            foreach (var item in Items.ToList()) item.SetLastCapture(_newestCaptures.GetValueOrDefault(item.Id));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LoggerService.Instance.Warn($"Benchmark history could not be read for the library: {ex.Message}");
+        }
+    }
+
     public LibraryViewModel(LocalizationService localization, AppRuntimeService runtime, LibraryService? libraryService = null, ProcessScannerService? processScanner = null, IAppLibraryLaunchService? launchService = null)
     {
         _localization = localization;
@@ -458,6 +512,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         OpenManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = true);
         ClearLibraryFilterCommand = new RelayCommand(_ => ClearLibraryFilter());
         CloseManageLibraryCommand = new RelayCommand(_ => ShowManageLibrary = false);
+        ShowGridCommand = new RelayCommand(_ => IsTableView = false);
+        ShowTableCommand = new RelayCommand(_ => IsTableView = true);
         RemoveItemCommand = new RelayCommand(parameter => RemoveItem(parameter as LibraryItemViewModel));
         SelectItemCommand = new RelayCommand(parameter => SelectedItem = parameter as LibraryItemViewModel);
         LaunchSelectedCommand = new RelayCommand(_ => LaunchSelected(), _ => SelectedItem != null && IsSelectedItemLaunchable());
@@ -498,6 +554,8 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     {
         Items.Clear();
         foreach (var item in _libraryService.LoadItems()) Items.Add(CreateItemViewModel(item));
+        // A rescan rebuilds the rows; they keep the results already read.
+        foreach (var item in Items) item.SetLastCapture(_newestCaptures.GetValueOrDefault(item.Id));
 
         CustomFolders.Clear();
         foreach (string folder in _runtime.Settings.CustomLibraryLocations) CustomFolders.Add(folder);
@@ -692,6 +750,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
             ShowManageLibrary = false;
         }
 
+        LoadCaptureHistoryForTable();
         RefreshRuntimeState();
     }
 
@@ -775,7 +834,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
     }
 
     private LibraryItemViewModel CreateItemViewModel(LibraryItem item) =>
-        new(item, _localization, () => _runtime.Profiles, () => _libraryService.SaveItems(Items.Select(x => x.Item)));
+        new(item, _localization, () => _runtime.Profiles, () => _libraryService.SaveItems(Items.Select(x => x.Item)), () => _runtime.Cores);
 
     private void RefreshOptimizationModes()
     {
@@ -874,24 +933,7 @@ public sealed class LibraryViewModel : ViewModelBase, IDisposable
         ApplyUnoptimizedCpuEditorSelection();
     }
 
-    private ProcessProfile? FindProfileForSelectedItem()
-    {
-        if (SelectedItem == null) return null;
-        string? profileId = SelectedItem.Item.LinkedProfileId;
-        if (!string.IsNullOrWhiteSpace(profileId))
-        {
-            var byId = _runtime.Profiles.FirstOrDefault(p => p.Id.Equals(profileId, StringComparison.OrdinalIgnoreCase));
-            if (byId != null) return byId;
-        }
-
-        var byLibraryItemId = _runtime.Profiles.FirstOrDefault(p => p.LibraryItemId?.Equals(SelectedItem.Item.Id, StringComparison.OrdinalIgnoreCase) == true);
-        if (byLibraryItemId != null) return byLibraryItemId;
-
-        var byIdentity = _runtime.Profiles.FirstOrDefault(p => ProfileService.MatchesIdentity(p, SelectedItem.Item.ProcessName, SelectedItem.Item.ExecutablePath));
-        if (byIdentity != null) return byIdentity;
-
-        return null;
-    }
+    private ProcessProfile? FindProfileForSelectedItem() => SelectedItem?.LinkedProfile;
 
     private void CreateOrUpdateProfileForSelected()
     {

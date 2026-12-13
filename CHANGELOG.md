@@ -36,8 +36,8 @@
   initials. Nothing is downloaded.
 - The Library is a grid of covers with filter chips that count their games. Selecting a game opens its
   settings beside the grid, or over it in a narrow window.
-- The Library is a grid of covers with filter chips that count their games. Selecting a game opens its
-  settings beside the grid, or over it in a narrow window.
+- The Library also has a table view with each game's CPU profile, status, average FPS and date of the
+  last benchmark. The chosen view is remembered.
 - Long benchmark captures use far less memory when saved and opened.
 - About and Settings no longer announce a future Supporter edition. FrameHub stays complete and free,
   and voluntary support through Buy Me a Coffee stays.

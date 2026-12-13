@@ -36,8 +36,8 @@
   niej inicjały. Nic nie jest pobierane.
 - Biblioteka to siatka okładek z filtrami, które pokazują liczbę gier. Wybór gry otwiera jej ustawienia
   obok siatki, a w wąskim oknie w jej miejscu.
-- Biblioteka to siatka okładek z filtrami, które pokazują liczbę gier. Wybór gry otwiera jej ustawienia
-  obok siatki, a w wąskim oknie w jej miejscu.
+- Biblioteka ma też widok tabeli z profilem CPU, stanem, średnim FPS i datą ostatniego benchmarku każdej
+  gry. Wybrany widok jest zapamiętywany.
 - Długie przechwytywania zużywają znacznie mniej pamięci przy zapisie i otwieraniu.
 
 ## [1.1.1] — 2026-11-22

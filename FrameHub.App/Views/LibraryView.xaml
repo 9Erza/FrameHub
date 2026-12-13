@@ -12,6 +12,7 @@
         <sys:Double x:Key="LibraryCoverHeight">201</sys:Double>
         <sys:Double x:Key="LibrarySlotWidth">178</sys:Double>
         <sys:Double x:Key="LibrarySlotHeight">262</sys:Double>
+        <GridLength x:Key="LibrarySourceColumn">76</GridLength>
         <!-- FH-100-002: scoped dark scan menu built only from existing theme brushes.
              The explicit ControlTemplate (Border + ItemsPresenter) replaces the
              default Aero2 template, so no system gutter brush
@@ -151,6 +152,129 @@
                 </DockPanel>
             </StackPanel>
         </DataTemplate>
+        <Style x:Key="LibraryViewToggle" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Face" Width="36" Height="28" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{StaticResource BrushSurfaceInteractive}" /></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{StaticResource BrushSurfaceRaised}" />
+                                <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryRowItem" TargetType="ListBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding StatusColumnText}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ToolTip" Value="{Binding DataContext.ConfigureActionText, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row" Height="42" Padding="14,0" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <Grid>
+                                <Border VerticalAlignment="Bottom" Height="1" Margin="-14,0,-14,-1" Background="{StaticResource BrushBorderSubtle}" />
+                                <ContentPresenter />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource BrushSurfaceInteractive}" /></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource BrushAccentSoft}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource BrushFocus}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="LibraryRowTemplate" DataType="{x:Type lib:LibraryItemViewModel}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="120" />
+                        <ColumnDefinition Width="{DynamicResource LibrarySourceColumn}" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="84" />
+                    </Grid.ColumnDefinitions>
+                <DockPanel VerticalAlignment="Center">
+                    <Border DockPanel.Dock="Left" Width="24" Height="32" Margin="0,0,10,0" CornerRadius="3" Background="{StaticResource BrushSurfaceRaised}">
+                        <Grid>
+                            <TextBlock Text="{Binding Initials}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Source, ElementName=RowArt}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Image x:Name="RowArt" helpers:GameArt.IconInset="2" helpers:GameArt.Item="{Binding Item}" helpers:GameArt.CornerRadius="3" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryBodyText}">
+                                <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DockPanel>
+                <TextBlock Grid.Column="1" Text="{Binding SourceText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding CpuColumnText}" Style="{StaticResource SecondaryBodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CpuColumnText}" />
+                <DockPanel Grid.Column="3" VerticalAlignment="Center">
+                    <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource BrushTextMuted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusColumnTone}" Value="Good"><Setter Property="Fill" Value="{StaticResource BrushSuccess}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusColumnTone}" Value="Warning"><Setter Property="Fill" Value="{StaticResource BrushWarning}" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StatusColumnText}" Style="{StaticResource SecondaryBodyText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusColumnText}" />
+                </DockPanel>
+                <TextBlock Grid.Column="4" Text="{Binding AverageFpsText}" Style="{StaticResource SecondaryBodyText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="5" Text="{Binding LastCaptureText}" Style="{StaticResource SecondaryBodyText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="LibraryTilesPanel">
+            <controls:VirtualizingTilePanel ItemWidth="{DynamicResource LibrarySlotWidth}" ItemHeight="{DynamicResource LibrarySlotHeight}" />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="LibraryRowsPanel">
+            <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+        <Style x:Key="LibraryCatalogList" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ItemsPanel" Value="{StaticResource LibraryTilesPanel}" />
+            <Setter Property="ItemTemplate" Value="{StaticResource LibraryTileTemplate}" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource LibraryTileItem}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTableView}" Value="True">
+                    <Setter Property="ItemsPanel" Value="{StaticResource LibraryRowsPanel}" />
+                    <Setter Property="ItemTemplate" Value="{StaticResource LibraryRowTemplate}" />
+                    <Setter Property="ItemContainerStyle" Value="{StaticResource LibraryRowItem}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -171,6 +295,16 @@
             <StackPanel x:Name="LibraryHeaderActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
                         Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBox x:Name="LibrarySearchBox" Width="220" Height="36" Padding="10,0" VerticalContentAlignment="Center" Style="{StaticResource HintTextBox}" Tag="{Binding SearchPlaceholder}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchPlaceholder}" />
+                <Border Height="36" Margin="8,0,0,0" Padding="3" CornerRadius="6" Background="{StaticResource BrushSurface}" BorderThickness="1" BorderBrush="{StaticResource BrushBorderSubtle}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton GroupName="LibraryView" Style="{StaticResource LibraryViewToggle}" IsChecked="{Binding IsGridView, Mode=OneWay}" Command="{Binding ShowGridCommand}" ToolTip="{Binding GridViewText}" AutomationProperties.Name="{Binding GridViewText}">
+                            <TextBlock Text="&#xE8A9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                        </RadioButton>
+                        <RadioButton GroupName="LibraryView" Style="{StaticResource LibraryViewToggle}" IsChecked="{Binding IsTableView, Mode=OneWay}" Command="{Binding ShowTableCommand}" ToolTip="{Binding TableViewText}" AutomationProperties.Name="{Binding TableViewText}">
+                            <TextBlock Text="&#xEA37;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
                 <Button Style="{StaticResource QuietButton}" ToolTip="{Binding RefreshStatusText}" Command="{Binding RefreshStatusCommand}" AutomationProperties.Name="{Binding RefreshStatusText}" Width="36" Height="36" MinHeight="36" Padding="0" Margin="8,0,0,0">
                     <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
                 </Button>
@@ -251,11 +385,37 @@
                 <Grid Visibility="{Binding ShowManageLibrary, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                     <DockPanel Visibility="{Binding HasLibraryItems, Converter={StaticResource BoolToVisibilityConverter}}">
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectHintText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <Border x:Name="LibrarySurface" CornerRadius="8">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers><DataTrigger Binding="{Binding IsTableView}" Value="True"><Setter Property="Background" Value="{StaticResource BrushSurface}" /></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel>
+                        <Border DockPanel.Dock="Top" x:Name="LibraryTableHeader" Height="32" Padding="15,0" BorderThickness="0,0,0,1" BorderBrush="{StaticResource BrushBorderSubtle}"
+                                Visibility="{Binding IsTableView, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="120" />
+                        <ColumnDefinition Width="{DynamicResource LibrarySourceColumn}" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="84" />
+                    </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding NameColumnTitle}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding SourceColumnTitle}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding ProfileColumnTitle}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding StatusColumnTitle}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Text="{Binding FpsColumnTitle}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="5" Text="{Binding LastCaptureColumnTitle}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
                         <ListBox x:Name="LibraryItems" ItemsSource="{Binding FilteredItems}" SelectedItem="{Binding SelectedItem, Mode=OneWay}" SelectionChanged="LibraryItems_SelectionChanged"
-                                 ItemContainerStyle="{StaticResource LibraryTileItem}" ItemTemplate="{StaticResource LibraryTileTemplate}" AutomationProperties.Name="{Binding ItemsTitle}"
-                                 Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel><ItemsPanelTemplate><controls:VirtualizingTilePanel ItemWidth="{DynamicResource LibrarySlotWidth}" ItemHeight="{DynamicResource LibrarySlotHeight}" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                        </ListBox>
+                                 Style="{StaticResource LibraryCatalogList}" AutomationProperties.Name="{Binding ItemsTitle}"
+                                 ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                            </DockPanel>
+                        </Border>
                     </DockPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ScrollViewer.Style>
