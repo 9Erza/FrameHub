@@ -136,11 +136,17 @@ public sealed class Ui30BoundedRefinementTests
     }
 
     [TestMethod]
-    public void HardwareXaml_BehaviorSpansWhenOn_OffStaysHonest()
+    public void HardwareXaml_PairsBehaviorWithTimerAndGatesSensorCards()
     {
         string xaml = ReadView("HardwareView.xaml");
-        StringAssert.Contains(xaml, "Grid.ColumnSpan", "Behavior panel must span the void column when sensors are ON.");
-        StringAssert.Contains(xaml, "{Binding StorageInfoText}", "OFF card must reuse the honest storage-unavailability text.");
+        StringAssert.Contains(xaml, "x:Name=\"HardwareBehaviorPanel\"");
+        StringAssert.Contains(xaml, "x:Name=\"HardwareTimerPanel\" Grid.Column=\"2\"",
+            "The live timer occupies the right-hand card in both states.");
+        AssertGatedBy(xaml, "x:Name=\"HardwareOffPanel\"", "InverseBoolToVisibilityConverter",
+            "The OFF call to action must disappear when monitoring starts.");
+        AssertGatedBy(xaml, "x:Name=\"HardwareSensorCards\"", "{Binding IsMonitorEnabled}",
+            "Sensor data must only be displayed while monitoring is enabled.");
+        StringAssert.Contains(xaml, "{Binding StorageInfoText}", "Storage must reuse the honest unavailability text.");
     }
 
     [TestMethod]

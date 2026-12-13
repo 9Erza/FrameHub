@@ -74,3 +74,6 @@ with behavior tests first.
 ## Resume point
 
 Take a file from the table only when a task touches it, and cover its behavior before changing it.
+
+The Hardware monitor stage exposes existing readings through the current sensor lease. Local
+reviews preserve the Hardware view model score of 9.09.

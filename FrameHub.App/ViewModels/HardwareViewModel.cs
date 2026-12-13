@@ -5,6 +5,8 @@ using System.Windows.Threading;
 
 namespace FrameHub.App.ViewModels;
 
+public sealed record HardwareSensorDetail(string Label, string Value);
+
 public sealed class HardwareViewModel : ViewModelBase, IDisposable
 {
     private readonly LocalizationService _localization;
@@ -27,6 +29,7 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     private double _ramTotalGb;
     private double _vramUsage;
     private string _storageInfo = string.Empty;
+    private HardwareMetrics _details = new();
 
     public string Title => _localization.T("Hardware.Title");
     public string Subtitle => _localization.T("Hardware.Subtitle");
@@ -39,6 +42,41 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
     public string RamLabel => _localization.T("Hardware.Ram");
     public string VramLabel => _localization.T("Hardware.Vram");
     public string StorageLabel => _localization.T("Hardware.Storage");
+    public string TemperatureLabel => _localization.T("Hardware.Temperature");
+    public string MonitorOffTitle => _localization.T("Hardware.Monitor.OffTitle");
+    public string EnableMonitorText => _localization.T("Hardware.Monitor.Enable");
+    public string CoreTemperatureLabel => _localization.T("Hardware.CoreTemperatures");
+
+    public IReadOnlyList<HardwareSensorDetail> CpuDetails =>
+    [
+        new(_localization.T("Hardware.CpuClock"), FormatSensor(_details.CpuClock / 1000, "GHz")),
+        new(_localization.T("Hardware.Power"), FormatSensor(_details.CpuPower, "W"))
+    ];
+
+    public IReadOnlyList<HardwareSensorDetail> GpuDetails =>
+    [
+        new(_localization.T("Hardware.GpuClock"), FormatSensor(_details.GpuCoreClock, "MHz")),
+        new(_localization.T("Hardware.VramClock"), FormatSensor(_details.GpuMemClock, "MHz")),
+        new(_localization.T("Hardware.Power"), FormatSensor(_details.GpuPower, "W")),
+        new(_localization.T("Hardware.GpuHotSpot"), FormatSensor(_details.GpuHotSpot, "°C")),
+        new(_localization.T("Hardware.VramTemperature"), FormatSensor(_details.GpuVramTemp, "°C"))
+    ];
+
+    public IReadOnlyList<string> CoreTemperatureRows => _details.CoreTemps.Count == 0
+        ? ["—"]
+        : _details.CoreTemps.Select(reading => reading.Replace(": --", ": —", StringComparison.Ordinal)).ToArray();
+
+    private string FormatSensor(double value, string unit) =>
+        double.IsFinite(value) && value > 0
+            ? value.ToString("N1", _localization.UiCulture) + " " + unit : "—";
+
+    private void RefreshSensorDetails()
+    {
+        OnPropertyChanged(nameof(CpuDetails));
+        OnPropertyChanged(nameof(GpuDetails));
+        OnPropertyChanged(nameof(CoreTemperatureRows));
+    }
+
     public string CpuElevationHintText => _localization.T("Hardware.CpuElevationHint");
     public string BackendStatusText => IsMonitorEnabled ? _localization.T("Hardware.BackendActive") : _localization.T("Hardware.BackendInactive");
     public string BackgroundBehaviorTitle => _localization.T("Hardware.BackgroundBehavior.Title");
@@ -67,6 +105,7 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
                 _localization.T("Hardware.TimerResolution.Unavailable"),
                 _timerResolutionSnapshot.Error);
     public RelayCommand RefreshTimerResolutionCommand { get; }
+    public RelayCommand EnableMonitorCommand { get; }
 
     public void RefreshTimerResolution()
     {
@@ -172,6 +211,7 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         _runtime = runtime;
         _timerResolutionReader = timerResolutionReader ?? new SystemTimerResolutionReader();
         RefreshTimerResolutionCommand = new RelayCommand(_ => RefreshTimerResolution());
+        EnableMonitorCommand = new RelayCommand(_ => IsMonitorEnabled = true);
         _isElevatedProbe = isElevatedProbe ?? runtime.SettingsService.IsRunAsAdmin;
         IsProcessElevated = _isElevatedProbe();
         _runtime.WatcherStateChanged += OnWatcherStateChanged;
@@ -203,6 +243,11 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(VramUsageText));
         OnPropertyChanged(nameof(VramUsedTotalText));
         OnPropertyChanged(nameof(StorageInfoText));
+        if (!IsMonitorEnabled)
+        {
+            _details = new HardwareMetrics();
+            RefreshSensorDetails();
+        }
         SyncPollingWithState();
     }
 
@@ -329,6 +374,8 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         VramUsage = Math.Round(metrics.VramUsagePct, 1);
         SetVramBytes(metrics.VramUsedBytes, metrics.VramTotalBytes);
         StorageInfo = metrics.StorageInfo ?? string.Empty;
+        _details = metrics;
+        RefreshSensorDetails();
     }
 
     public void RefreshTexts()
@@ -336,6 +383,11 @@ public sealed class HardwareViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(TelemetryTitle));
+        OnPropertyChanged(nameof(CoreTemperatureLabel));
+        OnPropertyChanged(nameof(TemperatureLabel));
+        OnPropertyChanged(nameof(MonitorOffTitle));
+        OnPropertyChanged(nameof(EnableMonitorText));
+        RefreshSensorDetails();
         OnPropertyChanged(nameof(TelemetryDescription));
         OnPropertyChanged(nameof(MonitorStatus));
         OnPropertyChanged(nameof(MonitorDescription));
