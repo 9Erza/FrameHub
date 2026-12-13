@@ -32,9 +32,7 @@ public sealed class LedgerPrototypeRenders
     {
         _tempDirectory = Path.Combine(Path.GetTempPath(), "FrameHub.LedgerB", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDirectory);
-        _shotDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "hermes", "profiles", "coder", "cache", "scratch", "fh-v2-b-shots");
+        _shotDirectory = Path.Combine(Path.GetTempPath(), "FrameHub-Shell-Screens");
         Directory.CreateDirectory(_shotDirectory);
         _previousDataDir = Environment.GetEnvironmentVariable("FRAMEHUB_DATA_DIR");
         _previousLocalDir = Environment.GetEnvironmentVariable("FRAMEHUB_LOCAL_DATA_DIR");

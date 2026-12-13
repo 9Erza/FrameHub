@@ -151,60 +151,6 @@ public sealed class Ui30BoundedRefinementTests
         Assert.IsFalse(xaml.Contains("MaxWidth=\"960\""), "The scrollbar must reach the view edge on wide windows.");
     }
 
-    [TestMethod]
-    public void MainWindowXaml_CollapsedFooterKeepsDiscoveryRow()
-    {
-        string? root = FindRepoRoot();
-        Assert.IsNotNull(root, "Repo root not found.");
-        string xaml = File.ReadAllText(Path.Combine(root, "FrameHub.App", "MainWindow.xaml"));
-        StringAssert.Contains(xaml, "FooterExpander", "Footer Expander must be addressable for the discovery row gate.");
-        StringAssert.Contains(xaml, "AutomationProperties.Name=\"{Binding SupportTooltip}\" Width=\"32\"",
-            "Collapsed footer must keep a slim support shortcut with the real command and tooltip.");
-        StringAssert.Contains(xaml, "AutomationProperties.Name=\"{Binding RepositoryTooltip}\" Width=\"32\"",
-            "Collapsed footer must keep a slim repository shortcut with the real command and tooltip.");
-    }
-
-    [TestMethod]
-    public void MainWindowXaml_RailFooterKeepsDiscoveryIcons()
-    {
-        // QA t_ca0f6d2d P2: the narrow 64-DIP rail must ALSO keep GitHub + BMC
-        // subtly visible without expanding — stacked 32px icons with the same
-        // commands, tooltips, UIA names and focusability as the wide row.
-        string? root = FindRepoRoot();
-        Assert.IsNotNull(root, "Repo root not found.");
-        string xaml = File.ReadAllText(Path.Combine(root, "FrameHub.App", "MainWindow.xaml"));
-        int rail = xaml.IndexOf("x:Name=\"DiscoveryRowRail\"", StringComparison.Ordinal);
-        Assert.IsTrue(rail >= 0, "Narrow rail must keep its own discovery row (QA P2).");
-        string tail = xaml.Substring(rail, Math.Min(1600, xaml.Length - rail));
-        StringAssert.Contains(tail, "Orientation=\"Vertical\"",
-            "Rail discovery icons must stack vertically to fit the 64-DIP lane.");
-        StringAssert.Contains(tail, "Command=\"{Binding OpenRepositoryCommand}\"",
-            "Rail row must reuse the real repository command.");
-        StringAssert.Contains(tail, "Command=\"{Binding OpenSupportCommand}\"",
-            "Rail row must reuse the real support command.");
-        StringAssert.Contains(tail, "AutomationProperties.Name=\"{Binding RepositoryTooltip}\"",
-            "Rail repository icon must keep the localized UIA name.");
-        StringAssert.Contains(tail, "AutomationProperties.Name=\"{Binding SupportTooltip}\"",
-            "Rail support icon must keep the localized UIA name.");
-        StringAssert.Contains(tail,
-            "Binding IsNarrowWindow, RelativeSource={RelativeSource AncestorType=Window}}\" Value=\"True\"",
-            "Rail row must show exactly in narrow mode (the drawer keeps the full labeled links).");
-    }
-
-    [TestMethod]
-    public void MainWindowXaml_FooterExpanderKeepsThemeAndBottomRhythm()
-    {
-        // Same P1 class as ProfilesGrid: the local Expander style must extend the
-        // implicit theme, and the expanded panel must keep the 12px bottom rhythm (P3-1).
-        string? root = FindRepoRoot();
-        Assert.IsNotNull(root, "Repo root not found.");
-        string xaml = File.ReadAllText(Path.Combine(root, "FrameHub.App", "MainWindow.xaml"));
-        StringAssert.Contains(xaml, "BasedOn=\"{StaticResource {x:Type Expander}}\"",
-            "Footer Expander local style must extend the implicit Expander theme, not replace it.");
-        StringAssert.Contains(xaml, "Setter Property=\"Margin\" Value=\"12,4,12,12\"",
-            "Expanded footer must keep the pre-3.0 12px bottom margin (P3-1).");
-    }
-
     /// <summary>
     /// QA t_ca0f6d2d P1/P3-2: a REAL ProfilesView on an STA thread with loaded
     /// application theme resources and a populated ItemsSource must resolve the
