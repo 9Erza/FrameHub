@@ -40,10 +40,8 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource BrushTextSecondary}" Content="{Binding SkipText}"
                             AutomationProperties.Name="{Binding SkipText}" VerticalAlignment="Center" IsCancel="True" Click="SkipButton_Click" />
-                    <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{StaticResource BrushAccentPrimary}" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <Path Width="20" Height="20" Data="{StaticResource IconFrameMark}" Stretch="Uniform" Stroke="{StaticResource BrushAccentInk}"
-                              StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                    </Border>
+                    <Image DockPanel.Dock="Left" Source="{StaticResource AppLogoImage}" Width="44" Height="44" Margin="-4,0,10,0" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Title}" Style="{StaticResource PageHeaderTitle}" FontSize="22" />
                         <TextBlock Text="{Binding StepIndicator}" Style="{StaticResource FaintText}" />

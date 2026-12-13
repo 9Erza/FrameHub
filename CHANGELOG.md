@@ -61,6 +61,7 @@
 - The CS2 graphics tab switches between Steam accounts; the autoexec editor numbers its lines, marks
   unsaved changes and offers a radar scale.
 - High contrast has its own design: cyan accent, a filled selected menu item and bordered panels.
+- The corners of the FrameHub logo and application icon are orange to match the new look.
 
 ## [1.1.1] - 2026-11-22
 

@@ -12,7 +12,6 @@
 
     <Geometry x:Key="IconChevronRight">M5,2 L6,1 L11,6 L6,11 L5,10 L9,6 Z</Geometry>
     <!-- GitHub's Octocat silhouette, used for both author and repository links. -->
-    <Geometry x:Key="IconFrameMark">M 5,2 V 22 M 19,2 V 22 M 2,5 H 22 M 2,19 H 22</Geometry>
     <Geometry x:Key="IconHouse">M 3,10 L 12,3 L 21,10 V 20 Q 21,21 20,21 H 4 Q 3,21 3,20 Z M 9,21 V 14 H 15 V 21</Geometry>
     <Geometry x:Key="IconLibrary">M 4,5 V 19 M 9,5 V 19 M 14,5 L 20,19</Geometry>
     <Geometry x:Key="IconSession">M 13,2 L 3,14 H 11 L 10,22 L 21,10 H 13 Z</Geometry>
@@ -93,4 +92,7 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- The product logo at the size the window chrome needs, so the 1254 px source is not kept decoded. -->
+    <BitmapImage x:Key="AppLogoImage" UriSource="/FrameHub.App;component/Assets/FrameHubLogo.png" DecodePixelWidth="96" />
 </ResourceDictionary>
