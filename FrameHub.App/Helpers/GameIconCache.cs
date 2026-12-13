@@ -1,73 +1,154 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using FrameHub.Core.Models.Library;
+using FrameHub.Core.Services.Library;
 
 namespace FrameHub.App.Helpers;
 
 /// <summary>
-/// Bounded shared decode cache for per-game icons (audit 2026-11).
-/// The Library/Session/Benchmark <c>IconSource</c> getters previously ran
-/// <c>ExtractAssociatedIcon</c> + <c>CreateBitmapSourceFromHIcon</c> on every
-/// binding evaluation, churning GDI handles and thread-affine
-/// <c>BitmapSource</c> instances while scrolling virtualized lists.
-/// Pure presentation helper: no domain logic, no timers, no I/O beyond one
-/// icon read per distinct path. Capacity 96 entries with LRU eviction.
-/// Cached images are frozen so they can be shared across view-models and
-/// threads. Negative results (missing file) are NOT cached because
-/// executable presence can change after install or repair.
+/// The one decode cache for game icons and cover art. Entries are frozen, shared across view models
+/// and threads, and evicted least recently used once their decoded size passes the budget.
+/// Small icons load synchronously; cover art loads on the thread pool, at most two at a time.
+/// Missing files are not remembered, because art and executables can appear after an install.
 /// </summary>
 internal static class GameIconCache
 {
-    private const int Capacity = 96;
-    private static readonly object _gate = new();
-    private static readonly Dictionary<string, ImageSource> _entries = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly LinkedList<string> _lru = new();
+    /// <summary>Decoded bytes kept: about ninety covers at <see cref="CoverPixelWidth"/>.</summary>
+    internal const long ByteBudget = 32 * 1024 * 1024;
 
+    /// <summary>Wide enough for a 160 DIP grid tile at 150% scaling.</summary>
+    internal const int CoverPixelWidth = 240;
+
+    private const int LargeIconSize = 256;
+    private static readonly object _gate = new();
+    private static readonly Dictionary<string, LinkedListNode<Entry>> _entries = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly LinkedList<Entry> _lru = new();
+    private static readonly SemaphoreSlim _decodeGate = new(2, 2);
+    private static long _bytes;
+
+    private sealed record Entry(string Key, ImageSource Image, long Bytes);
+
+    internal static long CachedBytes
+    {
+        get { lock (_gate) return _bytes; }
+    }
+
+    /// <summary>The small shell icon of an executable.</summary>
     internal static ImageSource? GetOrLoad(string? path, int size)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
-        string key = path + "|" + size;
+        return GetOrAdd(path + "|" + size, () => ToImage(() => System.Drawing.Icon.ExtractAssociatedIcon(path), size));
+    }
 
-        lock (_gate)
+    /// <summary>
+    /// The best local picture of a game: the launcher's portrait cover, else the large icon of its
+    /// executable, else null so the view can draw initials. Never downloads anything.
+    /// </summary>
+    internal static async Task<ImageSource?> LoadArtAsync(LibraryItem item)
+    {
+        await _decodeGate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            if (_entries.TryGetValue(key, out ImageSource? cached))
-            {
-                _lru.Remove(key);
-                _lru.AddFirst(key);
-                return cached;
-            }
+            return await Task.Run(() => LoadArt(item)).ConfigureAwait(false);
         }
+        finally
+        {
+            _decodeGate.Release();
+        }
+    }
 
-        ImageSource? loaded = Load(path, size);
+    internal static ImageSource? LoadArt(LibraryItem item)
+    {
+        string? cover = item.Source == LibrarySource.Steam ? SteamLibraryScanner.FindCoverPath(item.AppId) : null;
+        if (cover != null && LoadCoverFile(cover) is { } art) return art;
+
+        string? executable = !string.IsNullOrWhiteSpace(item.IconPath) ? item.IconPath : item.ExecutablePath;
+        if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable)) return null;
+        return GetOrAdd(executable + "|large",
+            () => ToImage(() => System.Drawing.Icon.ExtractIcon(executable, 0, LargeIconSize), LargeIconSize));
+    }
+
+    internal static ImageSource? LoadCoverFile(string path) =>
+        File.Exists(path) ? GetOrAdd(path + "|cover", () => DecodeImage(path)) : null;
+
+    private static ImageSource? GetOrAdd(string key, Func<ImageSource?> load)
+    {
+        if (TryGet(key, out ImageSource? cached)) return cached;
+
+        ImageSource? loaded = load();
         if (loaded is null) return null;
 
         lock (_gate)
         {
-            if (_entries.TryGetValue(key, out ImageSource? raced))
-            {
-                _lru.Remove(key);
-                _lru.AddFirst(key);
-                return raced;
-            }
+            if (TryGet(key, out ImageSource? raced)) return raced;
 
-            _entries[key] = loaded;
-            _lru.AddFirst(key);
-            while (_entries.Count > Capacity && _lru.Last is not null)
-            {
-                string oldest = _lru.Last.Value;
-                _lru.RemoveLast();
-                _entries.Remove(oldest);
-            }
-
+            Add(new Entry(key, loaded, DecodedBytes(loaded)));
             return loaded;
         }
     }
 
-    private static ImageSource? Load(string path, int size)
+    /// <summary>Stores the newest entry and drops the oldest ones over the budget. Call under the lock.</summary>
+    private static void Add(Entry entry)
+    {
+        _entries[entry.Key] = _lru.AddFirst(entry);
+        _bytes += entry.Bytes;
+        while (_bytes > ByteBudget && _lru.Count > 1)
+        {
+            Entry oldest = _lru.Last!.Value;
+            _lru.RemoveLast();
+            _entries.Remove(oldest.Key);
+            _bytes -= oldest.Bytes;
+        }
+    }
+
+    private static bool TryGet(string key, out ImageSource? image)
+    {
+        lock (_gate)
+        {
+            if (!_entries.TryGetValue(key, out LinkedListNode<Entry>? node))
+            {
+                image = null;
+                return false;
+            }
+
+            _lru.Remove(node);
+            _lru.AddFirst(node);
+            image = node.Value.Image;
+            return true;
+        }
+    }
+
+    private static long DecodedBytes(ImageSource image) =>
+        image is BitmapSource bitmap ? 4L * bitmap.PixelWidth * bitmap.PixelHeight : 0;
+
+    private static ImageSource? DecodeImage(string path)
     {
         try
         {
-            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+            // Decode at display size and close the file at once; Steam may replace it later.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = CoverPixelWidth;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            // A damaged or locked image falls back to the icon.
+            return null;
+        }
+    }
+
+    private static ImageSource? ToImage(Func<System.Drawing.Icon?> extract, int size)
+    {
+        try
+        {
+            using var icon = extract();
             if (icon is null) return null;
             var source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
                 icon.Handle,
@@ -76,7 +157,7 @@ internal static class GameIconCache
             if (source.CanFreeze) source.Freeze();
             return source;
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.ExternalException)
         {
             return null;
         }

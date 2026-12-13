@@ -55,6 +55,8 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     private bool _startFailed;
     private bool _isSelectedGameRunning;
     private string _resultMessage = string.Empty;
+    private LibraryItem? _artGame;
+    private ImageSource? _gameArt;
     private bool _disposed;
 
     public SessionBarViewModel(LocalizationService localization, AppRuntimeService runtime, Func<bool>? isAutoArmed = null)
@@ -182,15 +184,19 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     public string GameCaption => T(CanChangeGame || !HasGames ? "SessionBar.ChangeGame" : "SessionBar.SessionGame");
     public string SelectorName => T("SessionBar.SelectGame");
 
-    public ImageSource? GameIcon
+    /// <summary>Cover or icon of the shown game; null until loaded or when there is none.</summary>
+    public ImageSource? GameArt => _gameArt;
+    public string GameInitials => Initials(GameName);
+
+    /// <summary>Up to two initials, for a game without any local picture.</summary>
+    internal static string Initials(string? name)
     {
-        get
-        {
-            LibraryItem? game = CanChangeGame ? SelectedGame : SessionGame() ?? SelectedGame;
-            if (game == null) return null;
-            string? path = !string.IsNullOrWhiteSpace(game.IconPath) ? game.IconPath : game.ExecutablePath;
-            return GameIconCache.GetOrLoad(path, 32);
-        }
+        var letters = (name ?? string.Empty)
+            .Split([' ', '-', ':', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => char.IsLetterOrDigit(word[0]))
+            .Take(2)
+            .Select(word => char.ToUpperInvariant(word[0]));
+        return string.Concat(letters);
     }
 
     /// <summary>Re-reads the library and the current session; no scan of its own.</summary>
@@ -227,7 +233,29 @@ public sealed class SessionBarViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Re-raises everything shown; used after a language or automation change.</summary>
-    public void Present() => OnPropertyChanged(string.Empty);
+    public void Present()
+    {
+        LibraryItem? shown = CanChangeGame ? SelectedGame : SessionGame() ?? SelectedGame;
+        if (!ReferenceEquals(shown, _artGame))
+        {
+            _artGame = shown;
+            _gameArt = null;
+            if (shown != null) _ = LoadArtAsync(shown);
+        }
+
+        OnPropertyChanged(string.Empty);
+    }
+
+    private async Task LoadArtAsync(LibraryItem game)
+    {
+        ImageSource? art = await GameIconCache.LoadArtAsync(game).ConfigureAwait(false);
+        OnUiThread(() =>
+        {
+            if (!ReferenceEquals(_artGame, game)) return;
+            _gameArt = art;
+            OnPropertyChanged(nameof(GameArt));
+        });
+    }
 
     private async Task RefreshSelectedGameRunningStateAsync()
     {

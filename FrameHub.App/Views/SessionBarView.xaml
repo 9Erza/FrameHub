@@ -26,10 +26,30 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="32" Height="32" CornerRadius="4" Background="{StaticResource BrushSurfaceInteractive}">
+                                        <Border Width="32" Height="40" CornerRadius="4" Background="{StaticResource BrushSurfaceInteractive}">
                                             <Grid>
-                                                <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                <Image Source="{Binding GameIcon}" Width="32" Height="32" Stretch="Uniform" />
+                                                <TextBlock Text="&#xE7FC;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Visibility="{Binding HasNoGames, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <TextBlock Text="{Binding GameInitials}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                            <Setter Property="FontSize" Value="13" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                            <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}" />
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding GameArt}" Value="{x:Null}" />
+                                                                        <Condition Binding="{Binding HasGames}" Value="True" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <Image Source="{Binding GameArt}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                             </Grid>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
